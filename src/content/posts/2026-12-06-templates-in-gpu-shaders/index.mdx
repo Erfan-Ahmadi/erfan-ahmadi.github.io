@@ -92,3 +92,14 @@ There is more to it: sometimes using some types on some functions requires you t
 The capability sits on the 64-bit overload only, so a shader that never calls it never declares it.
 
 These are of course the core internals of our HLSL library; they're there so that users can use it properly.
+
+## References
+
+- [Nabla's HLSL library](https://github.com/Devsh-Graphics-Programming/Nabla/tree/master/include/nbl/builtin/hlsl): the templated library this post is about
+- [The Vulkan SPIR-V and its Fundamental Limits](https://www.youtube.com/watch?v=L-oRcQ1NU58): Shading Languages Symposium 2026, Francisco Letterio
+- [Beyond SPIR-V: Single Source C++ and Shader Programming](https://www.youtube.com/watch?v=JCJ35dlZJb4): Vulkanised 2024, Mateusz Kielan
+- [Inline SPIR-V](/blog/inline-spirv/): Part 1 of this series, the attributes behind the SPIR-V section
+- [godbolt.devsh.eu](https://godbolt.devsh.eu): Compiler Explorer with Nabla's compiler and HLSL library, where most of the examples here open
+- [HLSL 2021](https://github.com/microsoft/DirectXShaderCompiler/wiki/HLSL-2021): DXC wiki, the language version that brought templates
+- [Vulkan Subgroup Tutorial](https://www.khronos.org/blog/vulkan-subgroup-tutorial): Khronos, what subgroups are and what each group of operations does
+- [SPIR-V specification](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html): Khronos, every instruction and capability
