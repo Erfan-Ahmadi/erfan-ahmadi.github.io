@@ -7,7 +7,6 @@ thumbnail: ./thumbnail.png
 socialImage: ./social.png
 series: "Advanced HLSL"
 part: 1
-readingTime: 20
 ---
 import HlslSpirv from '../../../components/HlslSpirv.astro';
 import atomicStore from './examples/atomic-store.html?raw';
@@ -133,7 +132,7 @@ Without the two attributes, DXC still emits the instruction, but the validator r
 
 These lines only declare what the shader needs. The device still has to support the feature, here `VK_KHR_shader_clock`, when you create the pipeline.
 
-In the next part, we will name SPIR-V types ourselves, and learn how to use C++ templates in HLSL 2021 to extract information about those SPIR-V types (such as their storage class) and specialize our functions with it.
+In the next part, [Wait, we have templates in GPU shaders?](/blog/templates-in-gpu-shaders/), we look at why our HLSL library is so heavily templated, and use templates to pick the right SPIR-V instruction and capability for each type.
 
 ## Where things stand
 

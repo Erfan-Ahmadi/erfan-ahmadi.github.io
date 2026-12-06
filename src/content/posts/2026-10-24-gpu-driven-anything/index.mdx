@@ -4,7 +4,6 @@ description: "There is a pattern underneath some of the most interesting graphic
 date: 2026-10-24
 youtube: Gb2Sw7RHxJ8
 tags: ["GPU-Driven", "Compute", "Shaders"]
-readingTime: 8
 ---
 
 There is a pattern underneath some of the most interesting graphics techniques. Culling, level of detail, light clusters, particle systems, marching squares, Gaussian splatting: they look like different problems, but in each one a hundred thousand GPU threads want to write into one list, in order, with no gaps, and none of them knows where its place is.

@@ -27,6 +27,8 @@ A lot of people are surprised when they see [our HLSL shader library](https://gi
 
 Also, even though we compile HLSL to SPIR-V for Vulkan, most of this post applies to anyone using DXC HLSL 202x for DirectX/DXIL as well.
 
+By the way, you can switch from light mode to dark mode with the button in the top right corner, if you're more comfortable reading code in blog posts that way.
+
 So why do we have the ugly templates?
 
 Most of the reasons are the same as why you'd want templates in C++ on the CPU side, but here are some of our most common patterns:
@@ -94,6 +96,12 @@ There is more to it: sometimes using some types on some functions requires you t
 The capability sits on the 64-bit overload only, so a shader that never calls it never declares it.
 
 These are of course the core internals of our HLSL library; they're there so that users can use it properly.
+
+## Closing remarks
+
+Templates have been in HLSL since HLSL 2021, but I had rarely seen people use them, or take advantage of them like we did. That's why this series exists.
+
+See you in the next one!
 
 ## References
 

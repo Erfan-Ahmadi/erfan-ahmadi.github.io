@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- LinkedIn carousel for "Wait, we have templates in GPU shaders?", in the look of the post's thumbnail.
+     Nine 1080x1350 pages (4:5, the tallest a LinkedIn document shows in the feed).
+     Print it to PDF with a 1080px x 1350px page and backgrounds on: templates-carousel.pdf beside this file.
+     Fonts: Space Grotesk from ../thumbnails/fonts/; JetBrains Mono has to be installed. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Wait, we have templates in GPU shaders?</title>
+<style>
+  @font-face { font-family: 'Space Grotesk'; font-weight: 700; src: url(../thumbnails/fonts/space-grotesk-latin-700-normal.woff2) format('woff2'); }
+  @page { size: 1080px 1350px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .slide { position: relative; width: 1080px; height: 1350px; overflow: hidden; break-after: page;
+    padding: 80px 80px 170px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 36px;
+    color: #1b1a17; font-family: 'JetBrains Mono', monospace; font-variant-ligatures: none;
+    background-color: #fbf7ec;
+    background-image: linear-gradient(#ece4d2 2px, transparent 2px), linear-gradient(90deg, #ece4d2 2px, transparent 2px);
+    background-size: 40px 40px; }
+  .slide > * { margin: 0; }
+
+  /* Printed text, the yellow marker headline, and the red pen. */
+  .say { font-size: 40px; line-height: 1.32; }
+  .say.big { font-size: 50px; line-height: 1.24; }
+  .hl { background: #ffe14d; color: #111111; padding: 8px 24px 14px; transform: rotate(-1.5deg);
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 84px; line-height: 1.04; letter-spacing: -0.03em; }
+  .hl.huge { font-size: 120px; align-self: center; text-align: center; transform: rotate(-2deg); }
+  .kicker { color: #d4002a; font-weight: 700; font-size: 30px; letter-spacing: 0.1em; }
+  .pen { color: #d4002a; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 52px; line-height: 1.1;
+    letter-spacing: -0.02em; transform: rotate(-2deg); transform-origin: left center; }
+  .strike { text-decoration: line-through; text-decoration-color: #d4002a; text-decoration-thickness: 7px; }
+  .arrow { align-self: center; }
+  .tag { display: inline-block; min-width: 86px; margin-right: 18px; padding: 2px 12px; background: #d4002a; color: #fbf7ec; font-weight: 700; text-align: center; }
+  .rows { display: grid; gap: 14px; font-size: 34px; line-height: 1.3; }
+  .list { display: grid; gap: 24px; font-size: 42px; line-height: 1.25; }
+  .list b { color: #d4002a; margin-right: 18px; }
+
+  /* Code, in Visual Studio's light C++ colors. */
+  .code { align-self: stretch; padding: 26px 30px; background: #fffdf7; border: 3px solid #1b1a17;
+    white-space: pre; font-weight: 700; font-size: 28px; line-height: 1.5; color: #000000; }
+  .code.bare { align-self: center; padding: 0; background: none; border: 0; font-size: 34px; }
+  .k { color: #0000ff; } .t { color: #2b91af; } .f { color: #74531f; } .p { color: #808080; } .c { color: #008000; }
+  .r { color: #d4002a; }
+
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 64px; display: flex; align-items: center; justify-content: space-between; }
+  .label { background: #1b1a17; color: #fbf7ec; padding: 10px 18px; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: 0.02em; }
+  .next { color: #d4002a; font-weight: 700; font-size: 30px; }
+  .n { color: #5f594d; font-weight: 700; font-size: 26px; }
+</style>
+<body>
+
+<section class="slide" style="gap: 30px">
+  <p class="say big">A shader is a <span class="strike">small, simple, <span style="white-space: nowrap">C-like</span> program</span> that runs on the GPU.</p>
+  <svg class="arrow" width="88" height="90" viewBox="0 0 70 72" fill="none" stroke="#d4002a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M46 6 C 20 16, 18 38, 30 62"/><path d="M10 46 L 31 64 L 48 42"/></svg>
+  <h1 class="hl huge">Wait, we have<br>templates in<br>GPU shaders?</h1>
+  <div class="code bare" style="margin-top: 44px"><span class="k">template</span>&lt;<span class="k">typename</span> <span class="t">T</span>&gt; <span class="t">T</span> <span class="f">function</span>(<span class="t">T</span> <span class="p">x</span>);</div>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="next">swipe &rarr;</span></div>
+</section>
+
+<section class="slide" style="gap: 44px">
+  <p class="say big">A lot of people are surprised when they see our HLSL shader library.</p>
+  <p class="say big">At first it looks as intimidating as the internals of the C++ standard library.</p>
+  <h2 class="hl" style="font-size: 104px; margin-top: 20px">So why the<br>ugly templates?</h2>
+  <p class="pen" style="margin-top: 26px">4 patterns we use all the time &rarr;</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">2 / 9</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">PATTERN 1 OF 4</p>
+  <h2 class="hl">Specialize on<br>GPU features</h2>
+  <p class="say" style="margin-top: 10px; font-size: 38px">Does the GPU support subgroupArithmetic?</p>
+  <div class="rows">
+    <div><span class="tag">YES</span>one instruction</div>
+    <div><span class="tag">NO</span>we do it with shuffles, log2(N) steps</div>
+  </div>
+  <div class="code" style="font-size: 27px"><span class="k">struct</span> <span class="t">device_capabilities</span>
+{
+  <span class="k">const static bool</span> shaderSubgroupArithmetic = <span class="k">true</span>;
+};
+
+<span class="f">subgroupSum</span>&lt;<span class="k">uint32_t</span>, <span class="t">device_capabilities</span>&gt;(value);</div>
+  <p class="pen">Same call. Picked at compile time.</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">3 / 9</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">PATTERN 2 OF 4</p>
+  <h2 class="hl">Accessors, not<br>global resources</h2>
+  <p class="say" style="margin-top: 10px">Your data might live in a uniform buffer, a StructuredBuffer, behind a buffer device address, in an image, or in workgroup memory.</p>
+  <div class="code" style="font-size: 32px"><span class="k">template</span>&lt;<span class="k">class</span> <span class="t">Accessor</span>&gt;
+<span class="k">void</span> <span class="f">algorithm</span>(<span class="k">inout</span> <span class="t">Accessor</span> <span class="p">accessor</span>)
+{
+    <span class="k">uint32_t</span> v = <span class="p">accessor</span>.<span class="f">get</span>(i);
+    <span class="c">// do something</span>
+    <span class="p">accessor</span>.<span class="f">set</span>(i, v);
+}</div>
+  <p class="pen">The algorithm only sees get and set.</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">4 / 9</span></div>
+</section>
+
+<section class="slide" style="gap: 32px">
+  <p class="kicker">PATTERN 3 OF 4</p>
+  <h2 class="hl">The nice things<br>from C++</h2>
+  <div class="code" style="margin-top: 10px; font-size: 30px"><span class="t">numeric_limits</span>&lt;<span class="k">float32_t</span>&gt;::max
+<span class="t">vector_traits</span>&lt;<span class="k">float32_t3</span>&gt;::Dimension   <span class="c">// 3</span>
+is_integral_v&lt;<span class="k">uint32_t</span>&gt;                <span class="c">// true</span></div>
+  <p class="say">And enable_if_t, so a function only exists for the types it makes sense for:</p>
+  <div class="code" style="font-size: 26px"><span class="k">template</span>&lt;<span class="k">typename</span> <span class="t">T</span>&gt;
+<span class="t">enable_if_t</span>&lt;is_integral_v&lt;<span class="t">T</span>&gt;, <span class="k">bool</span>&gt; <span class="f">isPowerOfTwo</span>(<span class="t">T</span> <span class="p">x</span>);
+
+<span class="f">isPowerOfTwo</span>(8u);    <span class="c">// fine</span>
+<span class="f">isPowerOfTwo</span>(8.0f);  <span class="r">// compile error</span></div>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">5 / 9</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">PATTERN 4 OF 4</p>
+  <h2 class="hl">One name, the right<br>SPIR-V instruction</h2>
+  <p class="say" style="margin-top: 10px">SPIR-V adds integers with OpAtomicIAdd and floats with OpAtomicFAddEXT. You shouldn't have to care.</p>
+  <div class="code" style="font-size: 30px"><span class="f">atomicAdd</span>(counter, scope, semantics, 1u);
+<span class="f">atomicAdd</span>(weight,  scope, semantics, 0.5f);</div>
+  <div class="rows">
+    <div><span class="tag">1u</span>OpAtomicIAdd</div>
+    <div><span class="tag">0.5f</span>OpAtomicFAddEXT</div>
+  </div>
+  <p class="pen">Templated overloads + enable_if_t<br>pick it from the type.</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">6 / 9</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">PATTERN 4, CONTINUED</p>
+  <h2 class="hl" style="font-size: 78px">...and only the<br>capabilities you use</h2>
+  <p class="say" style="margin-top: 10px">Some types need a SPIR-V capability. 64-bit atomics need Int64Atomics, so it sits on that overload only:</p>
+  <div class="code" style="font-size: 27px"><span class="k">template</span>&lt;<span class="k">typename</span> <span class="t">T</span>&gt;
+[[vk::ext_capability(spv::CapabilityInt64Atomics)]]
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+<span class="t">enable_if_t</span>&lt;is_same_v&lt;<span class="t">T</span>, <span class="k">uint64_t</span>&gt;, <span class="t">T</span>&gt;
+<span class="f">atomicExchange</span>(<span class="c">/* ptr, scope, semantics, value */</span>);</div>
+  <p class="pen">Never call it? Never declared.</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">7 / 9</span></div>
+</section>
+
+<section class="slide" style="gap: 44px">
+  <h2 class="hl" style="font-size: 104px">So, why the<br>ugly templates?</h2>
+  <div class="list" style="margin-top: 26px">
+    <div><b>1</b>The best path for each GPU</div>
+    <div><b>2</b>Any data source, one algorithm</div>
+    <div><b>3</b>C++ comforts inside shaders</div>
+    <div><b>4</b>Raw SPIR-V, minus the footguns</div>
+  </div>
+  <p class="say" style="margin-top: 26px">Templates have been in HLSL since <span style="white-space: nowrap">HLSL 2021</span>. I had rarely seen people take advantage of them like this.</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">8 / 9</span></div>
+</section>
+
+<section class="slide" style="gap: 44px; break-after: auto">
+  <p class="say big">Every example in the post compiles, with a link to try it yourself.</p>
+  <h2 class="hl huge" style="align-self: flex-start; text-align: left; margin-top: 20px">Read the<br>full post</h2>
+  <p class="say big" style="font-weight: 700; margin-top: 30px">erfan-ahmadi.github.io<br>/blog/templates-in-gpu-shaders</p>
+  <p class="pen">Link in the comments.</p>
+  <p class="say" style="margin-top: 26px">What do you use templates for in your shaders?</p>
+  <div class="foot"><span class="label">Advanced HLSL: Part 2</span><span class="n">Erfan Ahmadi</span></div>
+</section>
+
+</body>
+</html>
