@@ -33,7 +33,7 @@ Most of the reasons are the same as why you'd want templates in C++ on the CPU s
 
 ## 1. Specializing on each GPU feature or extension
 
-A lot of Vulkan features and extensions tell you what you can do in a shader. For example, subgroup arithmetic (`VK_SUBGROUP_FEATURE_ARITHMETIC_BIT` in Vulkan, `shaderSubgroupArithmetic` in our library) enables doing a scan or a reduction over a subgroup. For DX people a subgroup is a wave, and it's the same as having `WaveActiveSum` and `WavePrefixSum`.
+A lot of Vulkan features and extensions tell you what you can do in a shader. For example, the [`subgroupArithmetic`](https://registry.khronos.org/vulkan/specs/latest/man/html/VkSubgroupFeatureFlagBits.html) feature enables doing a scan or a reduction over a subgroup. For DX people a subgroup is a wave, and it's the same as having `WaveActiveSum` and `WavePrefixSum`.
 
 If the feature is not there, we implement one ourselves easily, using `subgroupShuffleUp` in a loop of $\log_2(N)$ steps.
 
