@@ -1,0 +1,54 @@
+@ce org
+
+@user HLSL What the user provides
+struct MyAccessor
+{
+    uint32_t get(uint32_t i)         { return myBuffer[i]; }
+    void set(uint32_t i, uint32_t v) { myBuffer[i] = v; }
+};
+
+@impl HLSL What the algorithm sees
+template<class Accessor>
+void algorithm(inout Accessor accessor)
+{
+    uint32_t v = accessor.get(i);
+    // do something
+    accessor.set(i, v);
+}
+
+@full
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> myBuffer;
+groupshared uint32_t sharedMemory[64];
+
+// What the user provides: where the data lives.
+struct MyAccessor
+{
+    uint32_t get(uint32_t i)         { return myBuffer[i]; }
+    void set(uint32_t i, uint32_t v) { myBuffer[i] = v; }
+};
+
+// The same thing, for another place the data can live.
+struct SharedAccessor
+{
+    uint32_t get(uint32_t i)         { return sharedMemory[i]; }
+    void set(uint32_t i, uint32_t v) { sharedMemory[i] = v; }
+};
+
+// What the algorithm sees: something with get and set.
+template<class Accessor>
+void algorithm(inout Accessor accessor, uint32_t i)
+{
+    uint32_t v = accessor.get(i);
+    v *= 2; // do something
+    accessor.set(i, v);
+}
+
+[numthreads(64, 1, 1)]
+void main(uint32_t3 id : SV_DispatchThreadID, uint32_t groupIndex : SV_GroupIndex)
+{
+    MyAccessor buffer;
+    algorithm(buffer, id.x);
+
+    SharedAccessor shared;
+    algorithm(shared, groupIndex);
+}

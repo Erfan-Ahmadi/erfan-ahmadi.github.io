@@ -8,6 +8,10 @@
 //   @pane HLSL            A code pane. Lines are numbered by where they are in @full, so they must match it exactly.
 //                         "> " in front marks a focused line, a line of "..." is a fold.
 //   @pane SPIR-V excerpt  The same, with a quiet note after the language. Lines written "code ## note" make it an annotated pane.
+//   @sketch HLSL          A pane of simplified code that isn't taken from @full: no line numbers, nothing is checked.
+//   @user HLSL Title      A sketch of what the reader writes, and
+//   @impl HLSL Title      a sketch of what the library does with it. These are stacked, the user's on top and
+//                         standing out, each under its title instead of its language.
 //   @error                A compiler error, shown in a red verdict block.
 //   @full                 The whole source the "Try it out yourself" link opens.
 // In code, {{1:text}} links text to every other piece with key 1: hovering one lights up all of them.
@@ -79,10 +83,13 @@ function code(line, lang, hover) {
 
 const note = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
-function pane({ label, lines }, full) {
+function pane({ label, lines, sketch, role }, full) {
   const [lang, ...rest] = label.split(' ');
   const kind = lang.toUpperCase().startsWith('SPIR') ? 'spirv' : 'hlsl';
-  const head = `<div class="pane-label"><span>${esc(lang)}</span>${rest.length ? `<span>${esc(rest.join(' '))}</span>` : ''}</div>`;
+  const title = rest.join(' ');
+  // The bold first label is the language, or for a user / implementation pane its title.
+  const labels = role ? [title, lang] : [lang, title];
+  const head = `<div class="pane-label">${labels.filter(Boolean).map((l) => `<span>${esc(l)}</span>`).join('')}</div>`;
   if (lines.some((l) => l.includes(' ## '))) {
     const items = lines.map((l) => {
       if (l.trim() === '--') return '        <div class="gap"></div>';
@@ -98,7 +105,7 @@ function pane({ label, lines }, full) {
     const line = focus ? raw.slice(2) : raw;
     const plain = line.replace(/\{\{\w+:|\}\}/g, '');
     let no = '';
-    if (full) {
+    if (full && !sketch) {
       const at = full.findIndex((f, i) => i >= from && f === plain);
       if (at < 0) throw new Error(`"${plain}" isn't a line of @full (or is out of order)`);
       from = at + 1;
@@ -106,7 +113,7 @@ function pane({ label, lines }, full) {
     }
     return `<div class="ln${focus ? ' focus' : ''}"><span class="no">${no}</span><span>${code(line, kind, kind === 'spirv') || ' '}</span></div>`;
   });
-  return `${head}\n      <div class="lines">\n${rows.join('\n')}\n      </div>`;
+  return `${head}\n      <div class="lines${sketch ? ' plain' : ''}">\n${rows.join('\n')}\n      </div>`;
 }
 
 const TRY = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>';
@@ -127,7 +134,9 @@ function build(spec) {
   const ce = CE[get('ce')?.arg || 'org'];
   if (!ce) throw new Error('@ce must be "org" or "devsh"');
   const full = get('full')?.lines;
-  const panes = sections.filter((s) => s.kind === 'pane').map((s) => pane({ label: s.arg, lines: s.lines }, full));
+  const shown = sections.filter((s) => ['pane', 'sketch', 'user', 'impl'].includes(s.kind));
+  const roles = shown.map((s) => (s.kind === 'user' || s.kind === 'impl' ? s.kind : ''));
+  const panes = shown.map((s, i) => pane({ label: s.arg, lines: s.lines, sketch: s.kind !== 'pane', role: roles[i] }, full));
   const errors = sections.filter((s) => s.kind === 'error');
 
   let html = '';
@@ -135,7 +144,9 @@ function build(spec) {
     const attrs = [`data-flags="${esc(get('flags')?.arg || ce.flags)}"`];
     if (ce.host) attrs.push(`data-ce="${ce.host}"`, `data-compiler="${ce.compiler}"`);
     html += `<div class="example" ${attrs.join(' ')}>\n`;
-    html += panes.length > 1
+    html += roles.some(Boolean)
+      ? `  <div class="stack">\n${panes.map((p, i) => `    <div class="pane ${roles[i]}">\n      ${p}\n    </div>`).join('\n')}\n  </div>\n`
+      : panes.length > 1
       ? `  <div class="duo bleed">\n${panes.map((p) => `    <div class="pane">\n      ${p}\n    </div>`).join('\n')}\n  </div>\n`
       : `  <div class="pane bleed">\n      ${panes[0]}\n  </div>\n`;
     if (full) {

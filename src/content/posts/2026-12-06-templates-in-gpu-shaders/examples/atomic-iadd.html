@@ -3,23 +3,19 @@
     <div class="pane">
       <div class="pane-label"><span>HLSL</span></div>
       <div class="lines">
-<div class="ln"><span class="no">1</span><span>[[<span class="at">vk::binding</span>(<span class="nu">0</span>,<span class="nu">0</span>)]] <span class="ty">RWStructuredBuffer</span>&lt;<span class="ty">uint32_t</span>&gt; counters;</span></div>
-<div class="ln"><span class="no">2</span><span> </span></div>
+<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
 <div class="ln focus"><span class="no">3</span><span>[[<span class="at">vk::ext_instruction</span>(<span class="cm">/*OpAtomicIAdd*/</span> <span class="lnk" data-k="1"><span class="nu">234</span></span>)]]</span></div>
-<div class="ln focus"><span class="no">4</span><span><span class="ty">uint32_t</span> <span class="lnk" data-k="1">atomicIAdd</span>([[<span class="at">vk::ext_reference</span>]] <span class="ty">uint32_t</span> ptr, <span class="ty">uint32_t</span> scope, <span class="ty">uint32_t</span> semantics, <span class="ty">uint32_t</span> value);</span></div>
-<div class="ln"><span class="no">5</span><span> </span></div>
-<div class="ln"><span class="no">6</span><span>[numthreads(<span class="nu">64</span>, <span class="nu">1</span>, <span class="nu">1</span>)]</span></div>
-<div class="ln"><span class="no">7</span><span><span class="kw">void</span> main(<span class="ty">uint32_t3</span> id : SV_DispatchThreadID)</span></div>
-<div class="ln"><span class="no">8</span><span>{</span></div>
-<div class="ln"><span class="no">9</span><span>    <span class="lnk" data-k="1">atomicIAdd</span>(<span class="lnk" data-k="2">counters[<span class="nu">0</span>]</span>, <span class="cm">/*Device*/</span> <span class="nu">1</span>, <span class="cm">/*Relaxed*/</span> <span class="nu">0</span>, <span class="nu">1u</span>);</span></div>
-<div class="ln"><span class="no">10</span><span>}</span></div>
+<div class="ln focus"><span class="no">4</span><span><span class="ty">uint32_t</span> <span class="lnk" data-k="1">atomicIAdd</span>([[<span class="at">vk::ext_reference</span>]] <span class="ty">uint32_t</span> ptr,</span></div>
+<div class="ln focus"><span class="no">5</span><span>    <span class="ty">uint32_t</span> scope, <span class="ty">uint32_t</span> semantics, <span class="ty">uint32_t</span> value);</span></div>
+<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
+<div class="ln"><span class="no">10</span><span>    <span class="lnk" data-k="1">atomicIAdd</span>(counters[<span class="nu">0</span>], <span class="cm">/*Device*/</span> <span class="nu">1</span>, <span class="cm">/*Relaxed*/</span> <span class="nu">0</span>, <span class="nu">1u</span>);</span></div>
+<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
       </div>
     </div>
     <div class="pane">
       <div class="pane-label"><span>SPIR-V</span><span>excerpt</span></div>
       <div class="acode">
-        <div class="item"><div class="cl"><span class="hov lnk" data-k="2">%16</span> = <span class="op">OpAccessChain</span> %_ptr_StorageBuffer_uint %counters %int_0 %uint_0</div><div class="why">A pointer to <code>counters[0]</code>.</div></div>
-        <div class="item"><div class="cl">%17 = <span class="hov lnk" data-k="1"><span class="op">OpAtomicIAdd</span></span> %uint <span class="hov lnk" data-k="2">%16</span> %uint_1 %uint_0 %uint_1</div><div class="why">The call: that pointer, scope Device (1), semantics Relaxed (0), and the value 1.</div></div>
+        <div class="item"><div class="cl">%17 = <span class="hov lnk" data-k="1"><span class="op">OpAtomicIAdd</span></span> %uint %16 %uint_1 %uint_0 %uint_1</div><div class="why">The call: a pointer to <code>counters[0]</code>, scope Device (1), semantics Relaxed (0), and the value 1.</div></div>
       </div>
     </div>
   </div>
@@ -28,7 +24,8 @@
 [[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> counters;
 
 [[vk::ext_instruction(/*OpAtomicIAdd*/ 234)]]
-uint32_t atomicIAdd([[vk::ext_reference]] uint32_t ptr, uint32_t scope, uint32_t semantics, uint32_t value);
+uint32_t atomicIAdd([[vk::ext_reference]] uint32_t ptr,
+    uint32_t scope, uint32_t semantics, uint32_t value);
 
 [numthreads(64, 1, 1)]
 void main(uint32_t3 id : SV_DispatchThreadID)

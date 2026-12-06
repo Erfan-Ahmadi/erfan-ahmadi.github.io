@@ -1,0 +1,34 @@
+@ce devsh
+
+@sketch HLSL
+// this function only exists for integers
+template<typename T>
+> enable_if_t<is_integral_v<T>, bool> isPowerOfTwo(T x);
+
+isPowerOfTwo(8u);     // fine
+isPowerOfTwo(8.0f);   // error
+
+@error
+error: no matching function for call to 'isPowerOfTwo'
+note: candidate template ignored: disabled by 'enable_if' [with T = float]
+
+@full
+#include "nbl/builtin/hlsl/type_traits.hlsl"
+using namespace nbl::hlsl;
+
+// This function only exists for integers.
+template<typename T>
+enable_if_t<is_integral_v<T>, bool> isPowerOfTwo(T x)
+{
+    return x != T(0) && (x & (x - T(1))) == T(0);
+}
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> ints;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    ints[id.x] = isPowerOfTwo(8u) ? 1 : 0;
+    // ints[id.x] = isPowerOfTwo(8.0f) ? 1 : 0; // uncomment: a float isn't an integer
+}

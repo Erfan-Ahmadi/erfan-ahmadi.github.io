@@ -1,34 +1,20 @@
 @ce devsh
 
-@pane HLSL
-#include "nbl/builtin/hlsl/type_traits.hlsl"
-#include "spirv/unified1/spirv.hpp"
-using namespace nbl::hlsl;
+@sketch HLSL
+template<typename T>
+[[vk::ext_instruction(spv::{{1:OpAtomicIAdd}})]]
+enable_if_t<{{1:is_integral_v<T>}}, T> atomicAdd(/* ... */);
 
-> // integers: OpAtomicIAdd
-> template<typename T>
-> [[vk::ext_instruction(spv::{{1:OpAtomicIAdd}})]]
-> enable_if_t<{{1:is_integral_v<T>}}, T>
-> atomicAdd([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+template<typename T>
+[[vk::ext_instruction(spv::{{2:OpAtomicFAddEXT}})]]
+enable_if_t<{{2:is_same_v<T, float32_t>}}, T> atomicAdd(/* ... */);
 
-> // floats: OpAtomicFAddEXT, which comes from an extension
-> template<typename T>
-> [[vk::ext_capability(spv::Capability{{3:AtomicFloat32AddEXT}})]]
-> [[vk::ext_extension({{4:"SPV_EXT_shader_atomic_float_add"}})]]
-> [[vk::ext_instruction(spv::{{2:OpAtomicFAddEXT}})]]
-> enable_if_t<{{2:is_same_v<T, float32_t>}}, T>
-> atomicAdd([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
-...
-    {{1:atomicAdd}}(counters[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, {{1:1u}});
-    {{2:atomicAdd}}(weights[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, {{2:0.5f}});
-...
+> {{1:atomicAdd}}(counters[0], scope, semantics, 1u);
+> {{2:atomicAdd}}(weights[0], scope, semantics, 0.5f);
 
 @pane SPIR-V excerpt
-      OpCapability {{3:AtomicFloat32AddEXT}} ## Only here because the float overload is called.
-      OpExtension {{4:"SPV_EXT_shader_atomic_float_add"}}
---
-%23 = {{1:OpAtomicIAdd}} %uint %22 %uint_1 %uint_0 %uint_1 ## `T` is `uint32_t`, an integer: the first overload.
-%25 = {{2:OpAtomicFAddEXT}} %float %24 %uint_1 %uint_0 %float_0_5 ## `T` is `float32_t`: the second one.
+%23 = {{1:OpAtomicIAdd}} %uint %22 %uint_1 %uint_0 %uint_1 ## `T` is `uint32_t`, an integer.
+%25 = {{2:OpAtomicFAddEXT}} %float %24 %uint_1 %uint_0 %float_0_5 ## `T` is `float32_t`.
 
 @full
 #include "nbl/builtin/hlsl/type_traits.hlsl"

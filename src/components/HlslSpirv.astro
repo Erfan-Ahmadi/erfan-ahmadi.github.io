@@ -25,6 +25,15 @@ const { html } = Astro.props;
   .spv .example { margin: 1.75em 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
   .spv .example > * { min-width: 0; margin: 0; }
   .spv .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+  /* What the reader writes, over what the library does with it: the first stands out, the second stays quiet. */
+  .spv .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .spv .pane.user { border-color: color-mix(in oklab, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 10%, transparent); }
+  .spv .pane.user .pane-label { background: color-mix(in oklab, var(--accent) 12%, var(--paper)); border-bottom-color: color-mix(in oklab, var(--accent) 30%, var(--line)); }
+  .spv .pane.user .pane-label > :first-child { color: var(--accent); }
+  .spv .pane.impl { border-style: dashed; background: transparent; }
+  .spv .pane.impl .pane-label { background: transparent; border-bottom-style: dashed; }
+  .spv .pane.impl .pane-label > :first-child { color: var(--muted); }
+  .spv .pane.impl .lines { color: var(--ink-2); }
   /* Code, the instruction table and the "Try it" link run wider than the text: across the page, centered on
      the text column (toc: false), or from the text's left edge up to the "On this page" sidebar. */
   .centered .spv :is(.bleed, .instr, .try) { margin-left: calc(50% - 50cqw); margin-right: calc(50% - 50cqw); }
@@ -38,6 +47,8 @@ const { html } = Astro.props;
   .spv .lines { padding: 9px 0; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.65; color: var(--code-ink); font-variant-ligatures: none; }
   .spv .ln { display: grid; grid-template-columns: 2.4rem max-content; width: max-content; min-width: 100%; white-space: pre; border-left: 3px solid transparent; padding-right: 0.8rem; }
   .spv .ln .no { color: var(--comment); text-align: right; padding-right: 0.75rem; user-select: none; }
+  /* Simplified code that isn't an excerpt of the full source: no line numbers. */
+  .spv .lines.plain .ln { grid-template-columns: 0.85rem max-content; }
   .spv .ln.focus { background: color-mix(in oklab, var(--accent) 8%, transparent); border-left-color: var(--accent); }
   .spv .ln.focus .no { color: var(--accent); font-weight: 600; }
   .spv .ln.fold, .spv .ln.fold .no, .spv .ln.dim { color: var(--comment); }

@@ -12,8 +12,10 @@ draft: true
 import HlslSpirv from '../../../components/HlslSpirv.astro';
 import SubgroupDiagram from './SubgroupDiagram.astro';
 import deviceCapabilities from './examples/device-capabilities.html?raw';
+import accessor from './examples/accessor.html?raw';
 import numericLimits from './examples/numeric-limits.html?raw';
 import typeTraits from './examples/type-traits.html?raw';
+import enableIf from './examples/enable-if.html?raw';
 import atomicIAdd from './examples/atomic-iadd.html?raw';
 import atomicAdd from './examples/atomic-add.html?raw';
 import atomicExchange from './examples/atomic-exchange.html?raw';
@@ -21,9 +23,9 @@ import atomicExchange from './examples/atomic-exchange.html?raw';
 {/* The examples are generated: edit notes/hlsl-examples/templates-in-gpu-shaders/<name>.txt,
     then run `node scripts/hlsl-example.mjs templates-in-gpu-shaders`. */}
 
-A lot of people are surprised when they see [our HLSL library](https://github.com/Devsh-Graphics-Programming/Nabla/tree/master/include/nbl/builtin/hlsl), which is heavily templated. And yeah, at first it can look a bit intimidating, just like the internals of the C++ standard library. But it's all for a reason.
+A lot of people are surprised when they see [our HLSL shader library](https://github.com/Devsh-Graphics-Programming/Nabla/tree/master/include/nbl/builtin/hlsl), which is heavily templated. And yeah, at first it can look a bit intimidating, just like the internals of the C++ standard library. But it's all for a reason.
 
-Also, even though we compile HLSL to SPIR-V for Vulkan, most of this post applies to anyone using DXC's HLSL 202x features to compile to DXIL as well.
+Also, even though we compile HLSL to SPIR-V for Vulkan, most of this post applies to anyone using DXC HLSL 202x for DirectX/DXIL as well.
 
 So why do we have the ugly templates?
 
@@ -43,27 +45,33 @@ So what we do is have a struct of device capabilities generated at runtime, and 
 
 You can override this struct with your minimum requirements, and it doesn't have to be JIT.
 
-Also, another fun fact: **[TODO]**
+The full code of both versions is in [`subgroup/arithmetic_portability_impl.hlsl`](https://github.com/Devsh-Graphics-Programming/Nabla/blob/master/include/nbl/builtin/hlsl/subgroup/arithmetic_portability_impl.hlsl).
 
 ## 2. Accessors instead of global resources
 
 We want the users of our algorithms to input their data however they want. The data you want to scan might come from a Uniform Buffer, a StructuredBuffer, a Buffer Device Address, or hell, even an Image or Workgroup memory.
 
-It all affects how the algorithm has to place execution and memory, and we don't want to rewrite the logic based on where that data comes from. Welp, we don't have generic pointers, and everything comes from a storage class.
+It all affects how the algorithm has to place execution and memory barriers, and we don't want to rewrite the logic based on where that data comes from. Welp, we don't have generic pointers, and everything comes from a storage class.
 
 So the trick we did is an accessor pattern. It's basically an opaque thing to the algorithm, which implements some functions like `get` and `set`, and maybe some more.
+
+<HlslSpirv html={accessor} />
 
 And we enforce that layout using our own implementation of Concepts! (I'm getting ahead of myself now, that's for a later blog.)
 
 ## 3. Other nice things
 
-`numeric_limits`, like in C++:
+`numeric_limits`, like in C++. It knows the largest and smallest value of a type, its epsilon and so on, and it still works when the type is a template parameter:
 
 <HlslSpirv html={numericLimits} />
 
-Type traits, like `vector_traits`, `is_integral_v` and `enable_if_t`:
+Type traits, to ask questions about a type while compiling:
 
 <HlslSpirv html={typeTraits} />
+
+And `enable_if_t`, to make a function exist only for the types it makes sense for:
+
+<HlslSpirv html={enableIf} />
 
 ## 4. SPIR-V
 
@@ -71,12 +79,16 @@ Now we get to the juicy part, which follows [Advanced HLSL to SPIR-V, Part 1](/b
 
 <HlslSpirv html={atomicIAdd} />
 
-This is literally the same as calling the SPIR-V atomic instruction directly. But notice the `I`: it means it only works on integral types like `uint32_t`, so if you want floats you need `atomicFAdd` (`OpAtomicFAddEXT`). That's usually not a problem with higher-level languages, they will just deduce your type and call the correct instruction. We can do that here with specialization!
+This is literally the same as calling the SPIR-V atomic instruction directly. But notice the `I`: it means it only works on integral types like `uint32_t`, so if you want floats you need `atomicFAdd` (`OpAtomicFAddEXT`). That's usually not a problem with higher-level languages, they will just deduce your type and call the correct instruction. We can do that here too, with templated overloads and `enable_if_t`!
 
 <HlslSpirv html={atomicAdd} />
+
+Both declarations have the same name. `enable_if_t` removes the one that doesn't fit the type, so each call ends up on the correct instruction.
 
 There is more to it: sometimes using some types on some functions requires you to declare the usage of a capability or an extension. Want to call `atomicExchange` on a 64-bit integer? You need to declare the `Int64Atomics` capability. Need to do an atomic min on a 32-bit float? You need to declare the `AtomicFloat32MinMaxEXT` capability and the `SPV_EXT_shader_atomic_float_min_max` extension.
 
 <HlslSpirv html={atomicExchange} />
+
+The capability sits on the 64-bit overload only, so a shader that never calls it never declares it.
 
 These are of course the core internals of our HLSL library; they're there so that users can use it properly.

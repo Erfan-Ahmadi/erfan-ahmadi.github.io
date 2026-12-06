@@ -1,46 +1,40 @@
 <div class="example" data-flags="-spirv -Zpr -enable-16bit-types -fvk-use-scalar-layout -Wno-c++11-extensions -Wno-c++1z-extensions -Wno-c++14-extensions -Wno-gnu-static-float-init -Wno-local-type-template-args -HV 202x -fspv-target-env=vulkan1.3 -T cs_6_8 -E main" data-ce="https://godbolt.devsh.eu" data-compiler="nsc_release_upstream">
-  <div class="pane bleed">
-      <div class="pane-label"><span>HLSL</span></div>
-      <div class="lines">
-<div class="ln focus"><span class="no">8</span><span><span class="kw">struct</span> device_capabilities</span></div>
-<div class="ln focus"><span class="no">9</span><span>{</span></div>
-<div class="ln focus"><span class="no">10</span><span>    <span class="kw">const</span> <span class="kw">static</span> <span class="ty">bool</span> shaderSubgroupArithmetic = <span class="kw">true</span>; <span class="cm">// try false</span></span></div>
-<div class="ln focus"><span class="no">11</span><span>};</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
-<div class="ln"><span class="no">16</span><span><span class="cm">// The GPU can do it: one instruction.</span></span></div>
-<div class="ln"><span class="no">17</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
-<div class="ln"><span class="no">18</span><span><span class="kw">struct</span> sum_impl&lt;T, <span class="kw">true</span>&gt;</span></div>
-<div class="ln"><span class="no">19</span><span>{</span></div>
-<div class="ln"><span class="no">20</span><span>    <span class="kw">static</span> T __call(T value) { <span class="kw">return</span> glsl::subgroupAdd&lt;T&gt;(value); }</span></div>
-<div class="ln"><span class="no">21</span><span>};</span></div>
-<div class="ln"><span class="no">22</span><span> </span></div>
-<div class="ln"><span class="no">23</span><span><span class="cm">// It can't: we do it ourselves with shuffles, in log2(subgroup size) steps.</span></span></div>
-<div class="ln"><span class="no">24</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
-<div class="ln"><span class="no">25</span><span><span class="kw">struct</span> sum_impl&lt;T, <span class="kw">false</span>&gt;</span></div>
-<div class="ln"><span class="no">26</span><span>{</span></div>
-<div class="ln"><span class="no">27</span><span>    <span class="kw">static</span> T __call(T value)</span></div>
-<div class="ln"><span class="no">28</span><span>    {</span></div>
-<div class="ln"><span class="no">29</span><span>        <span class="kw">const</span> <span class="ty">uint32_t</span> invocation = glsl::gl_SubgroupInvocationID();</span></div>
-<div class="ln"><span class="no">30</span><span>        <span class="kw">for</span> (<span class="ty">uint32_t</span> step = <span class="nu">1</span>; step &lt; glsl::gl_SubgroupSize(); step &lt;&lt;= <span class="nu">1</span>)</span></div>
-<div class="ln"><span class="no">31</span><span>        {</span></div>
-<div class="ln"><span class="no">32</span><span>            <span class="kw">const</span> T above = glsl::subgroupShuffleUp&lt;T&gt;(value, step);</span></div>
-<div class="ln"><span class="no">33</span><span>            value += invocation &lt; step ? T(<span class="nu">0</span>) : above;</span></div>
-<div class="ln"><span class="no">34</span><span>        }</span></div>
-<div class="ln"><span class="no">35</span><span>        <span class="cm">// Every invocation now holds the sum up to itself, so the last one holds the total.</span></span></div>
-<div class="ln"><span class="no">36</span><span>        <span class="kw">return</span> subgroup::BroadcastLast&lt;T&gt;(value);</span></div>
-<div class="ln"><span class="no">37</span><span>    }</span></div>
-<div class="ln"><span class="no">38</span><span>};</span></div>
-<div class="ln"><span class="no">39</span><span> </span></div>
-<div class="ln"><span class="no">40</span><span><span class="cm">// Picks one of the two at compile time.</span></span></div>
-<div class="ln"><span class="no">41</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T, <span class="kw">class</span> Caps&gt;</span></div>
-<div class="ln"><span class="no">42</span><span>T subgroupSum(T value)</span></div>
-<div class="ln"><span class="no">43</span><span>{</span></div>
-<div class="ln focus"><span class="no">44</span><span>    <span class="kw">return</span> sum_impl&lt;T, Caps::shaderSubgroupArithmetic&gt;::__call(value);</span></div>
-<div class="ln"><span class="no">45</span><span>}</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
-<div class="ln"><span class="no">53</span><span>    buf[id.x] = subgroupSum&lt;<span class="ty">uint32_t</span>, device_capabilities&gt;(buf[id.x]);</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
+  <div class="stack">
+    <div class="pane user">
+      <div class="pane-label"><span>What the user writes</span><span>HLSL</span></div>
+      <div class="lines plain">
+<div class="ln focus"><span class="no"></span><span><span class="kw">struct</span> device_capabilities</span></div>
+<div class="ln focus"><span class="no"></span><span>{</span></div>
+<div class="ln focus"><span class="no"></span><span>    <span class="kw">const</span> <span class="kw">static</span> <span class="ty">bool</span> shaderSubgroupArithmetic = <span class="kw">true</span>;</span></div>
+<div class="ln focus"><span class="no"></span><span>};</span></div>
+<div class="ln"><span class="no"></span><span> </span></div>
+<div class="ln"><span class="no"></span><span><span class="ty">uint32_t</span> sum = subgroupSum&lt;<span class="ty">uint32_t</span>, device_capabilities&gt;(value);</span></div>
       </div>
+    </div>
+    <div class="pane impl">
+      <div class="pane-label"><span>The implementation, inside the library</span><span>HLSL</span></div>
+      <div class="lines plain">
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
+<div class="ln"><span class="no"></span><span><span class="kw">struct</span> sum&lt;T, <span class="kw">true</span>&gt;</span></div>
+<div class="ln"><span class="no"></span><span>{</span></div>
+<div class="ln"><span class="no"></span><span>    <span class="cm">// the GPU can do it: one subgroupAdd</span></span></div>
+<div class="ln"><span class="no"></span><span>};</span></div>
+<div class="ln"><span class="no"></span><span> </span></div>
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
+<div class="ln"><span class="no"></span><span><span class="kw">struct</span> sum&lt;T, <span class="kw">false</span>&gt;</span></div>
+<div class="ln"><span class="no"></span><span>{</span></div>
+<div class="ln"><span class="no"></span><span>    <span class="cm">// it can't: subgroupShuffleUp in a log2(N) loop</span></span></div>
+<div class="ln"><span class="no"></span><span>};</span></div>
+<div class="ln"><span class="no"></span><span> </span></div>
+<div class="ln"><span class="no"></span><span><span class="cm">// Just like in C++, you can't partially specialize a function.</span></span></div>
+<div class="ln"><span class="no"></span><span><span class="cm">// So we specialize structs, and this function picks one of the two.</span></span></div>
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T, <span class="kw">class</span> Caps&gt;</span></div>
+<div class="ln"><span class="no"></span><span>T subgroupSum(T value)</span></div>
+<div class="ln"><span class="no"></span><span>{</span></div>
+<div class="ln focus"><span class="no"></span><span>    <span class="kw">return</span> sum&lt;T, Caps::shaderSubgroupArithmetic&gt;::call(value);</span></div>
+<div class="ln"><span class="no"></span><span>}</span></div>
+      </div>
+    </div>
   </div>
   <p class="try"><a class="try-btn try-link" href="https://godbolt.devsh.eu/" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>Try it out yourself</a></p>
   <script type="text/plain" class="full-src">
@@ -57,20 +51,20 @@ struct device_capabilities
 };
 
 template<typename T, bool native>
-struct sum_impl;
+struct sum;
 
 // The GPU can do it: one instruction.
 template<typename T>
-struct sum_impl<T, true>
+struct sum<T, true>
 {
-    static T __call(T value) { return glsl::subgroupAdd<T>(value); }
+    static T call(T value) { return glsl::subgroupAdd<T>(value); }
 };
 
 // It can't: we do it ourselves with shuffles, in log2(subgroup size) steps.
 template<typename T>
-struct sum_impl<T, false>
+struct sum<T, false>
 {
-    static T __call(T value)
+    static T call(T value)
     {
         const uint32_t invocation = glsl::gl_SubgroupInvocationID();
         for (uint32_t step = 1; step < glsl::gl_SubgroupSize(); step <<= 1)
@@ -87,7 +81,7 @@ struct sum_impl<T, false>
 template<typename T, class Caps>
 T subgroupSum(T value)
 {
-    return sum_impl<T, Caps::shaderSubgroupArithmetic>::__call(value);
+    return sum<T, Caps::shaderSubgroupArithmetic>::call(value);
 }
 
 [[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> buf;

@@ -2,34 +2,23 @@
   <div class="duo bleed">
     <div class="pane">
       <div class="pane-label"><span>HLSL</span></div>
-      <div class="lines">
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
-<div class="ln"><span class="no">5</span><span><span class="cm">// 32-bit integers: nothing to declare</span></span></div>
-<div class="ln"><span class="no">6</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
-<div class="ln"><span class="no">7</span><span>[[<span class="at">vk::ext_instruction</span>(spv::OpAtomicExchange)]]</span></div>
-<div class="ln"><span class="no">8</span><span>enable_if_t&lt;is_same_v&lt;T, <span class="ty">uint32_t</span>&gt; || is_same_v&lt;T, <span class="ty">int32_t</span>&gt;, T&gt;</span></div>
-<div class="ln"><span class="no">9</span><span>atomicExchange([[<span class="at">vk::ext_reference</span>]] T ptr, <span class="ty">uint32_t</span> scope, <span class="ty">uint32_t</span> semantics, T value);</span></div>
-<div class="ln"><span class="no">10</span><span> </span></div>
-<div class="ln focus"><span class="no">11</span><span><span class="cm">// 64-bit integers: the same instruction, but the module has to declare Int64Atomics</span></span></div>
-<div class="ln focus"><span class="no">12</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
-<div class="ln focus"><span class="no">13</span><span>[[<span class="at">vk::ext_capability</span>(spv::Capability<span class="lnk" data-k="1">Int64Atomics</span>)]]</span></div>
-<div class="ln focus"><span class="no">14</span><span>[[<span class="at">vk::ext_instruction</span>(spv::OpAtomicExchange)]]</span></div>
-<div class="ln focus"><span class="no">15</span><span>enable_if_t&lt;is_same_v&lt;T, <span class="ty">uint64_t</span>&gt; || is_same_v&lt;T, <span class="ty">int64_t</span>&gt;, T&gt;</span></div>
-<div class="ln focus"><span class="no">16</span><span>atomicExchange([[<span class="at">vk::ext_reference</span>]] T ptr, <span class="ty">uint32_t</span> scope, <span class="ty">uint32_t</span> semantics, T value);</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
-<div class="ln"><span class="no">25</span><span>    atomicExchange(small[<span class="nu">0</span>], spv::ScopeDevice, spv::MemorySemanticsMaskNone, <span class="nu">1u</span>);</span></div>
-<div class="ln"><span class="no">26</span><span>    <span class="lnk" data-k="1">atomicExchange</span>(big[<span class="nu">0</span>], spv::ScopeDevice, spv::MemorySemanticsMaskNone, <span class="nu">1ull</span>);</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
+      <div class="lines plain">
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
+<div class="ln focus"><span class="no"></span><span>[[<span class="at">vk::ext_capability</span>(spv::Capability<span class="lnk" data-k="1">Int64Atomics</span>)]]</span></div>
+<div class="ln"><span class="no"></span><span>[[<span class="at">vk::ext_instruction</span>(spv::OpAtomicExchange)]]</span></div>
+<div class="ln"><span class="no"></span><span>enable_if_t&lt;is_same_v&lt;T, <span class="ty">uint64_t</span>&gt; || is_same_v&lt;T, <span class="ty">int64_t</span>&gt;, T&gt;</span></div>
+<div class="ln"><span class="no"></span><span>atomicExchange(<span class="cm">/* ptr, scope, semantics, value */</span>);</span></div>
+<div class="ln"><span class="no"></span><span> </span></div>
+<div class="ln"><span class="no"></span><span><span class="cm">// 32-bit goes to another overload, with nothing to declare</span></span></div>
+<div class="ln"><span class="no"></span><span>atomicExchange(small[<span class="nu">0</span>], scope, semantics, <span class="nu">1u</span>);</span></div>
+<div class="ln"><span class="no"></span><span><span class="lnk" data-k="1">atomicExchange</span>(big[<span class="nu">0</span>], scope, semantics, <span class="nu">1ull</span>);</span></div>
       </div>
     </div>
     <div class="pane">
       <div class="pane-label"><span>SPIR-V</span><span>excerpt</span></div>
       <div class="acode">
-        <div class="item"><div class="cl">      <span class="op">OpCapability</span> Int64</div><div class="why">DXC adds this one itself, for the <code>uint64_t</code>.</div></div>
-        <div class="item"><div class="cl">      <span class="op">OpCapability</span> <span class="hov lnk" data-k="1">Int64Atomics</span></div><div class="why">Ours. Only here because the 64-bit overload is called.</div></div>
-        <div class="gap"></div>
-        <div class="item"><div class="cl">%23 = <span class="op">OpAtomicExchange</span> %uint %22 %uint_1 %uint_0 %uint_1</div><div class="why"><code>small[0]</code>: the 32-bit overload.</div></div>
-        <div class="item"><div class="cl">%25 = <span class="hov lnk" data-k="1"><span class="op">OpAtomicExchange</span></span> %ulong %24 %uint_1 %uint_0 %ulong_1</div><div class="why"><code>big[0]</code>: the 64-bit overload.</div></div>
+        <div class="item"><div class="cl">      <span class="op">OpCapability</span> <span class="hov lnk" data-k="1">Int64Atomics</span></div><div class="why">Only here because the 64-bit overload is called.</div></div>
+        <div class="item"><div class="cl">%25 = <span class="hov lnk" data-k="1"><span class="op">OpAtomicExchange</span></span> %ulong %24 %uint_1 %uint_0 %ulong_1</div><div class="why"><code>big[0]</code></div></div>
       </div>
     </div>
   </div>

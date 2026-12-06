@@ -2,38 +2,24 @@
   <div class="duo bleed">
     <div class="pane">
       <div class="pane-label"><span>HLSL</span></div>
-      <div class="lines">
-<div class="ln"><span class="no">1</span><span><span class="kw">#include</span> <span class="str">"nbl/builtin/hlsl/type_traits.hlsl"</span></span></div>
-<div class="ln"><span class="no">2</span><span><span class="kw">#include</span> <span class="str">"spirv/unified1/spirv.hpp"</span></span></div>
-<div class="ln"><span class="no">3</span><span><span class="kw">using</span> <span class="kw">namespace</span> nbl::hlsl;</span></div>
-<div class="ln"><span class="no">4</span><span> </span></div>
-<div class="ln focus"><span class="no">5</span><span><span class="cm">// integers: OpAtomicIAdd</span></span></div>
-<div class="ln focus"><span class="no">6</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
-<div class="ln focus"><span class="no">7</span><span>[[<span class="at">vk::ext_instruction</span>(spv::<span class="lnk" data-k="1">OpAtomicIAdd</span>)]]</span></div>
-<div class="ln focus"><span class="no">8</span><span>enable_if_t&lt;<span class="lnk" data-k="1">is_integral_v&lt;T&gt;</span>, T&gt;</span></div>
-<div class="ln focus"><span class="no">9</span><span>atomicAdd([[<span class="at">vk::ext_reference</span>]] T ptr, <span class="ty">uint32_t</span> scope, <span class="ty">uint32_t</span> semantics, T value);</span></div>
-<div class="ln"><span class="no">10</span><span> </span></div>
-<div class="ln focus"><span class="no">11</span><span><span class="cm">// floats: OpAtomicFAddEXT, which comes from an extension</span></span></div>
-<div class="ln focus"><span class="no">12</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
-<div class="ln focus"><span class="no">13</span><span>[[<span class="at">vk::ext_capability</span>(spv::Capability<span class="lnk" data-k="3">AtomicFloat32AddEXT</span>)]]</span></div>
-<div class="ln focus"><span class="no">14</span><span>[[<span class="at">vk::ext_extension</span>(<span class="lnk" data-k="4"><span class="str">"SPV_EXT_shader_atomic_float_add"</span></span>)]]</span></div>
-<div class="ln focus"><span class="no">15</span><span>[[<span class="at">vk::ext_instruction</span>(spv::<span class="lnk" data-k="2">OpAtomicFAddEXT</span>)]]</span></div>
-<div class="ln focus"><span class="no">16</span><span>enable_if_t&lt;<span class="lnk" data-k="2">is_same_v&lt;T, <span class="ty">float32_t</span>&gt;</span>, T&gt;</span></div>
-<div class="ln focus"><span class="no">17</span><span>atomicAdd([[<span class="at">vk::ext_reference</span>]] T ptr, <span class="ty">uint32_t</span> scope, <span class="ty">uint32_t</span> semantics, T value);</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
-<div class="ln"><span class="no">26</span><span>    <span class="lnk" data-k="1">atomicAdd</span>(counters[<span class="nu">0</span>], spv::ScopeDevice, spv::MemorySemanticsMaskNone, <span class="lnk" data-k="1"><span class="nu">1u</span></span>);</span></div>
-<div class="ln"><span class="no">27</span><span>    <span class="lnk" data-k="2">atomicAdd</span>(weights[<span class="nu">0</span>], spv::ScopeDevice, spv::MemorySemanticsMaskNone, <span class="lnk" data-k="2"><span class="nu">0.5f</span></span>);</span></div>
-<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
+      <div class="lines plain">
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
+<div class="ln"><span class="no"></span><span>[[<span class="at">vk::ext_instruction</span>(spv::<span class="lnk" data-k="1">OpAtomicIAdd</span>)]]</span></div>
+<div class="ln"><span class="no"></span><span>enable_if_t&lt;<span class="lnk" data-k="1">is_integral_v&lt;T&gt;</span>, T&gt; atomicAdd(<span class="cm">/* ... */</span>);</span></div>
+<div class="ln"><span class="no"></span><span> </span></div>
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
+<div class="ln"><span class="no"></span><span>[[<span class="at">vk::ext_instruction</span>(spv::<span class="lnk" data-k="2">OpAtomicFAddEXT</span>)]]</span></div>
+<div class="ln"><span class="no"></span><span>enable_if_t&lt;<span class="lnk" data-k="2">is_same_v&lt;T, <span class="ty">float32_t</span>&gt;</span>, T&gt; atomicAdd(<span class="cm">/* ... */</span>);</span></div>
+<div class="ln"><span class="no"></span><span> </span></div>
+<div class="ln focus"><span class="no"></span><span><span class="lnk" data-k="1">atomicAdd</span>(counters[<span class="nu">0</span>], scope, semantics, <span class="nu">1u</span>);</span></div>
+<div class="ln focus"><span class="no"></span><span><span class="lnk" data-k="2">atomicAdd</span>(weights[<span class="nu">0</span>], scope, semantics, <span class="nu">0.5f</span>);</span></div>
       </div>
     </div>
     <div class="pane">
       <div class="pane-label"><span>SPIR-V</span><span>excerpt</span></div>
       <div class="acode">
-        <div class="item"><div class="cl">      <span class="op">OpCapability</span> <span class="hov lnk" data-k="3">AtomicFloat32AddEXT</span></div><div class="why">Only here because the float overload is called.</div></div>
-        <div class="item"><div class="cl">      <span class="op">OpExtension</span> <span class="hov lnk" data-k="4"><span class="str">"SPV_EXT_shader_atomic_float_add"</span></span></div></div>
-        <div class="gap"></div>
-        <div class="item"><div class="cl">%23 = <span class="hov lnk" data-k="1"><span class="op">OpAtomicIAdd</span></span> %uint %22 %uint_1 %uint_0 %uint_1</div><div class="why"><code>T</code> is <code>uint32_t</code>, an integer: the first overload.</div></div>
-        <div class="item"><div class="cl">%25 = <span class="hov lnk" data-k="2"><span class="op">OpAtomicFAddEXT</span></span> %float %24 %uint_1 %uint_0 %float_0_5</div><div class="why"><code>T</code> is <code>float32_t</code>: the second one.</div></div>
+        <div class="item"><div class="cl">%23 = <span class="hov lnk" data-k="1"><span class="op">OpAtomicIAdd</span></span> %uint %22 %uint_1 %uint_0 %uint_1</div><div class="why"><code>T</code> is <code>uint32_t</code>, an integer.</div></div>
+        <div class="item"><div class="cl">%25 = <span class="hov lnk" data-k="2"><span class="op">OpAtomicFAddEXT</span></span> %float %24 %uint_1 %uint_0 %float_0_5</div><div class="why"><code>T</code> is <code>float32_t</code>.</div></div>
       </div>
     </div>
   </div>

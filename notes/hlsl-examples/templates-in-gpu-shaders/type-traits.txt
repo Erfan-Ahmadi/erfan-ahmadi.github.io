@@ -1,40 +1,24 @@
 @ce devsh
 
-@pane HLSL
-#include "nbl/builtin/hlsl/type_traits.hlsl"
-#include "nbl/builtin/hlsl/vector_utils/vector_traits.hlsl"
-using namespace nbl::hlsl;
-
-// Takes a vector of any type and size, and returns its scalar type.
-template<typename V>
-> typename vector_traits<V>::scalar_type sumOfComponents(V v)
-{
-    typename vector_traits<V>::scalar_type sum = 0;
->     for (uint32_t i = 0; i < vector_traits<V>::Dimension; i++)
-        sum += v[i];
-    return sum;
-}
-
-// Only exists for integers.
-template<typename T>
-> enable_if_t<is_integral_v<T>, bool> isPowerOfTwo(T x)
-{
-    return x != T(0) && (x & (x - T(1))) == T(0);
-}
-...
-    floats[id.x] = sumOfComponents(float32_t3(1.0f, 2.0f, 3.0f));
-    ints[id.x] = isPowerOfTwo(id.x) ? 1 : 0;
-    // ints[id.x] = isPowerOfTwo(floats[id.x]) ? 1 : 0; // uncomment: a float isn't an integer
-...
-
-@error
-error: no matching function for call to 'isPowerOfTwo'
-note: candidate template ignored: disabled by 'enable_if' [with T = float]
+@sketch HLSL
+vector_traits<float32_t3>::scalar_type    // float32_t
+vector_traits<float32_t3>::Dimension      // 3
+is_integral_v<uint32_t>                   // true
+is_same_v<T, float32_t>                   // true only when T is float32_t
 
 @full
 #include "nbl/builtin/hlsl/type_traits.hlsl"
 #include "nbl/builtin/hlsl/vector_utils/vector_traits.hlsl"
 using namespace nbl::hlsl;
+
+// Each of these is checked while compiling: change one and the shader stops compiling.
+struct Checks
+{
+    static_assert(is_same_v<vector_traits<float32_t3>::scalar_type, float32_t>, "scalar_type");
+    static_assert(vector_traits<float32_t3>::Dimension == 3, "Dimension");
+    static_assert(is_integral_v<uint32_t>, "is_integral_v");
+    static_assert(!is_integral_v<float32_t>, "is_integral_v");
+};
 
 // Takes a vector of any type and size, and returns its scalar type.
 template<typename V>
@@ -46,21 +30,11 @@ typename vector_traits<V>::scalar_type sumOfComponents(V v)
     return sum;
 }
 
-// Only exists for integers.
-template<typename T>
-enable_if_t<is_integral_v<T>, bool> isPowerOfTwo(T x)
-{
-    return x != T(0) && (x & (x - T(1))) == T(0);
-}
-
-[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> ints;
-[[vk::binding(1,0)]] RWStructuredBuffer<float32_t> floats;
+[[vk::binding(0,0)]] RWStructuredBuffer<float32_t> floats;
 
 [numthreads(64, 1, 1)]
 [shader("compute")]
 void main(uint32_t3 id : SV_DispatchThreadID)
 {
     floats[id.x] = sumOfComponents(float32_t3(1.0f, 2.0f, 3.0f));
-    ints[id.x] = isPowerOfTwo(id.x) ? 1 : 0;
-    // ints[id.x] = isPowerOfTwo(floats[id.x]) ? 1 : 0; // uncomment: a float isn't an integer
 }
