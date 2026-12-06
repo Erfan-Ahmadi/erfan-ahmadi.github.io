@@ -1,0 +1,86 @@
+---
+// Figure: summing a subgroup of 8 invocations, natively or with shuffles.
+// Drawn in HTML so it follows the light/dark theme and stacks on a phone.
+const ones = Array(8).fill(1);
+const native = [
+  { label: 'value', cells: ones },
+  { label: 'sum', cells: Array(8).fill(8), done: true },
+];
+// Each step adds the value of the invocation 1, 2, then 4 places above: after log2(8) = 3 steps
+// every invocation holds the sum up to itself, and the last one holds the total.
+const portable = [
+  { label: 'value', cells: ones },
+  { label: 'up 1', cells: [1, 2, 2, 2, 2, 2, 2, 2] },
+  { label: 'up 2', cells: [1, 2, 3, 4, 4, 4, 4, 4] },
+  { label: 'up 4', cells: [1, 2, 3, 4, 5, 6, 7, 8], last: true },
+  { label: 'sum', cells: Array(8).fill(8), done: true },
+];
+---
+<figure class="sg">
+  <div class="q">
+    <span>GPU supports subgroup arithmetic?</span>
+    <code>shaderSubgroupArithmetic</code>
+  </div>
+  <svg class="split" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M50 0V12M25 12H75M25 12V24M75 12V24" />
+  </svg>
+  <div class="ways">
+    <div class="way yes">
+      <span class="tag">yes</span>
+      <p class="title">Use it</p>
+      <p class="how"><code>subgroupAdd</code>: 1 instruction</p>
+      <div class="lanes">
+        {native.map((row) => (
+          <div class:list={['row', { done: row.done }]}>
+            <span class="label">{row.label}</span>
+            {row.cells.map((c) => <span class="cell">{c}</span>)}
+          </div>
+        ))}
+      </div>
+    </div>
+    <div class="way no">
+      <span class="tag">no</span>
+      <p class="title">Do it ourselves</p>
+      <p class="how"><code>subgroupShuffleUp</code>: log<sub>2</sub>(8) = 3 steps</p>
+      <div class="lanes">
+        {portable.map((row) => (
+          <div class:list={['row', { done: row.done, last: row.last }]}>
+            <span class="label">{row.label}</span>
+            {row.cells.map((c) => <span class="cell">{c}</span>)}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+  <figcaption>A subgroup of 8 invocations, each holding a 1. Both ways end with the sum in every invocation.</figcaption>
+</figure>
+
+<style>
+  .sg { --yes: #2F7D4A; --no: var(--accent); margin: 2em 0; display: grid; justify-items: center; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+  :global([data-theme='dark']) .sg { --yes: #6FCF8F; }
+  .sg code { font-family: var(--mono); font-size: 0.88em; background: var(--inline-code); padding: 0.15em 0.4em; border-radius: 5px; color: var(--ink); }
+  .q { display: grid; justify-items: center; gap: 6px; padding: 14px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); text-align: center; }
+  .q span { font-weight: 650; font-size: 16px; color: var(--ink); }
+  .split { display: block; width: 100%; height: 34px; }
+  .split path { fill: none; stroke: var(--muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .ways { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .way { position: relative; display: grid; gap: 4px; padding: 20px 16px 16px; border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 12px; background: var(--paper); }
+  .yes { --c: var(--yes); }
+  .no { --c: var(--no); }
+  .tag { position: absolute; top: 0; left: 50%; transform: translate(-50%, -60%); padding: 2px 10px; border-radius: 999px; background: var(--c); color: var(--paper); font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .way p { margin: 0; }
+  .title { font-weight: 650; font-size: 16px; color: var(--ink); }
+  .how { color: var(--muted); }
+  .lanes { display: grid; gap: 4px; margin-top: 10px; font-family: var(--mono); font-size: 12.5px; }
+  .row { display: grid; grid-template-columns: 3.6rem repeat(8, minmax(0, 1fr)); gap: 3px; align-items: center; }
+  .label { color: var(--muted); font-size: 11.5px; }
+  .cell { display: grid; place-items: center; height: 24px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); }
+  .row.last .cell:last-child, .row.done .cell { border-color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); color: var(--c); font-weight: 700; }
+  .sg figcaption { margin-top: 12px; font-size: 14.5px; color: var(--muted); text-align: center; }
+  /* Stacked: the split line no longer points at the cards, so each card carries its own answer. */
+  @media (max-width: 600px) {
+    .split { width: 2px; height: 22px; background: var(--muted); }
+    .split path { display: none; }
+    .ways { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  }
+</style>

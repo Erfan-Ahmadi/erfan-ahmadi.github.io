@@ -1,0 +1,61 @@
+@ce devsh
+
+@pane HLSL
+#include "nbl/builtin/hlsl/type_traits.hlsl"
+#include "spirv/unified1/spirv.hpp"
+using namespace nbl::hlsl;
+
+> // integers: OpAtomicIAdd
+> template<typename T>
+> [[vk::ext_instruction(spv::{{1:OpAtomicIAdd}})]]
+> enable_if_t<{{1:is_integral_v<T>}}, T>
+> atomicAdd([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+> // floats: OpAtomicFAddEXT, which comes from an extension
+> template<typename T>
+> [[vk::ext_capability(spv::Capability{{3:AtomicFloat32AddEXT}})]]
+> [[vk::ext_extension({{4:"SPV_EXT_shader_atomic_float_add"}})]]
+> [[vk::ext_instruction(spv::{{2:OpAtomicFAddEXT}})]]
+> enable_if_t<{{2:is_same_v<T, float32_t>}}, T>
+> atomicAdd([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+...
+    {{1:atomicAdd}}(counters[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, {{1:1u}});
+    {{2:atomicAdd}}(weights[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, {{2:0.5f}});
+...
+
+@pane SPIR-V excerpt
+      OpCapability {{3:AtomicFloat32AddEXT}} ## Only here because the float overload is called.
+      OpExtension {{4:"SPV_EXT_shader_atomic_float_add"}}
+--
+%23 = {{1:OpAtomicIAdd}} %uint %22 %uint_1 %uint_0 %uint_1 ## `T` is `uint32_t`, an integer: the first overload.
+%25 = {{2:OpAtomicFAddEXT}} %float %24 %uint_1 %uint_0 %float_0_5 ## `T` is `float32_t`: the second one.
+
+@full
+#include "nbl/builtin/hlsl/type_traits.hlsl"
+#include "spirv/unified1/spirv.hpp"
+using namespace nbl::hlsl;
+
+// integers: OpAtomicIAdd
+template<typename T>
+[[vk::ext_instruction(spv::OpAtomicIAdd)]]
+enable_if_t<is_integral_v<T>, T>
+atomicAdd([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+// floats: OpAtomicFAddEXT, which comes from an extension
+template<typename T>
+[[vk::ext_capability(spv::CapabilityAtomicFloat32AddEXT)]]
+[[vk::ext_extension("SPV_EXT_shader_atomic_float_add")]]
+[[vk::ext_instruction(spv::OpAtomicFAddEXT)]]
+enable_if_t<is_same_v<T, float32_t>, T>
+atomicAdd([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> counters;
+[[vk::binding(1,0)]] RWStructuredBuffer<float32_t> weights;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    atomicAdd(counters[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1u);
+    atomicAdd(weights[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 0.5f);
+}

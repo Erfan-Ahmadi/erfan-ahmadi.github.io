@@ -1,0 +1,46 @@
+@ce devsh
+
+@pane HLSL
+#include "nbl/builtin/hlsl/limits.hlsl"
+using namespace nbl::hlsl;
+
+// min() as a type. Its identity is the largest value T can hold, whatever T is.
+> template<typename T>
+> struct minimum
+> {
+>     T operator()(T a, T b) { return min(a, b); }
+> 
+>     const static T identity = numeric_limits<T>::max;
+> };
+...
+    ints[id.x] = minimum<{{1:uint32_t}}>::identity;
+    floats[id.x] = minimum<{{2:float32_t}}>::identity;
+...
+
+@pane SPIR-V excerpt
+      OpStore %27 {{1:%uint_4294967295}} ## `numeric_limits<uint32_t>::max`
+      OpStore %28 {{2:%float_3_40282347e_38}} ## `numeric_limits<float32_t>::max`
+
+@full
+#include "nbl/builtin/hlsl/limits.hlsl"
+using namespace nbl::hlsl;
+
+// min() as a type. Its identity is the largest value T can hold, whatever T is.
+template<typename T>
+struct minimum
+{
+    T operator()(T a, T b) { return min(a, b); }
+
+    const static T identity = numeric_limits<T>::max;
+};
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> ints;
+[[vk::binding(1,0)]] RWStructuredBuffer<float32_t> floats;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    ints[id.x] = minimum<uint32_t>::identity;
+    floats[id.x] = minimum<float32_t>::identity;
+}

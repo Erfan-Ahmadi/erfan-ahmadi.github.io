@@ -1,0 +1,56 @@
+<div class="example" data-flags="-spirv -Zpr -enable-16bit-types -fvk-use-scalar-layout -Wno-c++11-extensions -Wno-c++1z-extensions -Wno-c++14-extensions -Wno-gnu-static-float-init -Wno-local-type-template-args -HV 202x -fspv-target-env=vulkan1.3 -T cs_6_8 -E main" data-ce="https://godbolt.devsh.eu" data-compiler="nsc_release_upstream">
+  <div class="duo bleed">
+    <div class="pane">
+      <div class="pane-label"><span>HLSL</span></div>
+      <div class="lines">
+<div class="ln"><span class="no">1</span><span><span class="kw">#include</span> <span class="str">"nbl/builtin/hlsl/limits.hlsl"</span></span></div>
+<div class="ln"><span class="no">2</span><span><span class="kw">using</span> <span class="kw">namespace</span> nbl::hlsl;</span></div>
+<div class="ln"><span class="no">3</span><span> </span></div>
+<div class="ln"><span class="no">4</span><span><span class="cm">// min() as a type. Its identity is the largest value T can hold, whatever T is.</span></span></div>
+<div class="ln focus"><span class="no">5</span><span><span class="kw">template</span>&lt;<span class="kw">typename</span> T&gt;</span></div>
+<div class="ln focus"><span class="no">6</span><span><span class="kw">struct</span> minimum</span></div>
+<div class="ln focus"><span class="no">7</span><span>{</span></div>
+<div class="ln focus"><span class="no">8</span><span>    T <span class="kw">operator</span>()(T a, T b) { <span class="kw">return</span> min(a, b); }</span></div>
+<div class="ln focus"><span class="no">9</span><span> </span></div>
+<div class="ln focus"><span class="no">10</span><span>    <span class="kw">const</span> <span class="kw">static</span> T identity = numeric_limits&lt;T&gt;::max;</span></div>
+<div class="ln focus"><span class="no">11</span><span>};</span></div>
+<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
+<div class="ln"><span class="no">20</span><span>    ints[id.x] = minimum&lt;<span class="lnk" data-k="1"><span class="ty">uint32_t</span></span>&gt;::identity;</span></div>
+<div class="ln"><span class="no">21</span><span>    floats[id.x] = minimum&lt;<span class="lnk" data-k="2"><span class="ty">float32_t</span></span>&gt;::identity;</span></div>
+<div class="ln fold"><span class="no">⋮</span><span>…</span></div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="pane-label"><span>SPIR-V</span><span>excerpt</span></div>
+      <div class="acode">
+        <div class="item"><div class="cl">      <span class="op">OpStore</span> %27 <span class="hov lnk" data-k="1">%uint_4294967295</span></div><div class="why"><code>numeric_limits&lt;uint32_t&gt;::max</code></div></div>
+        <div class="item"><div class="cl">      <span class="op">OpStore</span> %28 <span class="hov lnk" data-k="2">%float_3_40282347e_38</span></div><div class="why"><code>numeric_limits&lt;float32_t&gt;::max</code></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><a class="try-btn try-link" href="https://godbolt.devsh.eu/" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>Try it out yourself</a></p>
+  <script type="text/plain" class="full-src">
+#include "nbl/builtin/hlsl/limits.hlsl"
+using namespace nbl::hlsl;
+
+// min() as a type. Its identity is the largest value T can hold, whatever T is.
+template<typename T>
+struct minimum
+{
+    T operator()(T a, T b) { return min(a, b); }
+
+    const static T identity = numeric_limits<T>::max;
+};
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> ints;
+[[vk::binding(1,0)]] RWStructuredBuffer<float32_t> floats;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    ints[id.x] = minimum<uint32_t>::identity;
+    floats[id.x] = minimum<float32_t>::identity;
+}
+</script>
+</div>

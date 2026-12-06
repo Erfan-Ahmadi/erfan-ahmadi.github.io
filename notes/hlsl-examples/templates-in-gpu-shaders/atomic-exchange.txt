@@ -1,0 +1,56 @@
+@ce devsh
+
+@pane HLSL
+...
+// 32-bit integers: nothing to declare
+template<typename T>
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+enable_if_t<is_same_v<T, uint32_t> || is_same_v<T, int32_t>, T>
+atomicExchange([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+> // 64-bit integers: the same instruction, but the module has to declare Int64Atomics
+> template<typename T>
+> [[vk::ext_capability(spv::Capability{{1:Int64Atomics}})]]
+> [[vk::ext_instruction(spv::OpAtomicExchange)]]
+> enable_if_t<is_same_v<T, uint64_t> || is_same_v<T, int64_t>, T>
+> atomicExchange([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+...
+    atomicExchange(small[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1u);
+    {{1:atomicExchange}}(big[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1ull);
+...
+
+@pane SPIR-V excerpt
+      OpCapability Int64 ## DXC adds this one itself, for the `uint64_t`.
+      OpCapability {{1:Int64Atomics}} ## Ours. Only here because the 64-bit overload is called.
+--
+%23 = OpAtomicExchange %uint %22 %uint_1 %uint_0 %uint_1 ## `small[0]`: the 32-bit overload.
+%25 = {{1:OpAtomicExchange}} %ulong %24 %uint_1 %uint_0 %ulong_1 ## `big[0]`: the 64-bit overload.
+
+@full
+#include "nbl/builtin/hlsl/type_traits.hlsl"
+#include "spirv/unified1/spirv.hpp"
+using namespace nbl::hlsl;
+
+// 32-bit integers: nothing to declare
+template<typename T>
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+enable_if_t<is_same_v<T, uint32_t> || is_same_v<T, int32_t>, T>
+atomicExchange([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+// 64-bit integers: the same instruction, but the module has to declare Int64Atomics
+template<typename T>
+[[vk::ext_capability(spv::CapabilityInt64Atomics)]]
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+enable_if_t<is_same_v<T, uint64_t> || is_same_v<T, int64_t>, T>
+atomicExchange([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> small;
+[[vk::binding(1,0)]] RWStructuredBuffer<uint64_t> big;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    atomicExchange(small[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1u);
+    atomicExchange(big[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1ull);
+}

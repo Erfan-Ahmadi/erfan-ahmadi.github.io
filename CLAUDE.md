@@ -8,6 +8,7 @@ Erfan Ahmadi's blog about math, computer graphics and GPUs. Astro 7 static site,
 - `npm run build`: production build into `dist/`, then `scripts/check-links.mjs` fails on broken internal links. Run it before committing.
 - `npm run new -- "Title"`: new draft post folder.
 - `npm run artifact -- <file.html> [slug]`: copy an HTML demo into a post folder and print its `<Artifact>` tag.
+- `node scripts/hlsl-example.mjs <slug> [name]`: build a post's side-by-side HLSL / SPIR-V blocks (`examples/<name>.html`, shown with `<HlslSpirv>`) from the specs in `notes/hlsl-examples/<slug>/<name>.txt`. Edit the spec, not the HTML. The format is described at the top of the script.
 
 ## Posts
 

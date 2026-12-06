@@ -3,7 +3,9 @@
 // as an HTML fragment in the post's examples/ folder and passed in with
 // `import x from './examples/x.html?raw'`.
 // Hovering or focusing a SPIR-V piece (.hov[data-k]) lights up every piece with
-// the same key; the "Try it out" link opens Compiler Explorer with .full-src.
+// the same key; the "Try it out" link opens Compiler Explorer with .full-src:
+// godbolt.org and DXC trunk, or the instance and compiler in data-ce / data-compiler.
+// scripts/hlsl-example.mjs writes these fragments from plain-text specs.
 // In a centered post (toc: false) the code runs wider than the text, on both sides.
 interface Props { html: string }
 const { html } = Astro.props;
@@ -51,6 +53,7 @@ const { html } = Astro.props;
   .spv [data-k] { --kc: var(--accent); }
   .spv .lnk { border-radius: 3px; transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
   .spv .lnk.on { color: var(--kc); background: color-mix(in oklab, var(--kc) 22%, transparent); box-shadow: 0 0 0 1px var(--kc); }
+  .spv .lnk.on * { color: inherit; }
   .spv .hov { cursor: help; }
   .spv :is(.lines, .acode) .hov { text-decoration: underline dotted; text-decoration-color: color-mix(in oklab, var(--muted) 70%, transparent); text-underline-offset: 3px; }
 
@@ -115,14 +118,14 @@ const { html } = Astro.props;
           id: 1,
           language: 'hlsl',
           source: (src.textContent ?? '').replace(/^\n/, ''),
-          compilers: [{ id: 'dxc_trunk', options: fig.getAttribute('data-flags') ?? '' }],
+          compilers: [{ id: fig.getAttribute('data-compiler') ?? 'dxc_trunk', options: fig.getAttribute('data-flags') ?? '' }],
         }],
       };
       let bin = '';
       new TextEncoder().encode(JSON.stringify(state)).forEach((b) => (bin += String.fromCharCode(b)));
-      link.href = 'https://godbolt.org/clientstate/' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      link.href = (fig.getAttribute('data-ce') ?? 'https://godbolt.org') + '/clientstate/' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     } catch {
-      link.href = 'https://godbolt.org/';
+      // Keep the plain link to the Compiler Explorer that the fragment already has.
     }
   });
 </script>
