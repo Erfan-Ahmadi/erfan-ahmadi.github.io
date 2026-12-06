@@ -1,0 +1,26 @@
+@ce org
+
+@pane HLSL
+...
+> [[vk::ext_instruction(/*OpAtomicIAdd*/ {{1:234}})]]
+> uint32_t {{1:atomicIAdd}}([[vk::ext_reference]] uint32_t ptr,
+>     uint32_t scope, uint32_t semantics, uint32_t value);
+...
+    {{1:atomicIAdd}}(counters[0], /*Device*/ 1, /*Relaxed*/ 0, 1u);
+...
+
+@pane SPIR-V excerpt
+%17 = {{1:OpAtomicIAdd}} %uint %16 %uint_1 %uint_0 %uint_1 ## The call: a pointer to `counters[0]`, scope Device (1), semantics Relaxed (0), and the value 1.
+
+@full
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> counters;
+
+[[vk::ext_instruction(/*OpAtomicIAdd*/ 234)]]
+uint32_t atomicIAdd([[vk::ext_reference]] uint32_t ptr,
+    uint32_t scope, uint32_t semantics, uint32_t value);
+
+[numthreads(64, 1, 1)]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    atomicIAdd(counters[0], /*Device*/ 1, /*Relaxed*/ 0, 1u);
+}

@@ -1,0 +1,51 @@
+---
+// Figure: the places an algorithm's input can live, each with its HLSL spelling and SPIR-V storage class.
+// Drawn in HTML so it follows the light/dark theme and wraps on a phone.
+// Each name is given in the pieces it may break between, so a narrow card never splits a word.
+const sources = [
+  { name: 'Uniform buffer', hlsl: ['ConstantBuffer', '<T>'], storage: ['Uniform'] },
+  { name: 'Structured buffer', hlsl: ['RWStructuredBuffer', '<T>'], storage: ['StorageBuffer'] },
+  { name: 'Buffer device address', hlsl: ['vk::BufferPointer', '<T>'], storage: ['PhysicalStorage', 'Buffer'] },
+  { name: 'Image', hlsl: ['RWTexture2D', '<T>'], storage: ['UniformConstant'] },
+  { name: 'Workgroup memory', hlsl: ['groupshared ', 'T data[N]'], storage: ['Workgroup'] },
+];
+---
+<figure class="st">
+  <div class="q">Where does the input data come from?</div>
+  <svg class="fan" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M50 0V11M9.6 11H90.4M9.6 11V24M29.8 11V24M50 11V24M70.2 11V24M90.4 11V24" />
+  </svg>
+  <ul class="sources">
+    {sources.map((s) => (
+      <li>
+        <span class="name">{s.name}</span>
+        <code>{s.hlsl.map((piece, i) => <>{i > 0 && <wbr />}{piece}</>)}</code>
+        <span class="storage">{s.storage.map((piece, i) => <>{i > 0 && <wbr />}{piece}</>)}</span>
+      </li>
+    ))}
+  </ul>
+  <figcaption>Each one is written differently in HLSL, and is a different storage class in SPIR-V.</figcaption>
+</figure>
+
+<style>
+  .st { margin: 2em 0; display: grid; justify-items: center; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+  .q { padding: 13px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-weight: 650; font-size: 16px; color: var(--ink); text-align: center; }
+  .fan { display: block; width: 100%; height: 34px; }
+  .fan path { fill: none; stroke: var(--muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .sources { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .sources li { position: relative; margin: 0; display: grid; gap: 7px; align-content: start; justify-items: center; padding: 14px 5px 12px; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 12px; background: var(--paper); text-align: center; }
+  /* The arrow head, where the line meets the card. */
+  .sources li::before { content: ''; position: absolute; top: -9px; left: 50%; translate: -50% 0; border: 5px solid transparent; border-top: 6px solid var(--muted); border-bottom: 0; }
+  .name { font-weight: 650; color: var(--ink); }
+  .st code { font-family: var(--mono); font-size: 10.5px; background: var(--inline-code); padding: 0.3em 0.45em; border-radius: 5px; color: var(--ink); }
+  .storage { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.02em; color: var(--muted); }
+  .st figcaption { margin-top: 12px; font-size: 14.5px; color: var(--muted); text-align: center; }
+  /* Wrapped: the fan no longer lines up with the cards, so a single stem leads into them. */
+  @media (max-width: 640px) {
+    .fan { width: 2px; height: 22px; background: var(--muted); }
+    .fan path { display: none; }
+    .sources { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .sources li::before { display: none; }
+    .sources li:last-child { grid-column: 1 / -1; }
+  }
+</style>

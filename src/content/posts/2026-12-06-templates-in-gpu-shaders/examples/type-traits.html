@@ -1,0 +1,45 @@
+<div class="example" data-flags="-spirv -Zpr -enable-16bit-types -fvk-use-scalar-layout -Wno-c++11-extensions -Wno-c++1z-extensions -Wno-c++14-extensions -Wno-gnu-static-float-init -Wno-local-type-template-args -HV 202x -fspv-target-env=vulkan1.3 -T cs_6_8 -E main" data-ce="https://godbolt.devsh.eu" data-compiler="nsc_release_upstream">
+  <div class="pane bleed">
+      <div class="pane-label"><span>HLSL</span></div>
+      <div class="lines plain">
+<div class="ln"><span class="no"></span><span>vector_traits&lt;<span class="ty">float32_t3</span>&gt;::scalar_type    <span class="cm">// float32_t</span></span></div>
+<div class="ln"><span class="no"></span><span>vector_traits&lt;<span class="ty">float32_t3</span>&gt;::Dimension      <span class="cm">// 3</span></span></div>
+<div class="ln"><span class="no"></span><span>is_integral_v&lt;<span class="ty">uint32_t</span>&gt;                   <span class="cm">// true</span></span></div>
+<div class="ln"><span class="no"></span><span>is_same_v&lt;T, <span class="ty">float32_t</span>&gt;                   <span class="cm">// true only when T is float32_t</span></span></div>
+      </div>
+  </div>
+  <p class="try"><a class="try-btn try-link" href="https://godbolt.devsh.eu/" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>Try it out yourself</a></p>
+  <script type="text/plain" class="full-src">
+#include "nbl/builtin/hlsl/type_traits.hlsl"
+#include "nbl/builtin/hlsl/vector_utils/vector_traits.hlsl"
+using namespace nbl::hlsl;
+
+// Each of these is checked while compiling: change one and the shader stops compiling.
+struct Checks
+{
+    static_assert(is_same_v<vector_traits<float32_t3>::scalar_type, float32_t>, "scalar_type");
+    static_assert(vector_traits<float32_t3>::Dimension == 3, "Dimension");
+    static_assert(is_integral_v<uint32_t>, "is_integral_v");
+    static_assert(!is_integral_v<float32_t>, "is_integral_v");
+};
+
+// Takes a vector of any type and size, and returns its scalar type.
+template<typename V>
+typename vector_traits<V>::scalar_type sumOfComponents(V v)
+{
+    typename vector_traits<V>::scalar_type sum = 0;
+    for (uint32_t i = 0; i < vector_traits<V>::Dimension; i++)
+        sum += v[i];
+    return sum;
+}
+
+[[vk::binding(0,0)]] RWStructuredBuffer<float32_t> floats;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    floats[id.x] = sumOfComponents(float32_t3(1.0f, 2.0f, 3.0f));
+}
+</script>
+</div>

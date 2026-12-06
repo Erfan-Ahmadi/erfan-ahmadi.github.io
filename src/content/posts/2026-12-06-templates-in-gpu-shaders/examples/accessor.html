@@ -1,0 +1,64 @@
+<div class="example" data-flags="-spirv -T cs_6_8 -E main -HV 202x -fspv-target-env=vulkan1.3">
+  <div class="stack">
+    <div class="pane user">
+      <div class="pane-label"><span>What the user provides</span><span>HLSL</span></div>
+      <div class="lines plain">
+<div class="ln"><span class="no"></span><span><span class="kw">struct</span> MyAccessor</span></div>
+<div class="ln"><span class="no"></span><span>{</span></div>
+<div class="ln"><span class="no"></span><span>    <span class="ty">uint32_t</span> get(<span class="ty">uint32_t</span> i)         { <span class="kw">return</span> myBuffer[i]; }</span></div>
+<div class="ln"><span class="no"></span><span>    <span class="kw">void</span> set(<span class="ty">uint32_t</span> i, <span class="ty">uint32_t</span> v) { myBuffer[i] = v; }</span></div>
+<div class="ln"><span class="no"></span><span>};</span></div>
+      </div>
+    </div>
+    <div class="pane impl">
+      <div class="pane-label"><span>What the algorithm sees</span><span>HLSL</span></div>
+      <div class="lines plain">
+<div class="ln"><span class="no"></span><span><span class="kw">template</span>&lt;<span class="kw">class</span> Accessor&gt;</span></div>
+<div class="ln"><span class="no"></span><span><span class="kw">void</span> algorithm(<span class="kw">inout</span> Accessor accessor)</span></div>
+<div class="ln"><span class="no"></span><span>{</span></div>
+<div class="ln"><span class="no"></span><span>    <span class="ty">uint32_t</span> v = accessor.get(i);</span></div>
+<div class="ln"><span class="no"></span><span>    <span class="cm">// do something</span></span></div>
+<div class="ln"><span class="no"></span><span>    accessor.set(i, v);</span></div>
+<div class="ln"><span class="no"></span><span>}</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><a class="try-btn try-link" href="https://godbolt.org/" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>Try it out yourself</a></p>
+  <script type="text/plain" class="full-src">
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> myBuffer;
+groupshared uint32_t sharedMemory[64];
+
+// What the user provides: where the data lives.
+struct MyAccessor
+{
+    uint32_t get(uint32_t i)         { return myBuffer[i]; }
+    void set(uint32_t i, uint32_t v) { myBuffer[i] = v; }
+};
+
+// The same thing, for another place the data can live.
+struct SharedAccessor
+{
+    uint32_t get(uint32_t i)         { return sharedMemory[i]; }
+    void set(uint32_t i, uint32_t v) { sharedMemory[i] = v; }
+};
+
+// What the algorithm sees: something with get and set.
+template<class Accessor>
+void algorithm(inout Accessor accessor, uint32_t i)
+{
+    uint32_t v = accessor.get(i);
+    v *= 2; // do something
+    accessor.set(i, v);
+}
+
+[numthreads(64, 1, 1)]
+void main(uint32_t3 id : SV_DispatchThreadID, uint32_t groupIndex : SV_GroupIndex)
+{
+    MyAccessor buffer;
+    algorithm(buffer, id.x);
+
+    SharedAccessor shared;
+    algorithm(shared, groupIndex);
+}
+</script>
+</div>

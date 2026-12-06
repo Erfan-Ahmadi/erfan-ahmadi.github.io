@@ -1,0 +1,45 @@
+@ce devsh
+
+@sketch HLSL
+template<typename T>
+> [[vk::ext_capability(spv::Capability{{1:Int64Atomics}})]]
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+enable_if_t<is_same_v<T, uint64_t> || is_same_v<T, int64_t>, T>
+atomicExchange(/* ptr, scope, semantics, value */);
+
+// 32-bit goes to another overload, with nothing to declare
+atomicExchange(small[0], scope, semantics, 1u);
+{{1:atomicExchange}}(big[0], scope, semantics, 1ull);
+
+@pane SPIR-V excerpt
+      OpCapability {{1:Int64Atomics}} ## Only here because the 64-bit overload is called.
+%25 = {{1:OpAtomicExchange}} %ulong %24 %uint_1 %uint_0 %ulong_1 ## `big[0]`
+
+@full
+#include "nbl/builtin/hlsl/type_traits.hlsl"
+#include "spirv/unified1/spirv.hpp"
+using namespace nbl::hlsl;
+
+// 32-bit integers: nothing to declare
+template<typename T>
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+enable_if_t<is_same_v<T, uint32_t> || is_same_v<T, int32_t>, T>
+atomicExchange([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+// 64-bit integers: the same instruction, but the module has to declare Int64Atomics
+template<typename T>
+[[vk::ext_capability(spv::CapabilityInt64Atomics)]]
+[[vk::ext_instruction(spv::OpAtomicExchange)]]
+enable_if_t<is_same_v<T, uint64_t> || is_same_v<T, int64_t>, T>
+atomicExchange([[vk::ext_reference]] T ptr, uint32_t scope, uint32_t semantics, T value);
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> small;
+[[vk::binding(1,0)]] RWStructuredBuffer<uint64_t> big;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    atomicExchange(small[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1u);
+    atomicExchange(big[0], spv::ScopeDevice, spv::MemorySemanticsMaskNone, 1ull);
+}

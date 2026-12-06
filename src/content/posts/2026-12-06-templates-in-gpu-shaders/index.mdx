@@ -1,0 +1,107 @@
+---
+title: "Wait, we have templates in GPU shaders?"
+description: "Why our HLSL library looks heavily templated."
+date: 2026-12-06
+tags: ["HLSL", "SPIR-V", "Templates"]
+thumbnail: ./thumbnail.png
+socialImage: ./social.png
+series: "Advanced HLSL"
+part: 2
+---
+import HlslSpirv from '../../../components/HlslSpirv.astro';
+import SubgroupDiagram from './SubgroupDiagram.astro';
+import StorageDiagram from './StorageDiagram.astro';
+import deviceCapabilities from './examples/device-capabilities.html?raw';
+import accessor from './examples/accessor.html?raw';
+import numericLimits from './examples/numeric-limits.html?raw';
+import typeTraits from './examples/type-traits.html?raw';
+import enableIf from './examples/enable-if.html?raw';
+import atomicIAdd from './examples/atomic-iadd.html?raw';
+import atomicAdd from './examples/atomic-add.html?raw';
+import atomicExchange from './examples/atomic-exchange.html?raw';
+
+{/* The examples are generated: edit notes/hlsl-examples/templates-in-gpu-shaders/<name>.txt,
+    then run `node scripts/hlsl-example.mjs templates-in-gpu-shaders`. */}
+
+A lot of people are surprised when they see [our HLSL shader library](https://github.com/Devsh-Graphics-Programming/Nabla/tree/master/include/nbl/builtin/hlsl), which is heavily templated. And yeah, at first it can look a bit intimidating, just like the internals of the C++ standard library. But it's all for a reason.
+
+Also, even though we compile HLSL to SPIR-V for Vulkan, most of this post applies to anyone using DXC HLSL 202x for DirectX/DXIL as well.
+
+So why do we have the ugly templates?
+
+Most of the reasons are the same as why you'd want templates in C++ on the CPU side, but here are some of our most common patterns:
+
+## 1. Specializing on each GPU feature or extension
+
+A lot of Vulkan features and extensions tell you what you can do in a shader. For example, the [`subgroupArithmetic`](https://registry.khronos.org/vulkan/specs/latest/man/html/VkSubgroupFeatureFlagBits.html) feature enables doing a scan or a reduction over a subgroup. For DirectX people a subgroup is a wave, and it's the same as having `WaveActiveSum` and `WavePrefixSum`.
+
+If the feature is not there, we implement one ourselves easily, using `subgroupShuffleUp` in a loop of $\log_2(N)$ steps.
+
+<SubgroupDiagram />
+
+So what we do is have a struct of device capabilities generated at runtime, and we write specializations for these:
+
+<HlslSpirv html={deviceCapabilities} />
+
+You can override this struct with your minimum requirements, and it doesn't have to be just-in-time generated.
+
+The full code of both versions is in [`subgroup/arithmetic_portability_impl.hlsl`](https://github.com/Devsh-Graphics-Programming/Nabla/blob/master/include/nbl/builtin/hlsl/subgroup/arithmetic_portability_impl.hlsl).
+
+## 2. Accessors instead of global resources
+
+We want the users of our algorithms to input their data however they want. The data you want to scan might come from a Uniform Buffer, a StructuredBuffer, a Buffer Device Address, or hell, even an Image or Workgroup memory.
+
+<StorageDiagram />
+
+It all affects how the algorithm has to place execution and memory barriers, or even do atomics! And we don't want to rewrite the logic based on where that data comes from. Welp, we don't have generic pointers, and everything comes from a storage class.
+
+So the trick we did is an accessor pattern. It's basically an opaque thing to the algorithm, which implements some functions like `get` and `set`.
+
+<HlslSpirv html={accessor} />
+
+And we enforce that layout using our own implementation of Concepts! (I'm getting ahead of myself now, that's for a later blog.)
+
+## 3. Other nice things
+
+`numeric_limits`, like in C++:
+
+<HlslSpirv html={numericLimits} />
+
+Type traits, to ask questions about a type while compiling:
+
+<HlslSpirv html={typeTraits} />
+
+And [`enable_if_t`](https://github.com/Devsh-Graphics-Programming/Nabla/blob/076c3d9680a7545177d8da4baeaaf58b5cbcb53d/include/nbl/builtin/hlsl/type_traits.hlsl#L400-L404), to make a function exist only for the types it makes sense for:
+
+<HlslSpirv html={enableIf} />
+
+## 4. SPIR-V
+
+Now we get to the juicy part, which follows [Advanced HLSL, Part 1: Inline SPIR-V](/blog/inline-spirv/). Remember when we called SPIR-V intrinsics directly, like this?
+
+<HlslSpirv html={atomicIAdd} />
+
+This is literally the same as calling the SPIR-V atomic instruction directly. But notice the `I`: it means it only works on integral types like `uint32_t`, so if you want floats you need `atomicFAdd` (`OpAtomicFAddEXT`). That's usually not a problem with higher-level languages, they will just deduce your type and call the correct instruction. We can do that here too, with templated overloads and `enable_if_t`!
+
+<HlslSpirv html={atomicAdd} />
+
+Both declarations have the same name. `enable_if_t` removes the one that doesn't fit the type, so each call ends up on the correct instruction.
+
+There is more to it: sometimes using some types on some functions requires you to declare the usage of a capability or an extension. Want to call `atomicExchange` on a 64-bit integer? You need to declare the `Int64Atomics` capability. Need to do an atomic min on a 32-bit float? You need to declare the `AtomicFloat32MinMaxEXT` capability and the `SPV_EXT_shader_atomic_float_min_max` extension.
+
+<HlslSpirv html={atomicExchange} />
+
+The capability sits on the 64-bit overload only, so a shader that never calls it never declares it.
+
+These are of course the core internals of our HLSL library; they're there so that users can use it properly.
+
+## References
+
+- [Nabla's HLSL library](https://github.com/Devsh-Graphics-Programming/Nabla/tree/master/include/nbl/builtin/hlsl): the templated library this post is about
+- [The Vulkan SPIR-V and its Fundamental Limits](https://www.youtube.com/watch?v=L-oRcQ1NU58): Shading Languages Symposium 2026, Francisco Letterio
+- [Beyond SPIR-V: Single Source C++ and Shader Programming](https://www.youtube.com/watch?v=JCJ35dlZJb4): Vulkanised 2024, Mateusz Kielan
+- [Inline SPIR-V](/blog/inline-spirv/): Part 1 of this series, the attributes behind the SPIR-V section
+- [godbolt.devsh.eu](https://godbolt.devsh.eu): Compiler Explorer with Nabla's compiler and HLSL library, where most of the examples here open
+- [HLSL 2021](https://github.com/microsoft/DirectXShaderCompiler/wiki/HLSL-2021): DXC wiki, the language version that brought templates
+- [Vulkan Subgroup Tutorial](https://www.khronos.org/blog/vulkan-subgroup-tutorial): Khronos, what subgroups are and what each group of operations does
+- [SPIR-V specification](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html): Khronos, every instruction and capability

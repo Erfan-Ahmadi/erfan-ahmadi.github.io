@@ -1,0 +1,86 @@
+@ce devsh
+
+@user HLSL What the user writes
+> struct device_capabilities
+> {
+>     const static bool shaderSubgroupArithmetic = true; // or false, or runtime generated
+> };
+
+uint32_t sum = subgroupSum<uint32_t, device_capabilities>(value);
+
+@impl HLSL The implementation, inside the library
+template<typename T>
+struct sum<T, true>
+{
+    // the GPU can do it: one subgroupAdd
+};
+
+template<typename T>
+struct sum<T, false>
+{
+    // it can't: subgroupShuffleUp in a log2(N) loop
+};
+
+// Just like in C++, you can't partially specialize a function.
+// So we specialize structs, and this function picks one of the two.
+template<typename T, class Caps>
+T subgroupSum(T value)
+{
+>     return sum<T, Caps::shaderSubgroupArithmetic>::call(value);
+}
+
+@full
+// Simplified from Nabla's nbl/builtin/hlsl/subgroup/arithmetic_portability_impl.hlsl
+#include "nbl/builtin/hlsl/glsl_compat/subgroup_arithmetic.hlsl"
+#include "nbl/builtin/hlsl/glsl_compat/subgroup_shuffle.hlsl"
+#include "nbl/builtin/hlsl/subgroup/ballot.hlsl"
+using namespace nbl::hlsl;
+
+// What the device can do.
+struct device_capabilities
+{
+    const static bool shaderSubgroupArithmetic = true; // try false
+};
+
+template<typename T, bool native>
+struct sum;
+
+// The GPU can do it: one instruction.
+template<typename T>
+struct sum<T, true>
+{
+    static T call(T value) { return glsl::subgroupAdd<T>(value); }
+};
+
+// It can't: we do it ourselves with shuffles, in log2(subgroup size) steps.
+template<typename T>
+struct sum<T, false>
+{
+    static T call(T value)
+    {
+        const uint32_t invocation = glsl::gl_SubgroupInvocationID();
+        for (uint32_t step = 1; step < glsl::gl_SubgroupSize(); step <<= 1)
+        {
+            const T above = glsl::subgroupShuffleUp<T>(value, step);
+            value += invocation < step ? T(0) : above;
+        }
+        // Every invocation now holds the sum up to itself, so the last one holds the total.
+        return subgroup::BroadcastLast<T>(value);
+    }
+};
+
+// Picks one of the two at compile time.
+template<typename T, class Caps>
+T subgroupSum(T value)
+{
+    return sum<T, Caps::shaderSubgroupArithmetic>::call(value);
+}
+
+[[vk::binding(0,0)]] RWStructuredBuffer<uint32_t> buf;
+
+[numthreads(64, 1, 1)]
+[shader("compute")]
+void main(uint32_t3 id : SV_DispatchThreadID)
+{
+    buf[id.x] = subgroupSum<uint32_t, device_capabilities>(buf[id.x]);
+}
