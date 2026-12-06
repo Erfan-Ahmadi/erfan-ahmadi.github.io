@@ -25,15 +25,14 @@ const { html } = Astro.props;
   .spv .example { margin: 1.75em 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
   .spv .example > * { min-width: 0; margin: 0; }
   .spv .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
-  /* What the reader writes, over what the library does with it: the first stands out, the second stays quiet. */
+  /* What the reader writes, over what the library does with it: the same style in two colors. */
   .spv .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-  .spv .pane.user { border-color: color-mix(in oklab, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 10%, transparent); }
-  .spv .pane.user .pane-label { background: color-mix(in oklab, var(--accent) 12%, var(--paper)); border-bottom-color: color-mix(in oklab, var(--accent) 30%, var(--line)); }
-  .spv .pane.user .pane-label > :first-child { color: var(--accent); }
-  .spv .pane.impl { border-style: dashed; background: transparent; }
-  .spv .pane.impl .pane-label { background: transparent; border-bottom-style: dashed; }
-  .spv .pane.impl .pane-label > :first-child { color: var(--muted); }
-  .spv .pane.impl .lines { color: var(--ink-2); }
+  .spv .pane.user { --c: var(--accent); }
+  .spv .pane.impl { --c: var(--ty); }
+  .spv .pane:is(.user, .impl) { border-color: color-mix(in oklab, var(--c) 55%, var(--line)); }
+  .spv .pane:is(.user, .impl) .pane-label { background: color-mix(in oklab, var(--c) 12%, var(--paper)); border-bottom-color: color-mix(in oklab, var(--c) 30%, var(--line)); }
+  .spv .pane:is(.user, .impl) .pane-label > :first-child { color: var(--c); }
+  .spv .pane:is(.user, .impl) .ln.focus { background: color-mix(in oklab, var(--c) 8%, transparent); border-left-color: var(--c); }
   /* Code, the instruction table and the "Try it" link run wider than the text: across the page, centered on
      the text column (toc: false), or from the text's left edge up to the "On this page" sidebar. */
   .centered .spv :is(.bleed, .instr, .try) { margin-left: calc(50% - 50cqw); margin-right: calc(50% - 50cqw); }
