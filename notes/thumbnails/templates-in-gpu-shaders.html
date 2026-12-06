@@ -1,58 +1,31 @@
 <!doctype html>
-<!-- Title card for the post "Wait, we have templates in GPU shaders?" (same look as the Inline SPIR-V card).
-     Screenshot it at 2x: a 1200x750 window for thumbnail.png, and ?size=social in a 1200x630 window for social.png. -->
+<!-- Title card for "Wait, we have templates in GPU shaders?" (Advanced HLSL, Part 2).
+     Screenshot it at 1.875x: a 1280x800 window for thumbnail.png (2400x1500), and a 1280x672 window
+     for social.png (2400x1260), where the same card is scaled down to fit the height.
+     Fonts: Space Grotesk comes from fonts/ beside this file; JetBrains Mono has to be installed. -->
 <meta charset="utf-8">
 <title>Wait, we have templates in GPU shaders?</title>
 <style>
-  :root { --bg: #0e1117; --ink: #f4f6fa; --soft: #c4cbd8; --accent: #8fa2ff; --dim: #3a4252; --h: 750px; }
-  .social { --h: 630px; }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1200px; height: var(--h); background: var(--bg); overflow: hidden; }
-  body { position: relative; font-family: 'Inter Display', 'Inter', sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
-
-  /* The "ugly templates": a column of library-style code beside the headline, fading out at the edges. */
-  .code { position: absolute; top: 50%; left: 768px; width: 432px; overflow: hidden; transform: translateY(-50%); white-space: pre;
-    font: 400 19px/1.68 'JetBrains Mono', monospace; font-variant-ligatures: none; color: #55617f;
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 96%), linear-gradient(180deg, transparent 4%, #000 26%, #000 74%, transparent 96%);
-    -webkit-mask-composite: source-in; mask-composite: intersect; }
-  .code .k { color: #8fa2ff; }
-  .code .t { color: #6fb7c4; }
-  .code .a { color: #9aa6c9; }
-
-  .text { position: absolute; left: 80px; top: 50%; transform: translateY(-50%); }
-  .series { display: flex; align-items: center; gap: 20px; margin-bottom: 32px; font-size: 32px; letter-spacing: -0.02em; color: var(--soft); }
-  .part { padding: 9px 18px 8px; border-radius: 7px; background: var(--accent); color: var(--bg);
-    font: 700 20px/1 'JetBrains Mono', monospace; letter-spacing: 0.2em; }
-  h1 { font-weight: 700; font-size: 104px; line-height: 1; letter-spacing: -0.045em; }
-  h1 em { font-style: normal; color: var(--accent); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 700; src: url(fonts/space-grotesk-latin-700-normal.woff2) format('woff2'); }
+  * { box-sizing: border-box; }
+  html, body { width: 1280px; height: 100%; margin: 0; overflow: hidden; }
+  /* Grid paper. */
+  body { position: relative; background-color: #fbf7ec; color: #1b1a17;
+    background-image: linear-gradient(#ece4d2 2px, transparent 2px), linear-gradient(90deg, #ece4d2 2px, transparent 2px);
+    background-size: 40px 40px; }
+  .card { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: top center; transform: scale(var(--fit, 1)); }
+  .card > * { position: absolute; margin: 0; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-ligatures: none; }
+  .pen { text-decoration: line-through; text-decoration-color: #d4002a; text-decoration-thickness: 7px; }
 </style>
 <body>
-<div class="code"><span class="k">template</span>&lt;<span class="k">typename</span> T, <span class="k">typename</span> U&gt;
-<span class="k">struct</span> is_same : false_type {};
-
-<span class="k">template</span>&lt;<span class="k">typename</span> T&gt;
-<span class="k">struct</span> is_same&lt;T, T&gt; : true_type {};
-
-<span class="k">template</span>&lt;<span class="k">typename</span> T, <span class="t">int</span> N&gt;
-<span class="k">struct</span> vector_traits&lt;<span class="t">vector</span>&lt;T, N&gt; &gt;
-{
-    <span class="k">using</span> scalar_type = T;
-    <span class="k">const static</span> <span class="t">uint32_t</span> Dimension = N;
-};
-
-<span class="k">template</span>&lt;<span class="k">typename</span> T&gt;
-enable_if_t&lt;is_scalar_v&lt;T&gt;, T&gt; lerp(T a, T b, T t)
-{
-    <span class="k">return</span> a + (b - a) * t;
-}
-
-<span class="k">template</span>&lt;<span class="k">typename</span> T, <span class="k">typename</span> U&gt;
-<span class="k">struct</span> is_same : false_type {};</div>
-
-<div class="text">
-  <div class="series"><span class="part">PART 2</span><span>Advanced HLSL to SPIR-V</span></div>
-  <h1>Wait, we have<br><em>templates</em> in<br>GPU shaders?</h1>
+<div class="card">
+  <div class="mono" style="left: 84px; top: 56px; width: 1112px; font-size: 46px; line-height: 1.22">A shader is a <span class="pen">small, simple, C-like program</span> that runs on the GPU.</div>
+  <svg width="70" height="72" viewBox="0 0 70 72" fill="none" stroke="#d4002a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" style="left: 583px; top: 181px"><path d="M46 6 C 20 16, 18 38, 30 62"/><path d="M10 46 L 31 64 L 48 42"/></svg>
+  <h1 style="left: 122px; top: 270px; white-space: nowrap; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 90px; line-height: 1.04; letter-spacing: -0.03em; color: #111111; background: #ffe14d; padding: 6px 22px 12px; text-align: center; transform: rotate(-2deg)">Wait, we have templates<br>in GPU shaders?</h1>
+  <!-- The template line, in Visual Studio's light C++ colors. -->
+  <div class="mono" style="left: 285px; top: 579px; white-space: pre; font-size: 32px; line-height: 1.45; font-weight: 700; color: #000000"><span style="color: #0000ff">template</span>&lt;<span style="color: #0000ff">typename</span> <span style="color: #2b91af">T</span>&gt; <span style="color: #2b91af">T</span> <span style="color: #74531f">function</span>(<span style="color: #2b91af">T</span> <span style="color: #808080">x</span>);</div>
+  <div class="mono" style="left: 84px; top: 710px; background: #1b1a17; color: #fbf7ec; padding: 10px 18px; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: 0.02em">Advanced HLSL: Part 2</div>
 </div>
-
-<script>if (new URLSearchParams(location.search).get('size') === 'social') document.documentElement.classList.add('social');</script>
+<script>document.documentElement.style.setProperty('--fit', Math.min(1, innerHeight / 800));</script>
 </body>

@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Title card for "Inline SPIR-V" (Advanced HLSL, Part 1).
+     Screenshot it at 2x: a 1200x750 window for thumbnail.png, a 1200x630 window for social.png.
+     Fonts: Inter Display and JetBrains Mono, installed on the machine. -->
+<meta charset="utf-8">
+<title>Advanced HLSL, Part 1: Inline SPIR-V</title>
+<style>
+  :root { --bg: #0e1117; --ink: #f4f6fa; --soft: #c4cbd8; --accent: #8fa2ff; --dim: #3a4252; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 100%; background: var(--bg); overflow: hidden; }
+  body { position: relative; font-family: 'Inter Display', 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+  /* The title block is centered on the card; the strip of SPIR-V words hangs from the bottom. */
+  h1 { position: absolute; left: 80.5px; top: calc(50% - 96px); white-space: nowrap; color: var(--ink);
+    font-weight: 700; font-size: 77px; line-height: 1; letter-spacing: -0.0486em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .part { position: absolute; left: 80px; top: calc(50% + 19px); width: 133.5px; height: 48.5px; border-radius: 7px;
+    display: grid; place-items: center; background: var(--accent); color: var(--bg);
+    font: 700 20px/1 'JetBrains Mono', monospace; letter-spacing: 0.2em; padding-left: 0.2em; }
+  .sub { position: absolute; left: 234px; top: calc(50% + 14px); white-space: nowrap; color: var(--soft);
+    font-weight: 400; font-size: 47px; line-height: 1.25; letter-spacing: 0; }
+  .strip { position: absolute; left: 80px; bottom: 46.5px; white-space: pre; color: var(--dim);
+    font: 400 13.7px/1.4 'JetBrains Mono', monospace; font-variant-ligatures: none; letter-spacing: 1.31px; }
+  .strip b { font-weight: 400; color: var(--accent); }
+</style>
+<body>
+<h1>Advanced <em>HLSL</em></h1>
+<div class="part">PART 1</div>
+<div class="sub">Inline SPIR-V</div>
+<div class="strip">07230203 00010600 0008000b 00000020 00000000 00020011 00000001 … <b>000500e4</b> 0000000c 0000000e 00000010 00000012</div>
+</body>
