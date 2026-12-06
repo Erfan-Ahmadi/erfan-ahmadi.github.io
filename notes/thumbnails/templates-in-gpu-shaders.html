@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- Title card for the post "Wait, we have templates in GPU shaders?" (same look as the Inline SPIR-V card).
+     Screenshot it at 2x: a 1200x750 window for thumbnail.png, and ?size=social in a 1200x630 window for social.png. -->
+<meta charset="utf-8">
+<title>Wait, we have templates in GPU shaders?</title>
+<style>
+  :root { --bg: #0e1117; --ink: #f4f6fa; --soft: #c4cbd8; --accent: #8fa2ff; --dim: #3a4252; --h: 750px; }
+  .social { --h: 630px; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: var(--h); background: var(--bg); overflow: hidden; }
+  body { position: relative; font-family: 'Inter Display', 'Inter', sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  /* The "ugly templates": a column of library-style code beside the headline, fading out at the edges. */
+  .code { position: absolute; top: 50%; left: 768px; width: 432px; overflow: hidden; transform: translateY(-50%); white-space: pre;
+    font: 400 19px/1.68 'JetBrains Mono', monospace; font-variant-ligatures: none; color: #55617f;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 96%), linear-gradient(180deg, transparent 4%, #000 26%, #000 74%, transparent 96%);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .code .k { color: #8fa2ff; }
+  .code .t { color: #6fb7c4; }
+  .code .a { color: #9aa6c9; }
+
+  .text { position: absolute; left: 80px; top: 50%; transform: translateY(-50%); }
+  .series { display: flex; align-items: center; gap: 20px; margin-bottom: 32px; font-size: 32px; letter-spacing: -0.02em; color: var(--soft); }
+  .part { padding: 9px 18px 8px; border-radius: 7px; background: var(--accent); color: var(--bg);
+    font: 700 20px/1 'JetBrains Mono', monospace; letter-spacing: 0.2em; }
+  h1 { font-weight: 700; font-size: 104px; line-height: 1; letter-spacing: -0.045em; }
+  h1 em { font-style: normal; color: var(--accent); }
+</style>
+<body>
+<div class="code"><span class="k">template</span>&lt;<span class="k">typename</span> T, <span class="k">typename</span> U&gt;
+<span class="k">struct</span> is_same : false_type {};
+
+<span class="k">template</span>&lt;<span class="k">typename</span> T&gt;
+<span class="k">struct</span> is_same&lt;T, T&gt; : true_type {};
+
+<span class="k">template</span>&lt;<span class="k">typename</span> T, <span class="t">int</span> N&gt;
+<span class="k">struct</span> vector_traits&lt;<span class="t">vector</span>&lt;T, N&gt; &gt;
+{
+    <span class="k">using</span> scalar_type = T;
+    <span class="k">const static</span> <span class="t">uint32_t</span> Dimension = N;
+};
+
+<span class="k">template</span>&lt;<span class="k">typename</span> T&gt;
+enable_if_t&lt;is_scalar_v&lt;T&gt;, T&gt; lerp(T a, T b, T t)
+{
+    <span class="k">return</span> a + (b - a) * t;
+}
+
+<span class="k">template</span>&lt;<span class="k">typename</span> T, <span class="k">typename</span> U&gt;
+<span class="k">struct</span> is_same : false_type {};</div>
+
+<div class="text">
+  <div class="series"><span class="part">PART 2</span><span>Advanced HLSL to SPIR-V</span></div>
+  <h1>Wait, we have<br><em>templates</em> in<br>GPU shaders?</h1>
+</div>
+
+<script>if (new URLSearchParams(location.search).get('size') === 'social') document.documentElement.classList.add('social');</script>
+</body>
