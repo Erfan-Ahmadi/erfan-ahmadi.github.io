@@ -9,7 +9,7 @@ import Artifact from '../../components/Artifact.astro';
 import YouTube from '../../components/YouTube.astro';
 import avatar from '../../assets/avatar.jpg';
 import { SITE } from '../../site';
-import { getAllPosts, getListedPosts, isListed, postUrl, readingMinutes, formatDate, seriesParts, type Post } from '../../lib/posts';
+import { getAllPosts, getListedPosts, isListed, postUrl, formatDate, seriesParts, type Post } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -49,8 +49,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
         <span class="sep">&middot;</span>
         <time datetime={iso(date)}>{formatDate(date, 'long')}</time>
         {updated && <><span class="sep">&middot;</span><span>Updated <time datetime={iso(updated)}>{formatDate(updated)}</time></span></>}
-        <span class="sep">&middot;</span>
-        <span>{youtube ? 'Video' : `${readingMinutes(post)} min read`}</span>
+        {youtube && <><span class="sep">&middot;</span><span>Video</span></>}
       </div>
     </header>
 
