@@ -10,12 +10,14 @@ part: 2
 draft: true
 ---
 import HlslSpirv from '../../../components/HlslSpirv.astro';
-
-{/* Side-by-side code: put a fragment in ./examples/ (copy one from the Inline SPIR-V post), then
-    import name from './examples/name.html?raw';   and   <HlslSpirv html={name} />  */}
+import square from './examples/square.html?raw';
 
 A lot of people are surprised when they see [our HLSL library](https://github.com/Devsh-Graphics-Programming/Nabla/tree/master/include/nbl/builtin/hlsl), which is heavily templated. And yeah, at first it can look a bit intimidating, just like the internals of the C++ standard library. But it's all for a reason.
 
 Also, even though we compile HLSL to SPIR-V for Vulkan, most of this post applies to anyone using DXC's HLSL 202x features to compile to DXIL as well.
 
 So why do we have the ugly templates?
+
+{/* Sample block to show the side-by-side look (compiled with DXC trunk). Move it, change it or delete it. */}
+
+<HlslSpirv html={square} />
