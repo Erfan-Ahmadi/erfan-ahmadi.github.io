@@ -5,7 +5,7 @@
       <div class="lines plain">
 <div class="ln focus"><span class="no"></span><span><span class="kw">struct</span> device_capabilities</span></div>
 <div class="ln focus"><span class="no"></span><span>{</span></div>
-<div class="ln focus"><span class="no"></span><span>    <span class="kw">const</span> <span class="kw">static</span> <span class="ty">bool</span> shaderSubgroupArithmetic = <span class="kw">true</span>;</span></div>
+<div class="ln focus"><span class="no"></span><span>    <span class="kw">const</span> <span class="kw">static</span> <span class="ty">bool</span> shaderSubgroupArithmetic = <span class="kw">true</span>; <span class="cm">// or false, or runtime generated</span></span></div>
 <div class="ln focus"><span class="no"></span><span>};</span></div>
 <div class="ln"><span class="no"></span><span> </span></div>
 <div class="ln"><span class="no"></span><span><span class="ty">uint32_t</span> sum = subgroupSum&lt;<span class="ty">uint32_t</span>, device_capabilities&gt;(value);</span></div>

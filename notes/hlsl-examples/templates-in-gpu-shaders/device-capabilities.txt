@@ -3,7 +3,7 @@
 @user HLSL What the user writes
 > struct device_capabilities
 > {
->     const static bool shaderSubgroupArithmetic = true;
+>     const static bool shaderSubgroupArithmetic = true; // or false, or runtime generated
 > };
 
 uint32_t sum = subgroupSum<uint32_t, device_capabilities>(value);
