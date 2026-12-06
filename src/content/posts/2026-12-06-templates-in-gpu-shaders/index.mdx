@@ -54,7 +54,7 @@ We want the users of our algorithms to input their data however they want. The d
 
 <StorageDiagram />
 
-It all affects how the algorithm has to place execution and memory barriers, and we don't want to rewrite the logic based on where that data comes from. Welp, we don't have generic pointers, and everything comes from a storage class.
+It all affects how the algorithm has to place execution and memory barriers, or even do atomics! And we don't want to rewrite the logic based on where that data comes from. Welp, we don't have generic pointers, and everything comes from a storage class.
 
 So the trick we did is an accessor pattern. It's basically an opaque thing to the algorithm, which implements some functions like `get` and `set`.
 
