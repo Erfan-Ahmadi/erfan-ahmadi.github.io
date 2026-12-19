@@ -19,6 +19,14 @@ Erfan works in this order. Don't jump ahead: no presentation mode, script or sli
 4. **Recording.** Erfan records the narration, then the presentation is recorded or rendered against it.
 5. **Release.** Description, chapters, social texts, clip, thumbnail, blog post.
 
+## Working in parallel
+
+Before starting, think about what to do first so that Erfan is never waiting on a long build.
+
+- When Erfan sends a draft, the script comes first: the draft into `script-drafts.md`, the beats into `script.md`, and the script written out in the chat in full. Only then the animations. Erfan works on the words while Claude builds.
+- The script is never blocked by the animation. Read `script.md` again before changing it, and keep Erfan's edits.
+- Show the page early and often: a rough beat Erfan can react to beats a polished one an hour later.
+
 ## Files
 
 A video gets its own folder, `notes/<slug>/`, kept out of the blog: nothing in `src/content` links to it until the post is written.
@@ -42,12 +50,24 @@ Whether a new video reuses the volumetrics engine (`build.mjs`, the engine in `s
 - A colour keeps one meaning for the whole video (in volumetrics: red takes light away, green adds it).
 - Before showing anything: open the page in the pre-installed Chromium, take screenshots of what changed, look at them, and fix what is off. Then republish the artifact and say what to look at. Republish often, not only at milestones.
 
+## The cold open
+
+Every video starts before the first word: a picture that plays by itself and loops, with no names, no labels and no explanation, there to make the viewer curious. It is beat 1 and has no narration. It usually shows the thing the video will take apart, already working.
+
+## Reusing what exists
+
+Erfan's earlier pages are a kit of parts, and the videos should look like one channel:
+
+- From GPU-Driven Anything (`gpu-push-back.html`): the rows of thread blocks, the memory cells and the values flying between them, the cards, the code panels, the aside.
+- From volumetrics (`notes/volumetrics/src/`): the stick figure and its readout, the asides with the figure, text that writes in and reshapes, the plots.
+
 ## Narration
 
 Erfan writes the transcript, what is in Erfan's head, and the animation guides in brackets. The sentences are Erfan's. Claude doesn't change what any of them means.
 
 - Keep every draft exactly as written in `script-drafts.md`.
-- `script.md` holds Erfan's sentences. Wording changes are suggestions: Erfan picks, and only what Erfan accepted goes into `script.md`.
+- In `script.md`, the `>` line of a beat holds Erfan's sentence. A wording change is a suggestion: it goes under that line, starting with `Suggested:`, in full and with its press markers, followed by a few words in brackets on what it fixes. Erfan accepts it by moving it into the `>` line, or deletes it. Only `>` lines are narration; nothing reads a `Suggested:` line into the notes window.
+- Where the draft has a note instead of words ("say this better"), the note stays in the `>` line as `(to be written: ...)`, and the words are offered as a suggestion.
 - What a suggestion may do:
   - remove repetition, a word or a point said twice;
   - use a better phrase or more natural English;
@@ -58,7 +78,7 @@ Erfan writes the transcript, what is in Erfan's head, and the animation guides i
   - Raise the question the viewer is about to have, then answer it.
   - Name a thing after the viewer has seen it.
   - One idea per sentence, in plain words, and sentences that sound right read aloud.
-- How to show suggestions: beat by beat, Erfan's line and under it the suggested line in full, ready to paste, with a few words on what it fixes. A line that is already good gets no suggestion. Don't suggest for the sake of it.
+- A line that is already good gets no suggestion. Don't suggest for the sake of it.
 - Spelling and plain grammar slips are fixed directly in `script.md` and listed, since they don't touch the wording.
 - Videos are personal and story-led, not purely technical. They open with Erfan's own way into the subject and lead with what makes the viewer curious (the volumetrics hook is the example: wanting to render clouds for years, then the scary formula nobody explained). If a draft opens dry, say so and suggest; the story is Erfan's to tell.
 - Erfan also edits `script.md` directly. Read the current file before changing it, and keep those edits.
@@ -77,6 +97,8 @@ Erfan writes the transcript, what is in Erfan's head, and the animation guides i
 - Where a press falls inside a sentence, its marker goes at that word in the narration (`[12b]`), so the notes window shows when to press.
 - A beat can be silent or a `PAUSE`.
 - The stage direction describes the picture as it is built now, so the script and the page always agree.
+- A picture that is not in Erfan's draft is marked `Proposed:` inside the stage direction, until Erfan has seen it and kept it.
+- In a draft, Erfan's guide in brackets comes after the phrase it belongs to. In the script, its press goes at the start of that phrase.
 
 ## Presentation mode
 
