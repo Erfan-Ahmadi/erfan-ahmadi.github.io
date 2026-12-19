@@ -1,4 +1,7 @@
 // ---------- the video's beats: the cold open and part 1 (script.md, beats 1 to 8e) ----------
+// The two scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the
+// transparency with its numbers and a new order every cycle, and the scan as a network.
+const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG();
 // Where things sit on the 1920 x 1080 stage.
 const LAY = {
   oit: [[70, 96, 1200, 888], [120, 40, 820, 643]],             // the transparency picture: in the cold open, then as a card
@@ -10,7 +13,7 @@ const LAY = {
   aside: [40, 259, 1000, 562], meOut: [1520, 1016, 1.5],
   bullets: ['excuse to learn about GPU memory', "problems that don't look like problems"],
   chip: [510, 852, 900, 164], words: [960, 748, 64],
-  flick: [26, 26, 232, 232],                                    // what he saw, in the transparency picture's own box
+  flick: [20, 44, 200, 200],                                    // what he saw, in the transparency picture's own box
 };
 // Everything a beat can change, as numbers a tween can move.
 const PS_DEFAULTS = () => ({
@@ -64,8 +67,8 @@ function drawOitCard(ctx) {
   ctx.save();
   if (PS.mem > 0.003) { rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.clip(); }
   ctx.translate(f.x, f.y); ctx.scale(f.s, f.s);
-  GEO.oit = drawOit(ctx, TIME, { dim: PS.mem * (1 - PS.oitFwd) });
-  drawFlicker(ctx, LAY.flick, PS.flick, TIME, 1 - PS.oitFwd);
+  GEO.oit = drawOitLoop(ctx, TIME, PRES_OIT, OIT_ORDERS, { dim: PS.mem * (1 - PS.oitFwd) });
+  drawFlicker(ctx, LAY.flick, PS.flick, TIME, { rate: lerp(0.5, 0.1, 1 - PS.oitFwd), link: true });   // calm once the card steps back
   ctx.restore();
   GEO.memO = boxRect(f, OIT_MEM);
   drawMemOutline(ctx, GEO.memO, PS.mem, TIME);
@@ -76,13 +79,13 @@ function drawScanCard(ctx) {
   const r = lerpRect(lerpRect(LAY.scan[0], LAY.scan[1], PS.lay), LAY.scanFwd, PS.scanFwd), k = r[2] / 820;
   cardShadow(ctx, r, PS.scanFwd);
   drawCard(ctx, r, 1);
-  const f = fitBox(SCAN.w, SCAN.h, cardInner(r, lerp(18, 60 * k, PS.lay), 18));
+  const f = fitBox(SCAN.w, scanGeo(PRES_SCAN).h, cardInner(r, lerp(18, 60 * k, PS.lay), 18));
   ctx.save();
   if (PS.mem > 0.003) { rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.clip(); }
   ctx.translate(f.x, f.y); ctx.scale(f.s, f.s);
-  GEO.scan = drawScan(ctx, TIME, { dim: PS.mem * (1 - PS.scanFwd) });
+  GEO.scan = drawScan(ctx, TIME, PRES_SCAN, { dim: PS.mem * (1 - PS.scanFwd) });
   ctx.restore();
-  GEO.memS = boxRect(f, SCAN_MEM);
+  GEO.memS = boxRect(f, scanMem(PRES_SCAN));
   drawMemOutline(ctx, GEO.memS, PS.mem, TIME);
   writeText(ctx, 'global prefix sum', r[0] + 28 * k, r[1] + 44 * k, PS.scanName, { px: 30 * k, weight: 600, family: SERIF });
   cardVeil(ctx, r, PS.oitFwd);
