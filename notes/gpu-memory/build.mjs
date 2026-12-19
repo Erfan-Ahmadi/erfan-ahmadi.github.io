@@ -27,7 +27,7 @@ const SCRIPT_NOTES = [];
   if (!SCRIPT_NOTES.length) throw new Error('script.md: no beats found');
 }
 
-const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'intro.js', 'bench.js', 'notes.js', 'main.js'];
+const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'blend.js', 'intro.js', 'bench.js', 'notes.js', 'main.js'];
 const app = order.map((f) => fs.readFileSync(path.join(here, 'src', f), 'utf8')).join('\n').replace("'use strict';\n", () => `'use strict';\nconst SCRIPT_NOTES = ${JSON.stringify(SCRIPT_NOTES)};\n`);
 
 // every beat the page plays has to be in the script, and every press the script marks has to be a beat

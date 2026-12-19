@@ -1,8 +1,10 @@
-# GPU memory video: the stage
+# GPU memory video: the bench and the video
 
-The animations of the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. So far the cold open and part 1, beats 1 to 8e of `script.md`.
+The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `notes/video-process.md` says how the videos are made.
 
-`gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it. `notes/video-process.md` says how the videos are made.
+`gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it.
+
+The page opens on the **bench**: separate scenes, each a place to try an animation, not in the video's order. What works goes into the **video** (<kbd>V</kbd>), which plays the beats of `script.md`, one key press each. So far the video has the cold open and part 1 (beats 1 to 8e); part 2 is on the bench only.
 
 ## Build
 
@@ -16,36 +18,57 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 - `src/engine.js`: the palette, the tweens, text that writes itself in, cards and memory cells.
 - `src/figure.js`: Erfan's stick figure (the strokes of the volumetrics video), the thought trail, the speech bubble, the "?!".
 - `src/oit.js`: the transparency scene, and the picture of the flickering pixels.
-- `src/scan.js`: the chained scan.
-- `src/intro.js`: where things sit on the stage, the beats, and what each press starts.
-- `src/main.js`: the clock, the keys, the beats and the narration under the stage, and the hooks for rendering to a file.
-- `build.mjs` puts them into the shell in that order, as they are, with the fonts as data URIs and the narration read from `script.md`. It warns when a beat on the page has no press in the script, or the other way round.
+- `src/scan.js`: the chained scan, as a network or as running sums.
+- `src/blend.js`: blending order, the same scene drawn in other orders.
+- `src/intro.js`: the video's beats so far, and where things sit on its stage.
+- `src/bench.js`: the bench's scenes, their buttons and settings, its keys.
+- `src/notes.js`: the notes window.
+- `src/main.js`: the stage, the clock, the video, the keys, and the hooks for rendering to a file.
+- `build.mjs` puts them into the shell in that order, as they are, with the fonts as data URIs and the narration read from `script.md`. It warns when a beat on the page has no press in the script, or the other way round: part 2's presses warn until its beats are built.
 
-## Playing it
+## The bench
 
-Each beat of `script.md` is one press. Under the stage: the beats, to jump to, and what is said on this one, with the presses marked.
+| Key | Scene | What it shows | Settings |
+|---|---|---|---|
+| 1 | Blending order | The scene copied down three times, each copy with its own draw order (the numbers on its quads) and its own screen, the quads from the front. With traditional blending each quad goes onto the screen as it is drawn, so the one drawn last wins and the screens differ; with order-independent transparency they are the same. "Copy down", "Focus on the first" (the first comes forward, the copies leave, then new orders every loop with order-independent blending: Erfan's guide for beat 13) and "Back to three". | Blending; how the order-independent screen fills (as the quads come in, or all at once at the end); new orders every loop; fade-in; time between quads. |
+| 2 | Transparency | One ray through one pixel and the four quads, fading in one at a time, each numbered by the order it is drawn in. Either one object at a time straight into the pixel's array (part 2's walk-through: yellow first, then blue in front of it), or each to a thread of its own that then inserts it (the cold open). Each reads the array, finds its place by depth and goes in, the entries behind it moving over; nothing is on the screen until the array resolves into the pixel. | Draw order (click two chips to swap them; Shuffle, Front to back, Back to front); new order every loop; straight into the array or through threads; near and far along the array; when the points leave for the threads; numbers (on the quads, carried to the threads, into the array, or off); fade-in; time between quads. |
+| 3 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. |
+| 4 | Flickering pixels | What he saw: where the quads overlap, pixels keep losing a layer. | How often; ticks a second; the right picture beside it. |
 
-| Key | What it does |
+Every scene loops. Its clock and length are under the stage.
+
+| Key | On the bench |
+|---|---|
+| <kbd>1</kbd>–<kbd>4</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a scene. |
+| <kbd>Space</kbd> | Pause; again to go on. |
+| <kbd>R</kbd> | Start the scene's loop again. |
+| <kbd>←</kbd> <kbd>→</kbd> | To the scene's previous or next moment (each quad in, each entry in, …), paused there. |
+| <kbd>V</kbd> | Play the video. |
+| <kbd>N</kbd> | The notes (below). |
+| <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
+| <kbd>F</kbd> | Full screen. |
+
+`#blend`, `#oit`, `#scan` and `#flicker` at the end of the address open that scene.
+
+## The video
+
+| Key | In the video |
 |---|---|
 | <kbd>→</kbd> (or <kbd>Enter</kbd>, <kbd>↓</kbd>, <kbd>Page Down</kbd>) | The next beat. If the one before is still moving, it jumps to its end first. |
 | <kbd>←</kbd> | The beat before, the way it ends. |
 | <kbd>Space</kbd> | Pauses every animation; again to go on. |
 | <kbd>R</kbd> | Replays the beat. |
 | <kbd>Home</kbd> | Beat 1, with the cold open from its first frame, so every take begins the same way. |
-| <kbd>V</kbd> | Nothing but the stage, for recording; <kbd>V</kbd>, <kbd>Esc</kbd> or a double click brings the rest back. |
-| <kbd>F</kbd> | Full screen. |
+| <kbd>N</kbd> | The notes. <kbd>T</kbd> resets their time. |
 | <kbd>Q</kbd> | Fast drawing, at the screen's own pixels, for a machine that can't keep up. |
+| <kbd>F</kbd> | Full screen. |
+| <kbd>Esc</kbd> or <kbd>V</kbd> | Back to the bench. |
 
-`#present` at the end of the address opens with nothing but the stage, `#present-3b` at beat 3b, and `#beat-3b` at beat 3b with the rest of the page.
+Nothing but the stage is on the page while the video plays. `#present` opens the video, `#present-3b` at beat 3b. The video's two scenes have settings of their own (`PRES_OIT`, `PRES_SCAN` in `src/intro.js`), so what is tried on the bench never changes a take.
 
-## The two scenes
+## The notes
 
-Both are functions of the stage's clock alone, so they loop without ever restarting when a beat is rebuilt, and can be stepped frame by frame.
-
-- **Transparency** (`src/oit.js`): four see-through quads, a ray through one pixel, the four points flying to four threads, and each thread in turn reading the pixel's array and inserting itself by depth. Six orders in which the points land on the threads, one after the other (`OIT.orders`); the array and the colour come out the same every time. The clock of a cycle is `OT`.
-- **Chained scan** (`src/scan.js`): two blocks of four numbers (`SCAN.vals`), their own running sums in parallel, then the second pass: the first block writes its total into one cell, the next block reads that cell until the total is there and adds it. The clock is `ST`. For three blocks, the layout and the clock have to grow with it.
-
-The memory each scene's threads share (the pixel's array, the one cell between the blocks) is drawn the same way in both, square cells with a thin wall, and that is what beat 3b outlines and beat 8c ties to the module.
+<kbd>N</kbd> opens a second window that follows the video, as in the volumetrics video: the narration of the current beat from `script.md`, what to say now large, what was said dimmed, what comes later in grey, the press markers where they fall (the next one in orange: press there), what the press after that leads to, and the time in all and on this beat. Put it on another screen, or out of the capture. Keys pressed in it drive the page. Where a second window can't open (the artifact viewer blocks it), the same notes open in a panel under the stage; for recording, open the page from the file.
 
 ## Rendering to a file
 
@@ -61,5 +84,5 @@ The page has been stepped frame by frame through these hooks, at 1920 × 1080. N
 
 ## Not built yet
 
-- The notes window for recording (the volumetrics video's <kbd>N</kbd>).
-- Everything after beat 8e.
+- Part 2's beats in the video (they are on the bench).
+- Everything after beat 18b of the script.

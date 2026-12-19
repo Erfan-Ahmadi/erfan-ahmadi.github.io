@@ -41,7 +41,8 @@ Whether a new video reuses the volumetrics engine (`build.mjs`, the engine in `s
 
 ## Visualizations
 
-- Each scene is a place to try one animation. Scenes don't have to be in the video's order or run into each other.
+- The page opens on the bench, never on the video: a row of scenes, each a place to try one animation, with its own buttons and settings under the stage. Scenes don't have to be in the video's order or run into each other, and a prototype may never make it into the video. The video is a mode of the same page (<kbd>V</kbd>), as in the volumetrics page.
+- A new part of the script gets its scenes on the bench first. Its beats go into the video once Erfan has seen the pictures and kept them.
 - When it is open how to show something, build the ways side by side in one scene so Erfan can compare them, and write down which one the video uses.
 - Every element on screen has to help the viewer understand something. No labels, readouts, legends or decorations that the narration at that moment doesn't need. When in doubt, leave it out and say so.
 - Something is always moving. Even while Erfan talks over a picture that isn't changing, something on it changes or repeats until the next press: the particles wobble, the camera keeps going round, the animation that was just shown plays again and again, a value sweeps back and forth. A frame that sits perfectly still is a mistake unless Erfan asked for a hold.
@@ -107,7 +108,8 @@ Erfan writes the transcript, what is in Erfan's head, and the animation guides i
 - A press is taken at once, also while the previous animation is still playing: that one jumps to its end and the next starts, so a fast sentence never waits for the picture.
 - `#present` opens in it, `#present-15b` at beat 15b.
 - Nothing is on the stage but the video: no beat numbers, no controls, no pause mark.
-- A notes window (<kbd>N</kbd>) follows the beats with the narration from `script.md`: this beat's words large, where the next press falls, the line after it, and a timer. It is a second window, out of the capture.
+- A notes window (<kbd>N</kbd>) follows the beats with the narration from `script.md`: this beat's words large, where the next press falls, the line after it, and a timer. It is a second window, out of the capture. Where a second window can't open (the artifact viewer), the same notes open in a panel under the stage.
+- The video's scenes have settings of their own, fixed in the code, so what is being tried on the bench never changes a take.
 
 ## Recording
 

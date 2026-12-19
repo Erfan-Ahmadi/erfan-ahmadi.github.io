@@ -27,18 +27,48 @@ function benchMoment(dir) {
 function benchFit(ctx, w, h, r, fn) { const f = fitBox(w, h, r); ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.s, f.s); fn(); ctx.restore(); }
 const RESTART = { id: 'restart', label: 'Restart', primary: true, run: (st) => { st.t = 0; } };
 
-// ---- 1. order-independent transparency ----
 const ORD = ['first', 'second', 'third', 'fourth'];
 const PERMS = (() => { const out = []; const go = (a, rest) => { if (!rest.length) out.push(a); rest.forEach((v, i) => go([...a, v], rest.filter((_, j) => j !== i))); }; go([], [0, 1, 2, 3]); return out; })();
 const otherOrder = (order) => { const now = order.join(), pick = PERMS.filter((p) => p.join() !== now); return pick[Math.floor(Math.random() * pick.length)].slice(); };
 function setOrder(st, order) { st.order = order; st.sel = -1; st.t = 0; }
+const btween = (st, key, to, dur) => tween(st, key, to, dur, { tag: 'bench' });
+
+// ---- 1. blending order: the same scene drawn in other orders, with traditional blending and without ----
+defScene({
+  id: 'blend', tab: 'Blending order',
+  defaults: () => ({ ...BL_CFG() }),
+  period: (st) => blPlan(st).T,
+  onLoop: (st) => { if (st.every) st.orders = st.orders.map(otherOrder); },
+  moments: (st) => blMoments(st),
+  draw: (ctx, st) => drawBlend(ctx, st.t, st),
+  actions: [
+    RESTART,
+    { id: 'copy', label: 'Copy down', run: (st) => { st.focus = 0; st.t = 0; btween(st, 'copies', 1, 1.0); } },
+    // Erfan's guide for 13: focus on the first one, remove the duplicates, then many different orders fading in
+    { id: 'focus', label: 'Focus on the first', run: async (st) => {
+      await btween(st, 'focus', 1, 0.6); await btween(st, 'copies', 0, 1.1);
+      Object.assign(st, { focus: 0, mode: 'oit', every: true, t: 0 });
+    } },
+    { id: 'three', label: 'Back to three', run: (st) => { Object.assign(st, { mode: 'traditional', every: false, focus: 0, orders: BL_CFG().orders, t: 0 }); btween(st, 'copies', 1, 0.9); } },
+  ],
+  params: [
+    { type: 'select', key: 'mode', label: 'Blending', options: [['traditional', 'traditional, in the order drawn'], ['oit', 'order-independent']] },
+    { type: 'select', key: 'show', label: 'Order-independent screen', options: [['live', 'blends in as they come'], ['end', 'all at once, at the end']] },
+    { type: 'check', key: 'every', label: 'New orders every loop' },
+    { type: 'range', key: 'fade', label: 'Fade-in (s)', min: 0.1, max: 1.5, step: 0.05, fmt: (v) => v.toFixed(2) },
+    { type: 'range', key: 'gap', label: 'Time between quads (s)', min: 0.3, max: 2, step: 0.05, fmt: (v) => v.toFixed(2) },
+  ],
+});
+
+// ---- 2. order-independent transparency: the pixel's array ----
 defScene({
   id: 'oit', tab: 'Transparency',
-  defaults: () => ({ ...OIT_CFG(), every: false, sel: -1 }),
+  // as Part 2 tells it: one object at a time straight into the array, yellow drawn first and then blue, near and far marked
+  defaults: () => ({ ...OIT_CFG(), order: [1, 0, 3, 2], via: 'direct', nums: 'quads', nearFar: true, every: false, sel: -1 }),
   period: (st) => oitPlan(st).T,
   onLoop: (st) => { if (st.every) { st.order = otherOrder(st.order); st.sel = -1; } },
   moments: (st) => oitMoments(st),
-  draw: (ctx, st) => benchFit(ctx, OIT.w, OIT.h, [60, 30, 1800, 1020], () => drawOit(ctx, st.t, st)),
+  draw: (ctx, st) => benchFit(ctx, OIT.w, oitGeo(st).h, [60, 30, 1800, 1020], () => drawOit(ctx, st.t, st)),
   actions: [
     RESTART,
     { id: 'shuffle', label: 'Shuffle the order', run: (st) => setOrder(st, otherOrder(st.order)) },
@@ -48,14 +78,16 @@ defScene({
   params: [
     { type: 'order', label: 'Draw order · click two to swap' },
     { type: 'check', key: 'every', label: 'New order every loop' },
-    { type: 'select', key: 'emit', label: 'The points leave for the threads', options: [['each', 'as each quad is drawn'], ['all', 'once all four are drawn']], restart: true },
+    { type: 'select', key: 'via', label: 'The points go', options: [['direct', 'straight into the array, one object at a time'], ['threads', 'to threads, which insert them']], restart: true },
+    { type: 'check', key: 'nearFar', label: 'Near and far along the array' },
+    { type: 'select', key: 'emit', label: 'With threads, the points leave', options: [['each', 'as each quad is drawn'], ['all', 'once all four are drawn']], restart: true },
     { type: 'select', key: 'nums', label: 'Numbers', options: [['threads', 'on the quads, carried to the threads'], ['array', 'and on into the array'], ['quads', 'on the quads only'], ['off', 'off']] },
     { type: 'range', key: 'fade', label: 'Fade-in (s)', min: 0.1, max: 1.5, step: 0.05, fmt: (v) => v.toFixed(2) },
     { type: 'range', key: 'gap', label: 'Time between quads (s)', min: 0.3, max: 2, step: 0.05, fmt: (v) => v.toFixed(2) },
   ],
 });
 
-// ---- 2. the chained scan ----
+// ---- 3. the chained scan ----
 defScene({
   id: 'scan', tab: 'Chained scan',
   defaults: () => ({ ...SCAN_CFG() }),
@@ -68,7 +100,7 @@ defScene({
   ],
 });
 
-// ---- 3. what he saw: the flickering pixels ----
+// ---- 4. what he saw: the flickering pixels ----
 defScene({
   id: 'flicker', tab: 'Flickering pixels',
   defaults: () => ({ rate: 0.5, hz: 9, beside: false }),
@@ -97,6 +129,7 @@ function control(sc, p) {
     const show = () => { out.textContent = p.fmt ? p.fmt(+inp.value) : inp.value; };
     inp.addEventListener('input', () => { set(+inp.value); show(); });
     show(); lab.append(name(), out, inp);
+    live.push(() => { if (document.activeElement !== inp && Math.abs(+inp.value - st[p.key]) > p.step / 2) { inp.value = st[p.key]; show(); } });
     return lab;
   }
   if (p.type === 'select') {
@@ -104,12 +137,14 @@ function control(sc, p) {
     for (const [v, t] of p.options) s.add(new Option(t, v));
     s.value = st[p.key]; s.addEventListener('change', () => set(s.value));
     lab.append(name(), s);
+    live.push(() => { if (document.activeElement !== s && s.value !== String(st[p.key])) s.value = st[p.key]; });
     return lab;
   }
   if (p.type === 'check') {
     const lab = mk('label', 'chk'), inp = mk('input'); inp.type = 'checkbox'; inp.id = id; inp.checked = !!st[p.key];
     inp.addEventListener('change', () => set(inp.checked));
     lab.append(inp, document.createTextNode(p.label));
+    live.push(() => { if (inp.checked !== !!st[p.key]) inp.checked = !!st[p.key]; });
     return lab;
   }
   if (p.type === 'order') {

@@ -14,11 +14,18 @@ const OIT = {
   ar: { x: 276, y: 724, w: 96, h: 78 },                            // the array: the first cell's centre, cell size
   px: { x: 750, y: 724, s: 78 },                                   // the pixel the array resolves into
 };
-// How a cycle plays: the order the quads are drawn in (quad indices, the nearest is 0); when the points leave for the
-// threads ('each': as each quad is drawn, 'all': once all four are); how long a quad takes to fade in, and the time from
-// one quad to the next; and which numbers show ('off'; 'quads'; 'threads': each point carries its quad's number to its
-// thread; 'array': and on into the array).
-const OIT_CFG = () => ({ order: [2, 0, 3, 1], emit: 'each', fade: 0.55, gap: 0.85, nums: 'threads' });
+// How a cycle plays: the order the quads are drawn in (quad indices, the nearest is 0); the way the points go ('threads':
+// each to a thread of its own, which then inserts it; 'direct': one object at a time, straight into the array, no
+// threads); when the points leave for the threads ('each': as each quad is drawn, 'all': once all four are); how long a
+// quad takes to fade in, and the time from one quad to the next; which numbers show ('off'; 'quads'; 'threads': each
+// point carries its quad's number to its thread; 'array': and on into the array); and an arrow along the array, near
+// at one end and far at the other.
+const OIT_CFG = () => ({ order: [2, 0, 3, 1], via: 'threads', emit: 'each', fade: 0.55, gap: 0.85, nums: 'threads', nearFar: false });
+// Where the array and the pixel sit, and how tall the box is: straight into the array, the array takes the threads' place.
+function oitGeo(cfg) {
+  const direct = cfg.via === 'direct', y = direct ? 640 : OIT.ar.y, arrow = !!cfg.nearFar, bottom = y + OIT.ar.h / 2;
+  return { direct, arrow, ar: { ...OIT.ar, y }, px: { ...OIT.px, y }, h: arrow ? bottom + 80 : direct ? bottom + 20 : OIT.h };
+}
 // The cold open's orders, one cycle after another.
 const OIT_ORDERS = [[2, 0, 3, 1], [3, 1, 0, 2], [1, 3, 2, 0], [0, 3, 1, 2], [3, 2, 1, 0], [1, 0, 3, 2]];
 // Inside an insert, in seconds from its start: the read, the entries moving over, the put. The flight of a point to its
@@ -26,7 +33,19 @@ const OIT_ORDERS = [[2, 0, 3, 1], [3, 1, 0, 2], [1, 3, 2, 0], [0, 3, 1, 2], [3, 
 const OI = { dur: 1.25, read: 0.42, shift0: 0.42, shift1: 0.78, put0: 0.5, put1: 0.98 }, OIT_FLY = 0.85, OIR = { gap: 0.2, fly: 0.5 };
 // When everything in a cycle happens, per draw slot k (the k-th quad drawn).
 function oitPlan(cfg) {
-  const each = cfg.emit !== 'all', P = { each, quad: [], pop: [], fly: [], land: [], ins: [] };
+  const direct = cfg.via === 'direct', each = direct || cfg.emit !== 'all', P = { each, direct, quad: [], pop: [], fly: [], land: [], ins: [] };
+  if (direct) {
+    // one object at a time: it fades in, its point shows, it reads the array and goes in; only then the next one
+    P.ray0 = 0.25; P.ray1 = 0.85;
+    let end = 0;
+    for (let k = 0; k < 4; k++) {
+      P.quad[k] = k ? Math.max(P.quad[k - 1] + cfg.gap, end + 0.35) : P.ray1 + 0.3;
+      P.pop[k] = P.quad[k] + cfg.fade * 0.85; P.ins[k] = P.pop[k] + 0.3; end = P.ins[k] + OI.dur;
+      P.fly[k] = P.ins[k] + OI.put0; P.land[k] = P.ins[k] + OI.put1;   // the point leaves the quad as its entry goes in
+    }
+    P.res0 = end + 0.35; P.resEnd = P.res0 + 3 * OIR.gap + OIR.fly; P.hold1 = P.resEnd + 1.5; P.out1 = P.hold1 + 0.7; P.T = P.out1 + 0.35;
+    return P;
+  }
   if (each) { P.ray0 = 0.25; P.ray1 = 0.85; for (let k = 0; k < 4; k++) P.quad[k] = 1.15 + k * cfg.gap; }
   else { for (let k = 0; k < 4; k++) P.quad[k] = 0.3 + k * cfg.gap; P.ray0 = P.quad[3] + cfg.fade + 0.35; P.ray1 = P.ray0 + 0.6; }
   for (let k = 0; k < 4; k++) {
@@ -44,7 +63,8 @@ const oitReach = (P, i) => P.ray0 + ((i * OIT.d - OIT.eyeX) / (OIT.endX - OIT.ey
 // each insert done, the colour resolved.
 function oitMoments(cfg) {
   const P = oitPlan(cfg), m = [0, P.ray1 + 0.05];
-  for (let k = 0; k < 4; k++) m.push(P.quad[k] + cfg.fade, P.land[k] + 0.15, P.ins[k] + OI.read + 0.05, P.ins[k] + OI.dur);
+  for (let k = 0; k < 4; k++) m.push(P.quad[k] + cfg.fade, P.ins[k] + OI.read + 0.05, P.ins[k] + OI.dur);
+  if (!P.direct) for (let k = 0; k < 4; k++) m.push(P.land[k] + 0.15);
   m.push(P.resEnd + 0.25);
   return [...new Set(m.map((v) => Math.round(v * 1000) / 1000))].sort((a, b) => a - b);
 }
@@ -53,7 +73,8 @@ const oitP = (X, Y, Z) => [OIT.ox + 0.530 * X - 0.848 * Z, OIT.oy - (0.191 * X +
 const oitHit = (i) => oitP(i * OIT.d, 0, 0);
 const oitThread = (j) => [OIT.th.x + j * OIT.th.pitch, OIT.th.y];
 const oitCellX = (k) => OIT.ar.x + k * OIT.ar.w;
-const OIT_MEM = [OIT.ar.x - OIT.ar.w / 2, OIT.ar.y - OIT.ar.h / 2, 4 * OIT.ar.w, OIT.ar.h];   // the array, in the box
+const oitMem = (G) => [OIT.ar.x - OIT.ar.w / 2, G.ar.y - OIT.ar.h / 2, 4 * OIT.ar.w, OIT.ar.h];   // the array, in the box
+const OIT_MEM = oitMem(oitGeo(OIT_CFG()));
 function oitPaneQuad(i) {
   const X = i * OIT.d, [y0, z0] = OIT.off[i], hy = OIT.hy, hz = OIT.hz;
   return [oitP(X, y0 - hy, z0 - hz), oitP(X, y0 - hy, z0 + hz), oitP(X, y0 + hy, z0 + hz), oitP(X, y0 + hy, z0 - hz)];
@@ -74,7 +95,7 @@ function oitState(t, cfg) {
   const P = oitPlan(cfg), order = cfg.order;
   const slotOf = [0, 0, 0, 0]; order.forEach((q, k) => { slotOf[q] = k; });
   const pos = order.map((q, k) => order.slice(0, k).filter((g) => g < q).length);   // where slot k inserts: how many nearer ones are already in
-  const S = { t, P, nums: cfg.nums, order, pos, slotOf, out: 1 - seg(t, P.hold1, P.out1), rd: [0, 0, 0, 0], wr: [0, 0, 0, 0], chips: [], head: null, flying: null };
+  const S = { t, P, G: oitGeo(cfg), nums: cfg.nums, order, pos, slotOf, out: 1 - seg(t, P.hold1, P.out1), rd: [0, 0, 0, 0], wr: [0, 0, 0, 0], chips: [], head: null, flying: null };
   S.rayX = lerp(OIT.eyeX, OIT.endX, clamp((t - P.ray0) / (P.ray1 - P.ray0), 0, 1));
   S.quadA = [0, 1, 2, 3].map((i) => seg(t, P.quad[slotOf[i]], P.quad[slotOf[i]] + cfg.fade, linear));
   S.frag = [0, 1, 2, 3].map((i) => {
@@ -120,6 +141,28 @@ function oitDrawPixel(ctx, quadPts, S) {
   if (S.pxA > 0.003) { ctx.fillStyle = rgba(S.pxRgb, S.pxA); ctx.fill(); }
   ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
 }
+// The little screen in front of the eye: a few pixels, the ray through the middle one (S colours it; null: empty).
+function oitDrawScreen(ctx, S) {
+  const X = OIT.scrX, g = 26, n = 5, h = (n * g) / 2;
+  ctx.beginPath(); [oitP(X, -h, -h), oitP(X, -h, h), oitP(X, h, h), oitP(X, h, -h)].forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
+  ctx.fillStyle = hexA(C.panel, 0.9); ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.beginPath();
+  for (let k = 0; k <= n; k++) {
+    const v = -h + k * g, a = oitP(X, v, -h), b = oitP(X, v, h), c = oitP(X, -h, v), d = oitP(X, h, v);
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
+  }
+  ctx.stroke();
+  if (S) oitDrawPixel(ctx, [oitP(X, -g / 2, -g / 2), oitP(X, -g / 2, g / 2), oitP(X, g / 2, g / 2), oitP(X, g / 2, -g / 2)], S);
+}
+// The eye, looking along the ray.
+function oitDrawEye(ctx) {
+  const E = oitP(OIT.eyeX, 0, 0);
+  ctx.save(); ctx.translate(E[0], E[1]); ctx.rotate(Math.atan2(-0.191, 0.530));
+  ctx.beginPath(); ctx.moveTo(-30, 0); ctx.quadraticCurveTo(0, -27, 30, 0); ctx.quadraticCurveTo(0, 27, -30, 0); ctx.closePath();
+  ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
+  ctx.beginPath(); ctx.arc(7, 0, 9.5, 0, TAU); ctx.fillStyle = C.fg; ctx.fill();
+  ctx.restore();
+}
 function oitDrawScene(ctx, S) {
   const o = S.out, D = OIT.d;
   const raySeg = (Xa, Xb) => {
@@ -150,25 +193,9 @@ function oitDrawScene(ctx, S) {
     oitNum(ctx, S.slotOf[i] + 1, 0, 0, 24, C.bg, a);
     ctx.restore();
   }
-  // the screen: a few pixels, the ray through the middle one
-  const X = OIT.scrX, g = 26, n = 5, h = (n * g) / 2;
-  ctx.beginPath(); [oitP(X, -h, -h), oitP(X, -h, h), oitP(X, h, h), oitP(X, h, -h)].forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
-  ctx.fillStyle = hexA(C.panel, 0.9); ctx.fill();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.beginPath();
-  for (let k = 0; k <= n; k++) {
-    const v = -h + k * g, a = oitP(X, v, -h), b = oitP(X, v, h), c = oitP(X, -h, v), d = oitP(X, h, v);
-    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
-  }
-  ctx.stroke();
-  oitDrawPixel(ctx, [oitP(X, -g / 2, -g / 2), oitP(X, -g / 2, g / 2), oitP(X, g / 2, g / 2), oitP(X, g / 2, -g / 2)], S);
+  oitDrawScreen(ctx, S);
   raySeg(OIT.eyeX + 34, 0);
-  // the eye, looking along the ray
-  const E = oitP(OIT.eyeX, 0, 0);
-  ctx.save(); ctx.translate(E[0], E[1]); ctx.rotate(Math.atan2(-0.191, 0.530));
-  ctx.beginPath(); ctx.moveTo(-30, 0); ctx.quadraticCurveTo(0, -27, 30, 0); ctx.quadraticCurveTo(0, 27, -30, 0); ctx.closePath();
-  ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
-  ctx.beginPath(); ctx.arc(7, 0, 9.5, 0, TAU); ctx.fillStyle = C.fg; ctx.fill();
-  ctx.restore();
+  oitDrawEye(ctx);
   // where the ray met each quad; a ring stays behind when the point leaves for its thread, carrying its number
   const carry = oitCarries(S);
   for (let i = 0; i < 4; i++) {
@@ -178,7 +205,7 @@ function oitDrawScene(ctx, S) {
     ctx.beginPath(); ctx.arc(P[0], P[1], r0 * fr.pop, 0, TAU);
     ctx.fillStyle = hexA(col, o * (1 - 0.8 * fr.fly)); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, o * (1 - 0.45 * fr.fly)); ctx.stroke();
     if (carry && fr.fly <= 0) oitNum(ctx, S.slotOf[i] + 1, P[0], P[1], 15 * fr.pop, C.bg, o);
-    if (fr.fly > 0 && fr.fly < 1) {
+    if (fr.fly > 0 && fr.fly < 1 && !S.P.direct) {
       const T_ = oitThread(S.slotOf[i]), q = quad(P, [P[0], T_[1] - 60], T_, fr.fly), r = lerp(r0, carry ? 19 : 15, fr.fly);
       ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); ctx.fillStyle = hexA(col, o); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, o); ctx.stroke();
       if (carry) oitNum(ctx, S.slotOf[i] + 1, q[0], q[1], lerp(15, 20, fr.fly), C.bg, o);
@@ -186,9 +213,8 @@ function oitDrawScene(ctx, S) {
   }
   // the row of threads
   const th = OIT.th;
-  rr(ctx, th.x - th.s / 2 - 26, th.y - th.s / 2 - 18, 3 * th.pitch + th.s + 52, th.s + 36, 18);
-  ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line; ctx.stroke();
-  S.th.forEach((T_, j) => {
+  if (!S.P.direct) { rr(ctx, th.x - th.s / 2 - 26, th.y - th.s / 2 - 18, 3 * th.pitch + th.s + 52, th.s + 36, 18); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line; ctx.stroke(); }
+  if (!S.P.direct) S.th.forEach((T_, j) => {
     const [x, y] = oitThread(j), col = OIT.cols[T_.f], f = T_.fill * o;
     rr(ctx, x - th.s / 2, y - th.s / 2, th.s, th.s, 14);
     ctx.fillStyle = mixHex(C.paper, col, f); ctx.fill();
@@ -200,19 +226,19 @@ function oitDrawScene(ctx, S) {
     if (T_.act * o > 0.003) { rr(ctx, x - th.s / 2 - 7, y - th.s / 2 - 7, th.s + 14, th.s + 14, 19); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.fg, T_.act * o); ctx.stroke(); }
   });
   // the pixel the array resolves into
-  const px = OIT.px, ax0 = OIT_MEM[0] + OIT_MEM[2] + 18, ax1 = px.x - px.s / 2 - 14, s2 = px.s / 2;
+  const px = S.G.px, M = oitMem(S.G), ax0 = M[0] + M[2] + 18, ax1 = px.x - px.s / 2 - 14, s2 = px.s / 2;
   ctx.strokeStyle = hexA(C.muted, 0.85); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(ax0, px.y); ctx.lineTo(ax1, px.y); ctx.moveTo(ax1 - 11, px.y - 9); ctx.lineTo(ax1, px.y); ctx.lineTo(ax1 - 11, px.y + 9); ctx.stroke();
   oitDrawPixel(ctx, [[px.x - s2, px.y - s2], [px.x + s2, px.y - s2], [px.x + s2, px.y + s2], [px.x - s2, px.y + s2]], S);
   for (let k = 0; k < 4; k++) {
     const r = S.res[k]; if (r <= 0 || r >= 1 || o <= 0.003) continue;
-    const a = [oitCellX(k), OIT.ar.y], b = [px.x, px.y], q = quad(a, [(a[0] + b[0]) / 2, a[1] - 70], b, r);
+    const a = [oitCellX(k), S.G.ar.y], b = [px.x, px.y], q = quad(a, [(a[0] + b[0]) / 2, a[1] - 70], b, r);
     ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.fillStyle = hexA(OIT.cols[k], o); ctx.fill();
   }
 }
 // The array, the entries in it, the thread that is reading it and the entry on its way in.
 function oitDrawArray(ctx, S) {
-  const o = S.out, ar = OIT.ar, cw = ar.w - 26, chh = ar.h - 22, nums = S.nums === 'array';
+  const o = S.out, ar = S.G.ar, cw = ar.w - 26, chh = ar.h - 22, nums = S.nums === 'array';
   for (let k = 0; k < 4; k++) drawCell(ctx, oitCellX(k), ar.y, ar.w, ar.h, { lit: S.wr[k] });
   for (let k = 0; k < 4; k++) if (S.rd[k] > 0.003) { ctx.fillStyle = hexA(C.fg, 0.17 * S.rd[k]); ctx.fillRect(oitCellX(k) - ar.w / 2, ar.y - ar.h / 2, ar.w, ar.h); }
   // an entry; its number shows in the array only with 'array', and with 'threads' it leaves the thread with the entry and fades on the way
@@ -224,20 +250,32 @@ function oitDrawArray(ctx, S) {
   for (const c of S.chips) chip(oitCellX(c.idx), ar.y, c.f, o, nums ? 1 : 0);
   if (S.head && S.head.a * o > 0.003) {
     const [tx, ty] = oitThread(S.head.j), hx = oitCellX(S.head.hp), hy = ar.y - ar.h / 2 - 5, a = S.head.a * o;
-    ctx.strokeStyle = hexA(C.fg, 0.5 * a); ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(tx, ty + OIT.th.s / 2 + 9); ctx.lineTo(hx, hy - 13); ctx.stroke();
+    if (!S.P.direct) { ctx.strokeStyle = hexA(C.fg, 0.5 * a); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty + OIT.th.s / 2 + 9); ctx.lineTo(hx, hy - 13); ctx.stroke(); }
     ctx.fillStyle = hexA(C.fg, a); ctx.beginPath(); ctx.moveTo(hx - 10, hy - 14); ctx.lineTo(hx + 10, hy - 14); ctx.lineTo(hx, hy); ctx.closePath(); ctx.fill();
   }
   if (S.flying) {
-    const a = oitThread(S.flying.j), b = [oitCellX(S.pos[S.flying.j]), ar.y], q = quad(a, [b[0], a[1] + 20], b, S.flying.q);
+    const a = S.P.direct ? oitHit(S.flying.f) : oitThread(S.flying.j), b = [oitCellX(S.pos[S.flying.j]), ar.y];
+    const q = S.P.direct ? quad(a, [a[0], b[1] - 60], b, S.flying.q) : quad(a, [b[0], a[1] + 20], b, S.flying.q);
     chip(q[0], q[1], S.flying.f, o, nums ? 1 : oitCarries(S) ? 1 - S.flying.q : 0);
   }
+}
+// Under the array, an arrow from its near end to its far end, with the words at the two ends.
+function oitDrawNearFar(ctx, S) {
+  if (!S.G.arrow) return;
+  const ar = S.G.ar, y = ar.y + ar.h / 2 + 40, x0 = oitCellX(0) - ar.w / 2, x1 = oitCellX(3) + ar.w / 2;
+  font(ctx, 26, 500, SANS); ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
+  ctx.textAlign = 'left'; ctx.fillText('near', x0, y); const wn = ctx.measureText('near').width;
+  ctx.textAlign = 'right'; ctx.fillText('far', x1, y); const wf = ctx.measureText('far').width;
+  const a0 = x0 + wn + 18, a1 = x1 - wf - 18;
+  ctx.strokeStyle = C.muted; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(a0, y); ctx.lineTo(a1, y); ctx.moveTo(a1 - 11, y - 9); ctx.lineTo(a1, y); ctx.lineTo(a1 - 11, y + 9); ctx.stroke();
 }
 // One cycle at time t. dim: how far everything but the array steps back (the video's beat 3b on).
 function drawOit(ctx, t, cfg, { dim = 0 } = {}) {
   const S = oitState(t, cfg);
   oitDrawScene(ctx, S);
-  if (dim > 0.003) { ctx.fillStyle = hexA(C.paper, 0.3 * dim); ctx.fillRect(-40, -40, OIT.w + 80, OIT.h + 80); }
+  oitDrawNearFar(ctx, S);
+  if (dim > 0.003) { ctx.fillStyle = hexA(C.paper, 0.3 * dim); ctx.fillRect(-40, -40, OIT.w + 80, S.G.h + 80); }
   oitDrawArray(ctx, S);
   return S;
 }
