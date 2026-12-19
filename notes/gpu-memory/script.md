@@ -37,3 +37,61 @@ The drafts, word for word, are in script-drafts.md.
 
 **8.–8e.** [Proposed: the aside ends: the bullets and my figure fade and the card grows back to fill the stage, the two cards side by side, the co-workers and their bubbles gone, the two outlines still on. Next press, a memory module comes up under the cards, a strip of sixteen cells with "GPU memory" on it: the hardware. Next press, a line runs down from each outline to the strip, and from then on, whenever a thread in a card reads or writes its memory, the cells under it on the strip blink with it. Next press, "performance" writes in between the two lines; the press after, "correctness" under it.]
 > I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct.
+
+## Part 2: order-independent transparency
+
+**9.** [Proposed: the scan card, the memory module and the words go; the transparency card grows to fill the stage, its name going too, and keeps looping.]
+> Before we go into any details, let's just choose the more visual example, for better intuition and understandability: order-independent transparency.
+
+Suggested: Before we get into any details, let's start with the more visual of the two, because it's the easier one to build an intuition for: order-independent transparency. (The reason said once, and the name lands last.)
+
+**10.** [Proposed: the threads, the array and the pixel go, and the loop stops: the eye, its little screen and the four quads, one behind the other, each see-through. On the right, the screen as the camera sees it: the four quads from the front, overlapping.]
+> This is basically about rendering a bunch of semi-transparent objects.
+
+**11.–11b.** [Numbers come in on the quads, 1 on the farthest to 4 on the nearest: they are sorted by distance. Next press, the quads fade out and come back in that order, one at a time (Erfan: "they will appear in that order"), and as each comes in it is blended onto the screen, on top of what is already there.]
+> Usually you would sort them from front to back, or back to front, with respect to the camera's view, [11b] and blend each one on top of another.
+
+Suggested: Usually, you'd sort them by their distance from the camera, back to front or front to back, [11b] and blend them one on top of another, in that order. ("With respect to the camera's view" said in plain words, and "in that order" ties it to what is on screen.)
+
+**12.–12b.** [Erfan: the same scene copied down, with different order numbers, and different colours appear. Here: two copies of the scene and its screen come in under it, all three smaller, each with other numbers on its quads: another order. Next press, each copy draws its quads in its own order, and on each copy's screen different colours appear where the quads overlap. Proposed: the one drawn last always wins.]
+> If that order in traditional blending breaks, [12b] you'll see a different result. We don't want that. We don't want the final colour to be affected by the order in which you draw each object.
+
+Suggested: But with traditional blending, if that order ever breaks, [12b] you get a different picture. And we don't want that: the order we happen to draw things in shouldn't change what ends up on the screen. (The problem said once, as the thing to fix.)
+
+**13.–13c.** [Erfan: focus on the first one, remove the duplicates, then many different orders, each fading in. Here: the first copy comes forward, the other two dimming. Next press, the two copies leave and the first grows back to fill the stage. Next press, its quads fade out and come back in a new order, numbered, one at a time, then in another, over and over, and its screen comes out the same every time.]
+> That's what [13b] order-independent transparency is about: [13c] no matter what order your geometry is being drawn in, you will get the same result.
+
+Suggested: That's exactly what [13b] order-independent transparency is for: [13c] draw your geometry in any order, and you still get the same picture.
+
+**14.** [Proposed: the loop holds on its last frame; the little screen by the eye grows, and the one pixel the ray goes through is outlined.]
+> That requires a special trick, though.
+
+**15.–15d.** [Proposed: the nearest quad fades in on its own, and its point sets off along the ray toward the pixel. Next press, it stops short of the screen. Next press, under the pixel, an empty array of four entries opens, and the point goes into its first entry instead. Next press, the pixel pulses: still empty.]
+> Instead of drawing to your render target like you usually do, you say: OK, [15b] wait a minute, I don't want to be on the screen yet. [15c] Let's keep track that this wants to be drawn at this location, and let's move on. [15d] Don't draw anything to the screen yet.
+
+Suggested: Instead of drawing to your render target like you usually would, you say: [15b] wait a minute, I don't want to be on the screen yet. [15c] Just keep track that this wants to show up at this pixel, and move on. [15d] Nothing is drawn to the screen yet. ("Let's", "let's" and "yet" said once each.)
+
+**16.** [Proposed: everything goes back: the quads gone, the array empty, the pixel empty. Erfan: an arrow along the array, near at one end and far at the other. Here: it writes in under the array, "near" at its left end and "far" at its right: the entries are kept in order of distance.]
+> Let's see that in action, to show you what I mean.
+
+Suggested: Let's see it in action. (The second half says the first again.)
+
+**17.–17b.** [The yellow quad fades in first, its number 1 on it, and its point drops into the array's first entry. Next press, the pixel on the screen pulses, still empty: nothing was drawn.]
+> The first object decides it wants to show yellow. It writes to an array, [17b] and doesn't output anything.
+
+Suggested: The first object to be drawn wants to show yellow here. It writes yellow into the array, [17b] and draws nothing on the screen.
+
+**18.–18b.** [The blue quad, nearer than the yellow, fades in with its number 2, and its point comes down over the array. Next press, the yellow moves one entry along toward "far", and the blue takes the first entry.]
+> The next object sees that it's in front of the yellow, [18b] and so it needs to push yellow up.
+
+Suggested: The next object sees that it's in front of the yellow, [18b] so it pushes the yellow one place further back. ("Up" becomes "further back", the way the near-to-far arrow points; the meaning is the same.)
+
+(to be continued)
+
+Ideas for a gentler way into this part (Claude's, not in the script; take any or none):
+
+- Two quads before four. With two, swapping the order already changes the overlap's colour, and there is less to hold in your head. The other two can join once the idea has landed.
+- Say once, with numbers, why the order matters: half-see-through blue over yellow is mostly blue; yellow over blue is mostly yellow. The one drawn last is on top, whatever its distance.
+- Give the trick a picture people know: a waiting list at the pixel. Nobody paints; each object signs the list, which is kept sorted near to far. When everyone has signed, the pixel paints the list from far to near, once. Two phases, collect and then resolve, each with its own pause.
+- Play one whole walk-through slowly, objects one at a time with no threads, right up to the resolve, and stop on the finished pixel. Only then ask: "but on a GPU, these objects aren't drawn one at a time, are they?" That is where the threads come in, and coherency becomes the next question instead of a rush.
+- A short recap before moving on: "don't draw, take notes; keep them sorted; draw once at the end".

@@ -20,3 +20,19 @@ I'm particulartly excited about this topic, because it's one of those moments, w
 
 ( also feel free to use my sticky figures from volumetric vid)
 ```
+
+## Order-independent transparency (first draft, sent with the bench)
+
+```text
+before we go into any details let's just choose the more visual example for better intuition and understandability.. the order independant transparecny
+this is basically about rendering a bunch of semi-transparency objects. usually you would sort them from front to back or back to front with resepct to camera's view (they will appear in that order)
+and blend each one on top of another, if that order in traditional blending breaks, you'll see different result. (show the same scene copied down but different order numbers and  different colors appear)
+
+we don't want that. we don't the final color to be affected by the order in which you draw each object. that's what the order independant transparency is about  (animation: focus on the first one, remove the duplicated, do multiple different orders and fade in) no matter what order your geometry is being drawn, you will get the same result. 
+...That requires a special trick though. 
+instead of drawing to your render target like you usually do, you  say ok wait a minute I don't want to be on screen yet. let's keep track that this wants to be drawn at this location and let's move on, don't draw anything to the screen yet. 
+Let's see that in action to show you what I mean.
+first object decides it wants to show yellow, it writes to an array, and doesn't output anything.
+the next object sees that it's in front of the yellow and so it needs to push yellow up
+(we need an arrow in the buffer that shows Near Far on the edges/corners also I need to find a better way to describe the OIT in a way simpler way maybe giving the audience some time to digest the material or be less in a hurry to get to coherency...)
+```
