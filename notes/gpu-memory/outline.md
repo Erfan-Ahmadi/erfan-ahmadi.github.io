@@ -16,10 +16,10 @@ Status words:
 | A | Cold open | Curiosity: two things working, no words. | 1 | Transparency, Chained scan | in the video |
 | B | The same conversation, twice | Two unrelated problems, one cause: GPU memory. | 2–8e | | in the video |
 | C | Transparency: why | Blending depends on the order things are drawn in. Order-independent transparency makes it not. | 9–13c | Blending order | scripted, on the bench |
-| D | Transparency: the trick | Don't draw. Keep a list at the pixel, sorted near to far; draw once at the end. | 14–18b, then the other objects and the resolve | Transparency, "straight into the array" | scripted in part, on the bench |
-| E | Fragments are threads | Each object's fragment at this pixel runs as its own thread on the GPU, and they all touch the same array. | to write | Transparency, "to threads" | to write, on the bench |
-| F | The flicker, and the guess | The bug. The viewer is given enough to guess: a race, threads that aren't synced. | to write | Flickering pixels; Transparency, "all at once, no sync" | to write, on the bench |
-| G | Not a race | "A great guess, but not what happens here." The fragments take turns (fragment shader interlock): 1 reads and writes, then 2 reads and writes and inserts itself, and so on. No details. | to write | Transparency, "one at a time" | to write, on the bench |
+| D | Transparency: the trick | Don't draw. Keep a list at the pixel, sorted near to far; draw once at the end. | 14–18b, then the other objects and the resolve | Transparency, "Straight into the array" | scripted in part, on the bench |
+| E | Fragments are threads | Each object's fragment at this pixel runs as its own thread on the GPU, and they all touch the same array. | to write | Transparency, "Threads, one at a time" | to write, on the bench |
+| F | The flicker, and the guess | The bug. The viewer is given enough to guess: a race, threads that aren't synced. | to write | Flickering pixels; Transparency, "Threads, all at once" | to write, on the bench |
+| G | Not a race | "A great guess, but not what happens here." The fragments take turns (fragment shader interlock): 1 reads and writes, then 2 reads and writes and inserts itself, and so on. No details. | to write | Transparency, "Threads, one at a time" | to write, on the bench |
 | H | Still flickering: half of the story | Order is taken care of, and a piece is still missing. The setup goes to the left under "order"; a question mark fills the right, then the whole window. | to write | Half of the story | to write, on the bench |
 | I | The wrong mental model | The array doesn't live in one place. GPU memory is a hierarchy: threads in groups, caches at several levels. | to write | Memory model | to write, on the bench |
 | J | Why caches | The same reason as on the CPU: what is used often is kept close, so it is fast to reach. | to write | none yet (an idea below) | to write |

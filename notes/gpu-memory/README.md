@@ -1,6 +1,6 @@
 # GPU memory video: the bench and the video
 
-The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `notes/video-process.md` says how the videos are made.
+The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `outline.md` is the map of where the video is going and what exists; `notes/video-process.md` says how the videos are made.
 
 `gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it.
 
@@ -20,6 +20,7 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 - `src/oit.js`: the transparency scene, and the picture of the flickering pixels.
 - `src/scan.js`: the chained scan, as a network or as running sums.
 - `src/blend.js`: blending order, the same scene drawn in other orders.
+- `src/memory.js`: "order" beside the question mark, the memory model opening up, and coherency.
 - `src/intro.js`: the video's beats so far, and where things sit on its stage.
 - `src/bench.js`: the bench's scenes, their buttons and settings, its keys.
 - `src/notes.js`: the notes window.
@@ -28,18 +29,25 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 
 ## The bench
 
-| Key | Scene | What it shows | Settings |
-|---|---|---|---|
-| 1 | Blending order | The scene copied down three times, each copy with its own draw order (the numbers on its quads) and its own screen, the quads from the front. With traditional blending each quad goes onto the screen as it is drawn, so the one drawn last wins and the screens differ; with order-independent transparency they are the same. "Copy down", "Focus on the first" (the first comes forward, the copies leave, then new orders every loop with order-independent blending: Erfan's guide for beat 13) and "Back to three". | Blending; how the order-independent screen fills (as the quads come in, or all at once at the end); new orders every loop; fade-in; time between quads. |
-| 2 | Transparency | One ray through one pixel and the four quads, fading in one at a time, each numbered by the order it is drawn in. Either one object at a time straight into the pixel's array (part 2's walk-through: yellow first, then blue in front of it), or each to a thread of its own that then inserts it (the cold open). Each reads the array, finds its place by depth and goes in, the entries behind it moving over; nothing is on the screen until the array resolves into the pixel. | Draw order (click two chips to swap them; Shuffle, Front to back, Back to front); new order every loop; straight into the array or through threads; near and far along the array; when the points leave for the threads; numbers (on the quads, carried to the threads, into the array, or off); fade-in; time between quads. |
-| 3 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. |
-| 4 | Flickering pixels | What he saw: where the quads overlap, pixels keep losing a layer. | How often; ticks a second; the right picture beside it. |
+The scenes follow `outline.md`, whose sections are the letters in the last column.
+
+| Key | Scene | What it shows | Settings | Outline |
+|---|---|---|---|---|
+| 1 | Blending order | The scene copied down three times, each copy with its own draw order (the numbers on its quads) and its own screen, the quads from the front. With traditional blending each quad goes onto the screen as it is drawn, so the one drawn last wins and the screens differ; with order-independent transparency they are the same. "Copy down", "Focus on the first" (the first comes forward, the copies leave, then new orders every loop with order-independent blending: Erfan's guide for beat 13) and "Back to three". | Blending; how the order-independent screen fills (as the quads come in, or all at once at the end); new orders every loop; fade-in; time between quads. | C |
+| 2 | Transparency | One ray through one pixel and the four quads, fading in one at a time, each numbered by the order it is drawn in, and the pixel's array. Three buttons set it up for a section. "Straight into the array": one object at a time reads the array, finds its place by depth and goes in, the entries behind it moving over (yellow first, then blue in front of it). "Threads, one at a time": each point goes to a thread of its own, and the threads take turns at the array. "Threads, all at once": no sync, so two threads read the same array, each writes back its own copy with itself in it, and the second write knocks out what the first one put there; every loop another race, and the pixel comes out another colour. | Draw order (click two chips to swap them; Shuffle, Front to back, Back to front); new order every loop; straight into the array or through threads; near and far along the array; the threads take turns or not; the pixel over the last loops, as a strip beside it (one colour, or flicker); when the points leave for the threads; numbers; fade-in; time between quads. | D, E, F, G |
+| 3 | Flickering pixels | What he saw: where the quads overlap, pixels keep losing a layer. | How often; ticks a second; the right picture beside it. | F |
+| 4 | Half of the story | The setup, threads taking turns, goes into a card on the left under the word "order"; a question mark fills the right, then the whole stage. | None. | H |
+| 5 | Memory model | The picture so far, four threads over the one array, opens up: the threads go into two groups, each group gets a cache, a cache they share comes between, and then the array is in every one of them, each outlined the same way. | None; <kbd>←</kbd> <kbd>→</kbd> step through the five stages. | I |
+| 6 | Coherency | Two threads taking turns, a cache each, one memory: the yellow fragment first, the blue one, in front of it, second. Three ways it plays out. A write stays in its cache: blue never sees yellow, and later one lands on top of the other in memory (which one, changes every loop). A read of an old copy: yellow's write reaches memory, and blue is served from a copy made before it. Coherent: writes are sent on and reads go to memory, and the pixel comes out right. | What happens. | L |
+| 7 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. | A, and after L |
+
+Scenes 4 to 6 are a model, not a diagram of any one GPU.
 
 Every scene loops. Its clock and length are under the stage.
 
 | Key | On the bench |
 |---|---|
-| <kbd>1</kbd>–<kbd>4</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a scene. |
+| <kbd>1</kbd>–<kbd>7</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a scene. |
 | <kbd>Space</kbd> | Pause; again to go on. |
 | <kbd>R</kbd> | Start the scene's loop again. |
 | <kbd>←</kbd> <kbd>→</kbd> | To the scene's previous or next moment (each quad in, each entry in, …), paused there. |
@@ -48,7 +56,7 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
-`#blend`, `#oit`, `#scan` and `#flicker` at the end of the address open that scene.
+`#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency` and `#scan` at the end of the address open that scene.
 
 ## The video
 

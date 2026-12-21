@@ -12,7 +12,7 @@ const benchPeriod = (sc) => (sc.period ? sc.period(sc.st) : Infinity);
 function benchStep(dt) {
   if (!cur || BENCH.paused) return;
   const st = cur.st, T = benchPeriod(cur);
-  st.t += dt * BENCH.speed;
+  st.t += dt * BENCH.speed; st.clock = (st.clock || 0) + dt * BENCH.speed;   // clock never starts over: for what keeps looping inside a scene
   while (st.t >= T) { st.t -= T; if (cur.onLoop) cur.onLoop(st); }
 }
 // ← and →: to the scene's next or previous moment, paused there
@@ -66,11 +66,19 @@ defScene({
   // as Part 2 tells it: one object at a time straight into the array, yellow drawn first and then blue, near and far marked
   defaults: () => ({ ...OIT_CFG(), order: [1, 0, 3, 2], via: 'direct', nums: 'quads', nearFar: true, every: false, sel: -1 }),
   period: (st) => oitPlan(st).T,
-  onLoop: (st) => { if (st.every) { st.order = otherOrder(st.order); st.sel = -1; } },
+  onLoop: (st) => {
+    st.hist.push(oitOutcome(st)); if (st.hist.length > 5) st.hist.shift();   // what the loop that just ended left in the pixel
+    if (st.sync === 'none') st.race++;                                        // every loop its own race
+    if (st.every) { st.order = otherOrder(st.order); st.sel = -1; }
+  },
   moments: (st) => oitMoments(st),
   draw: (ctx, st) => benchFit(ctx, OIT.w, oitGeo(st).h, [60, 30, 1800, 1020], () => drawOit(ctx, st.t, st)),
   actions: [
     RESTART,
+    // the outline's sections, one press each
+    { id: 'walk', label: 'Straight into the array', run: (st) => Object.assign(st, { via: 'direct', sync: 'turns', nums: 'quads', nearFar: true, history: false, hist: [], t: 0 }) },
+    { id: 'turns', label: 'Threads, one at a time', run: (st) => Object.assign(st, { via: 'threads', emit: 'each', sync: 'turns', nums: 'threads', nearFar: false, hist: [], t: 0 }) },
+    { id: 'race', label: 'Threads, all at once', run: (st) => Object.assign(st, { via: 'threads', emit: 'all', sync: 'none', race: 0, nums: 'threads', nearFar: false, history: true, hist: [], t: 0 }) },
     { id: 'shuffle', label: 'Shuffle the order', run: (st) => setOrder(st, otherOrder(st.order)) },
     { id: 'front', label: 'Front to back', run: (st) => setOrder(st, [0, 1, 2, 3]) },
     { id: 'back', label: 'Back to front', run: (st) => setOrder(st, [3, 2, 1, 0]) },
@@ -80,6 +88,8 @@ defScene({
     { type: 'check', key: 'every', label: 'New order every loop' },
     { type: 'select', key: 'via', label: 'The points go', options: [['direct', 'straight into the array, one object at a time'], ['threads', 'to threads, which insert them']], restart: true },
     { type: 'check', key: 'nearFar', label: 'Near and far along the array' },
+    { type: 'select', key: 'sync', label: 'The threads', options: [['turns', 'take turns: one at a time'], ['none', 'no sync: some at the same time']], restart: true },
+    { type: 'check', key: 'history', label: 'The pixel over the last loops' },
     { type: 'select', key: 'emit', label: 'With threads, the points leave', options: [['each', 'as each quad is drawn'], ['all', 'once all four are drawn']], restart: true },
     { type: 'select', key: 'nums', label: 'Numbers', options: [['threads', 'on the quads, carried to the threads'], ['array', 'and on into the array'], ['quads', 'on the quads only'], ['off', 'off']] },
     { type: 'range', key: 'fade', label: 'Fade-in (s)', min: 0.1, max: 1.5, step: 0.05, fmt: (v) => v.toFixed(2) },
@@ -87,20 +97,7 @@ defScene({
   ],
 });
 
-// ---- 3. the chained scan ----
-defScene({
-  id: 'scan', tab: 'Chained scan',
-  defaults: () => ({ ...SCAN_CFG() }),
-  period: (st) => scanPlan(st).T,
-  moments: (st) => scanMoments(st),
-  draw: (ctx, st) => benchFit(ctx, SCAN.w, scanGeo(st).h, [160, 40, 1600, 1000], () => drawScan(ctx, st.t, st)),
-  actions: [RESTART],
-  params: [
-    { type: 'select', key: 'mode', label: 'Inside each block', options: [['net', 'a scan network, round by round'], ['serial', 'one running sum after another']], restart: true },
-  ],
-});
-
-// ---- 4. what he saw: the flickering pixels ----
+// ---- 3. what he saw: the flickering pixels ----
 defScene({
   id: 'flicker', tab: 'Flickering pixels',
   defaults: () => ({ rate: 0.5, hz: 9, beside: false }),
@@ -114,6 +111,55 @@ defScene({
     { type: 'range', key: 'rate', label: 'Chance a pixel loses a layer', min: 0, max: 1, step: 0.02, fmt: (v) => `${Math.round(v * 100)}% a tick` },
     { type: 'range', key: 'hz', label: 'Ticks a second', min: 1, max: 30, step: 1, fmt: (v) => String(v) },
     { type: 'check', key: 'beside', label: 'The right picture beside it' },
+  ],
+});
+
+// ---- 4. half of the story: "order", and the question mark (outline H) ----
+defScene({
+  id: 'half', tab: 'Half of the story',
+  defaults: () => ({}),
+  period: () => HS.T,
+  moments: () => [0, 6.5, 11.8],
+  draw: (ctx, st) => drawHalf(ctx, st.t, st.clock || 0),
+  actions: [RESTART],
+  params: [],
+});
+
+// ---- 5. the memory model opens up (outline I) ----
+defScene({
+  id: 'memory', tab: 'Memory model',
+  defaults: () => ({}),
+  period: () => MG.T,
+  moments: () => mgMoments(),
+  draw: (ctx, st) => drawMemModel(ctx, st.t),
+  actions: [RESTART],
+  params: [],
+});
+
+// ---- 6. coherency: what each thread sees (outline L) ----
+defScene({
+  id: 'coherency', tab: 'Coherency',
+  defaults: () => ({ ...CO_CFG() }),
+  period: (st) => coPlan(st).T,
+  onLoop: (st) => { st.n++; },   // with a write that stays in its cache, the other one lands last
+  moments: (st) => coMoments(st),
+  draw: (ctx, st) => drawCoherency(ctx, st.t, st),
+  actions: [RESTART],
+  params: [
+    { type: 'select', key: 'mode', label: 'What happens', options: [['stays', 'a write stays in its cache'], ['stale', 'a read of an old copy'], ['coherent', 'coherent: writes sent on, reads from memory']], restart: true },
+  ],
+});
+
+// ---- 7. the chained scan ----
+defScene({
+  id: 'scan', tab: 'Chained scan',
+  defaults: () => ({ ...SCAN_CFG() }),
+  period: (st) => scanPlan(st).T,
+  moments: (st) => scanMoments(st),
+  draw: (ctx, st) => benchFit(ctx, SCAN.w, scanGeo(st).h, [160, 40, 1600, 1000], () => drawScan(ctx, st.t, st)),
+  actions: [RESTART],
+  params: [
+    { type: 'select', key: 'mode', label: 'Inside each block', options: [['net', 'a scan network, round by round'], ['serial', 'one running sum after another']], restart: true },
   ],
 });
 
@@ -178,7 +224,7 @@ function buildDock() {
   live.length = 0; const anims = $('anims'), params = $('params'); anims.textContent = ''; params.textContent = '';
   for (const a of cur.actions) {
     const b = mk('button', 'btn' + (a.primary ? ' primary' : '')); b.type = 'button'; b.id = `a-${cur.id}-${a.id}`; b.textContent = a.label;
-    b.addEventListener('click', () => a.run(cur.st)); anims.appendChild(b);
+    b.addEventListener('click', () => { BENCH.paused = false; a.run(cur.st); }); anims.appendChild(b);
   }
   for (const p of cur.params) params.appendChild(control(cur, p));
 }
@@ -231,7 +277,7 @@ function benchKey(e) {
   }
   else if (k === '[' || k === ']') { const i = ORDER.indexOf(cur.id) + (k === ']' ? 1 : -1); setScene(ORDER[(i + ORDER.length) % ORDER.length]); }
   else if (k === ' ' && !onButton) BENCH.paused = !BENCH.paused;
-  else if (k === 'r' || k === 'R') cur.st.t = 0;
+  else if (k === 'r' || k === 'R') { cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'ArrowRight') benchMoment(1);
   else if (k === 'ArrowLeft') benchMoment(-1);
   else if (k === 'v' || k === 'V') setPresent(true);

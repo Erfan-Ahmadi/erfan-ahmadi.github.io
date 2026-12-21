@@ -102,7 +102,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 <div id="app">
   <header class="bar">
     <h1>GPU memory video</h1>
-    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">4</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
+    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">7</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
   </header>
   <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas></div></main>
@@ -358,9 +358,27 @@ const OIT = {
 // each to a thread of its own, which then inserts it; 'direct': one object at a time, straight into the array, no
 // threads); when the points leave for the threads ('each': as each quad is drawn, 'all': once all four are); how long a
 // quad takes to fade in, and the time from one quad to the next; which numbers show ('off'; 'quads'; 'threads': each
-// point carries its quad's number to its thread; 'array': and on into the array); and an arrow along the array, near
-// at one end and far at the other.
-const OIT_CFG = () => ({ order: [2, 0, 3, 1], via: 'threads', emit: 'each', fade: 0.55, gap: 0.85, nums: 'threads', nearFar: false });
+// point carries its quad's number to its thread; 'array': and on into the array); an arrow along the array, near at
+// one end and far at the other; and how the threads share the array ('turns': one at a time, each reading what the one
+// before wrote; 'none': no sync, some of them at the same time, by the clock of race number `race`). history: the
+// pixel's colour over the last loops (hist), as a strip beside the pixel.
+const OIT_CFG = () => ({ order: [2, 0, 3, 1], via: 'threads', emit: 'each', fade: 0.55, gap: 0.85, nums: 'threads', nearFar: false, sync: 'turns', race: 0, history: false, hist: [] });
+// With no sync: when each thread starts, in seconds from when all four are there. Close together is a race.
+const OIT_RACES = [[0, 0.14, 1.75, 1.89], [0, 1.6, 1.74, 3.3], [0, 0.14, 0.28, 0.42], [0, 0.14, 0.28, 1.9]];
+// A race, played out: every thread reads the array (its own copy of it), puts itself into that copy, and writes the
+// copy back. A write lands on top of whatever is there, so an entry the writer never read is gone. The writes in the
+// order they land, what each thread read, and what is left at the end.
+function oitRace(order, ins) {
+  const ev = [];
+  order.forEach((q, k) => { ev.push({ t: ins[k] + OI.read, k, q, read: true }, { t: ins[k] + OI.put1, k, q, read: false }); });
+  ev.sort((a, b) => a.t - b.t || (a.read ? -1 : 1));
+  let arr = []; const snap = [], writes = [];
+  for (const e of ev) {
+    if (e.read) snap[e.k] = arr.slice();
+    else { const next = [...snap[e.k], e.q].sort((a, b) => a - b); writes.push({ t: e.t, k: e.k, q: e.q, before: arr, after: next }); arr = next; }
+  }
+  return { snap, writes, final: arr };
+}
 // Where the array and the pixel sit, and how tall the box is: straight into the array, the array takes the threads' place.
 function oitGeo(cfg) {
   const direct = cfg.via === 'direct', y = direct ? 640 : OIT.ar.y, arrow = !!cfg.nearFar, bottom = y + OIT.ar.h / 2;
@@ -394,10 +412,17 @@ function oitPlan(cfg) {
     P.land[k] = P.fly[k] + OIT_FLY;
   }
   let end = 0;
-  for (let k = 0; k < 4; k++) { P.ins[k] = Math.max(P.land[k] + 0.12, end); end = P.ins[k] + OI.dur; }
+  if (cfg.sync === 'none') {
+    // no sync: once all four are at their threads, each starts by the race's clock, whoever else is at the array
+    const N = OIT_RACES.length, off = OIT_RACES[(((cfg.race | 0) % N) + N) % N], L = Math.max(...P.land) + 0.35;
+    for (let k = 0; k < 4; k++) { P.ins[k] = L + off[k]; end = Math.max(end, P.ins[k] + OI.dur); }
+    P.race = oitRace(cfg.order, P.ins);
+  } else for (let k = 0; k < 4; k++) { P.ins[k] = Math.max(P.land[k] + 0.12, end); end = P.ins[k] + OI.dur; }
   P.res0 = end + 0.35; P.resEnd = P.res0 + 3 * OIR.gap + OIR.fly; P.hold1 = P.resEnd + 1.5; P.out1 = P.hold1 + 0.7; P.T = P.out1 + 0.35;
   return P;
 }
+// What a cycle leaves in the pixel: all four layers, or with no sync, the ones that weren't erased.
+function oitOutcome(cfg) { const P = oitPlan(cfg), fin = P.race ? P.race.final : [0, 1, 2, 3]; return oitBlend([0, 1, 2, 3].map((q) => (fin.includes(q) ? 1 : 0))); }
 const oitReach = (P, i) => P.ray0 + ((i * OIT.d - OIT.eyeX) / (OIT.endX - OIT.eyeX)) * (P.ray1 - P.ray0);   // when the ray gets to quad i
 // The moments ← and → step between on the bench: each quad in, each point landed, each thread having found its place,
 // each insert done, the colour resolved.
@@ -435,7 +460,7 @@ function oitState(t, cfg) {
   const P = oitPlan(cfg), order = cfg.order;
   const slotOf = [0, 0, 0, 0]; order.forEach((q, k) => { slotOf[q] = k; });
   const pos = order.map((q, k) => order.slice(0, k).filter((g) => g < q).length);   // where slot k inserts: how many nearer ones are already in
-  const S = { t, P, G: oitGeo(cfg), nums: cfg.nums, order, pos, slotOf, out: 1 - seg(t, P.hold1, P.out1), rd: [0, 0, 0, 0], wr: [0, 0, 0, 0], chips: [], head: null, flying: null };
+  const S = { t, P, G: oitGeo(cfg), nums: cfg.nums, order, pos, slotOf, out: 1 - seg(t, P.hold1, P.out1), rd: [0, 0, 0, 0], wr: [0, 0, 0, 0], chips: [], heads: [], flyings: [], lost: [], final: [0, 1, 2, 3], hist: cfg.history ? cfg.hist : null };
   S.rayX = lerp(OIT.eyeX, OIT.endX, clamp((t - P.ray0) / (P.ray1 - P.ray0), 0, 1));
   S.quadA = [0, 1, 2, 3].map((i) => seg(t, P.quad[slotOf[i]], P.quad[slotOf[i]] + cfg.fade, linear));
   S.frag = [0, 1, 2, 3].map((i) => {
@@ -446,15 +471,35 @@ function oitState(t, cfg) {
     const u = t - P.ins[k], land = P.land[k];
     return { f: q, u, fill: seg(t, land - 0.06, land + 0.14) * (1 - 0.78 * seg(u, OI.put0, OI.put1)), act: seg(u, 0, 0.12) * (1 - seg(u, OI.put1 - 0.05, OI.put1 + 0.2)) };
   });
-  order.forEach((q, k) => {
+  if (P.race) {
+    const R = P.race; S.final = R.final;
+    order.forEach((q, k) => {
+      const u = S.th[k].u; if (u < 0) return;
+      pos[k] = [...R.snap[k], q].sort((a, b) => a - b).indexOf(q);   // its place in the array as it read it
+      if (u < OI.put0 + 0.3) {
+        const hp = pos[k] * smooth(clamp(u / OI.read, 0, 1)), ha = seg(u, 0, 0.1) * (1 - seg(u, OI.put0, OI.put0 + 0.3));
+        S.heads.push({ j: k, hp, a: ha });
+        for (let e = 0; e < Math.max(1, R.snap[k].length); e++) S.rd[e] = Math.max(S.rd[e], ha * clamp(1 - Math.abs(hp - e) * 1.5, 0, 1) * (u < OI.read + 0.12 ? 1 : 0.4));
+      }
+      if (u >= OI.put0 && u < OI.put1) S.flyings.push({ j: k, f: q, q: smooth((u - OI.put0) / (OI.put1 - OI.put0)) });
+    });
+    // the array is what the last write left: that thread's copy, with itself in it; what it never read is knocked out
+    const w = [...R.writes].reverse().find((x) => x.t <= t);
+    if (w) {
+      const age = t - w.t, mv = seg(age, 0, 0.3);
+      w.after.forEach((q, i) => { const from = w.before.indexOf(q); S.chips.push({ f: q, idx: from < 0 ? i : lerp(from, i, mv) }); });
+      w.before.forEach((q, i) => { if (!w.after.includes(q)) S.lost.push({ f: q, idx: i, u: seg(age, 0, 0.75, easeOut) }); });
+      for (let e = 0; e < w.after.length; e++) S.wr[e] = Math.max(S.wr[e], flash(age, 0, 0.5));
+    }
+  } else order.forEach((q, k) => {
     const u = S.th[k].u; if (u < 0) return;
     if (u < OI.put0 + 0.3) {
       // reading: the head walks the entries from the front until it finds the place
       const hp = pos[k] * smooth(clamp(u / OI.read, 0, 1)), ha = seg(u, 0, 0.1) * (1 - seg(u, OI.put0, OI.put0 + 0.3));
-      S.head = { j: k, hp, a: ha };
+      S.heads.push({ j: k, hp, a: ha });
       for (let e = 0; e < Math.max(1, k); e++) S.rd[e] = Math.max(S.rd[e], ha * clamp(1 - Math.abs(hp - e) * 1.5, 0, 1) * (u < OI.read + 0.12 ? 1 : 0.4));
     }
-    if (u >= OI.put0 && u < OI.put1) S.flying = { j: k, f: q, q: smooth((u - OI.put0) / (OI.put1 - OI.put0)) };
+    if (u >= OI.put0 && u < OI.put1) S.flyings.push({ j: k, f: q, q: smooth((u - OI.put0) / (OI.put1 - OI.put0)) });
     if (u >= OI.put1) {
       let idx = pos[k];
       for (let m = k + 1; m < 4; m++) if (order[m] < q) idx += seg(S.th[m].u, OI.shift0, OI.shift1);
@@ -464,9 +509,12 @@ function oitState(t, cfg) {
     const sh = bump(u, OI.shift0, OI.shift1 - OI.shift0);   // the entries that move over are written again
     if (sh > 0) for (let e = pos[k] + 1; e <= k && e < 4; e++) S.wr[e] = Math.max(S.wr[e], 0.55 * sh);
   });
-  S.res = [0, 1, 2, 3].map((e) => seg(t, P.res0 + e * OIR.gap, P.res0 + e * OIR.gap + OIR.fly));
-  const inPx = [0, 1, 2, 3].map((e) => { const A = P.res0 + e * OIR.gap + OIR.fly; return seg(t, A - 0.06, A + 0.2); });
-  S.pxRgb = oitBlend(inPx); S.pxA = inPx[0] * S.out;
+  // the resolve: a bit of each entry that is there goes to the pixel, front first
+  const fin = S.final, inPx = [0, 0, 0, 0];
+  S.res = [0, 1, 2, 3].map((e) => (e < fin.length ? seg(t, P.res0 + e * OIR.gap, P.res0 + e * OIR.gap + OIR.fly) : 0));
+  fin.forEach((q, e) => { const A = P.res0 + e * OIR.gap + OIR.fly; inPx[q] = seg(t, A - 0.06, A + 0.2); });
+  S.pxRgb = oitBlend(inPx); S.pxA = Math.max(0, ...inPx) * S.out;
+  S.wrong = fin.length < 4 ? seg(t, P.resEnd, P.resEnd + 0.3) * S.out : 0;   // a layer is missing: the pixel is the wrong colour
   return S;
 }
 // A number in a quad's colour: on its badge, on a point, on a thread, on an entry. dark: the number is dark on the colour.
@@ -479,7 +527,7 @@ function oitDrawPixel(ctx, quadPts, S) {
   ctx.beginPath(); quadPts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
   ctx.fillStyle = C.panel; ctx.fill();
   if (S.pxA > 0.003) { ctx.fillStyle = rgba(S.pxRgb, S.pxA); ctx.fill(); }
-  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(C.fg, C.red, S.wrong || 0); ctx.stroke();
 }
 // The little screen in front of the eye: a few pixels, the ray through the middle one (S colours it; null: empty).
 function oitDrawScreen(ctx, S) {
@@ -573,8 +621,13 @@ function oitDrawScene(ctx, S) {
   for (let k = 0; k < 4; k++) {
     const r = S.res[k]; if (r <= 0 || r >= 1 || o <= 0.003) continue;
     const a = [oitCellX(k), S.G.ar.y], b = [px.x, px.y], q = quad(a, [(a[0] + b[0]) / 2, a[1] - 70], b, r);
-    ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.fillStyle = hexA(OIT.cols[k], o); ctx.fill();
+    ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.fillStyle = hexA(OIT.cols[S.final[k]], o); ctx.fill();
   }
+  // the same pixel over the last loops, the newest next to it: one colour, or flicker
+  if (S.hist) S.hist.slice(-5).reverse().forEach((rgb, i) => {
+    const hx = px.x + s2 + 30 + i * 32, a = 1 - i * 0.16;
+    ctx.fillStyle = rgba(rgb, a); ctx.fillRect(hx, px.y - 13, 26, 26); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg2, 0.55 * a); ctx.strokeRect(hx, px.y - 13, 26, 26);
+  });
 }
 // The array, the entries in it, the thread that is reading it and the entry on its way in.
 function oitDrawArray(ctx, S) {
@@ -588,15 +641,22 @@ function oitDrawArray(ctx, S) {
     if (numA > 0.003) oitNum(ctx, S.slotOf[f] + 1, x, y, 26, C.bg, a * numA);
   };
   for (const c of S.chips) chip(oitCellX(c.idx), ar.y, c.f, o, nums ? 1 : 0);
-  if (S.head && S.head.a * o > 0.003) {
-    const [tx, ty] = oitThread(S.head.j), hx = oitCellX(S.head.hp), hy = ar.y - ar.h / 2 - 5, a = S.head.a * o;
+  for (const c of S.lost) {   // an entry a write landed on: it goes, rimmed in red
+    const a = (1 - seg(c.u, 0.55, 1)) * o; if (a <= 0.003) continue;
+    const x = oitCellX(c.idx) + 26 * c.u, y = ar.y - 74 * c.u;
+    chip(x, y, c.f, a, nums ? 1 : 0);
+    rr(ctx, x - cw / 2 - 3, y - chh / 2 - 3, cw + 6, chh + 6, 13); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.red, a); ctx.stroke();
+  }
+  for (const head of S.heads) {
+    if (head.a * o <= 0.003) continue;
+    const [tx, ty] = oitThread(head.j), hx = oitCellX(head.hp), hy = ar.y - ar.h / 2 - 5, a = head.a * o;
     if (!S.P.direct) { ctx.strokeStyle = hexA(C.fg, 0.5 * a); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty + OIT.th.s / 2 + 9); ctx.lineTo(hx, hy - 13); ctx.stroke(); }
     ctx.fillStyle = hexA(C.fg, a); ctx.beginPath(); ctx.moveTo(hx - 10, hy - 14); ctx.lineTo(hx + 10, hy - 14); ctx.lineTo(hx, hy); ctx.closePath(); ctx.fill();
   }
-  if (S.flying) {
-    const a = S.P.direct ? oitHit(S.flying.f) : oitThread(S.flying.j), b = [oitCellX(S.pos[S.flying.j]), ar.y];
-    const q = S.P.direct ? quad(a, [a[0], b[1] - 60], b, S.flying.q) : quad(a, [b[0], a[1] + 20], b, S.flying.q);
-    chip(q[0], q[1], S.flying.f, o, nums ? 1 : oitCarries(S) ? 1 - S.flying.q : 0);
+  for (const fl of S.flyings) {
+    const a = S.P.direct ? oitHit(fl.f) : oitThread(fl.j), b = [oitCellX(S.pos[fl.j]), ar.y];
+    const q = S.P.direct ? quad(a, [a[0], b[1] - 60], b, fl.q) : quad(a, [b[0], a[1] + 20], b, fl.q);
+    chip(q[0], q[1], fl.f, o, nums ? 1 : oitCarries(S) ? 1 - fl.q : 0);
   }
 }
 // Under the array, an arrow from its near end to its far end, with the words at the two ends.
@@ -906,6 +966,243 @@ function drawBlend(ctx, t, cfg) {
   }
 }
 
+// ---------- memory as it is: threads, their caches, memory ----------
+// Three bench scenes for the second half of the outline (outline.md, H to L), drawn straight on the 1920 x 1080 stage:
+// "order" beside the question mark; the simple picture of memory opening up into a hierarchy; and coherency, two
+// threads taking turns on an array that each sees through a cache of its own. They are a model, not a diagram of any
+// one GPU: how many levels there are and what sits where differs from one to the next.
+
+// ---- shared pieces ----
+// A strip of four cells with the entries in it: the array, or a copy of it. list: the quads in it, nearest first.
+// copy false: no copy here (dashed cells). dim: the entries greyed, for a copy that is out of date.
+function mmStrip(ctx, cx, cy, cw, ch, list, { a = 1, copy = true, lit = 0, dim = 1 } = {}) {
+  if (a <= 0.003) return;
+  const x0 = cx - 2 * cw;
+  for (let k = 0; k < 4; k++) {
+    const x = x0 + k * cw + cw / 2;
+    if (copy) drawCell(ctx, x, cy, cw, ch, { a, lit });
+    else { ctx.setLineDash([5, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.muted, 0.4 * a); ctx.strokeRect(x - cw / 2, cy - ch / 2, cw, ch); ctx.setLineDash([]); }
+  }
+  list.forEach((q, k) => { const x = x0 + k * cw + cw / 2, w = cw * 0.72, h = ch * 0.7; rr(ctx, x - w / 2, cy - h / 2, w, h, h * 0.2); ctx.fillStyle = hexA(OIT.cols[q], a * dim); ctx.fill(); });
+}
+const mmStripRect = (cx, cy, cw, ch) => [cx - 2 * cw, cy - ch / 2, 4 * cw, ch];
+// The box a level's strip sits in.
+function mmBox(ctx, cx, cy, cw, ch, a = 1, pad = 20) {
+  if (a <= 0.003) return;
+  rr(ctx, cx - 2 * cw - pad, cy - ch / 2 - pad, 4 * cw + 2 * pad, ch + 2 * pad, 16); ctx.fillStyle = hexA(C.paper, a); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line, a); ctx.stroke();
+}
+// A thread: a rounded square in its fragment's colour, with the number of the order it was drawn in.
+function mmThread(ctx, x, y, s, q, num, { a = 1, act = 0 } = {}) {
+  if (a <= 0.003) return;
+  rr(ctx, x - s / 2, y - s / 2, s, s, s * 0.18); ctx.fillStyle = hexA(OIT.cols[q], a); ctx.fill();
+  if (num != null) oitNum(ctx, num, x, y, s * 0.4, C.bg, a);
+  if (act * a > 0.003) { rr(ctx, x - s / 2 - 8, y - s / 2 - 8, s + 16, s + 16, s * 0.18 + 7); ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, act * a); ctx.stroke(); }
+}
+function mmLabel(ctx, text, x, y, a = 1, color = C.muted, px = 26) {
+  if (a <= 0.003) return;
+  font(ctx, px, 500, SANS); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = hexA(color, a); ctx.fillText(text, x, y);
+}
+// The point a fraction u of the way along a line through pts.
+function alongPath(pts, u) {
+  const len = []; let total = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); len.push(d); total += d; }
+  let d = clamp(u, 0, 1) * total;
+  for (let i = 0; i < len.length; i++) { if (d <= len[i] || i === len.length - 1) { const k = len[i] ? d / len[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)]; } d -= len[i]; }
+  return pts[0];
+}
+
+// ---- H. half of the story: "order" on the left, the question mark on the right, then all of it ----
+// t is the scene's clock; clock never starts over, so the setup inside keeps looping.
+const HS = { T: 14.6, full: [60, 30, 1800, 1020], left: [90, 230, 820, 720], right: [1010, 230, 820, 720], cfg: { ...OIT_CFG(), order: [1, 0, 3, 2] } };
+function drawHalf(ctx, t, clock) {
+  const a = seg(t, 2.6, 3.9), b = seg(t, 9.0, 10.3), out = 1 - seg(t, 13.7, 14.3), slide = -1050 * b;
+  ctx.save(); ctx.globalAlpha *= out;
+  // the setup: threads taking turns at the array, going into a card on the left
+  const r = lerpRect(HS.full, HS.left, a), keep = 1 - b;
+  if (keep > 0.003) {
+    ctx.save(); ctx.globalAlpha *= keep; ctx.translate(slide, 0);
+    drawCard(ctx, r, a);
+    const T = oitPlan(HS.cfg).T, f = fitBox(OIT.w, OIT.h, [r[0] + 20 * a, r[1] + 20 * a, r[2] - 40 * a, r[3] - 40 * a]);
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.s, f.s); drawOit(ctx, ((clock % T) + T) % T, HS.cfg); ctx.restore();
+    writeText(ctx, 'order', HS.left[0] + HS.left[2] / 2, HS.left[1] - 44, seg(t, 3.5, 4.3, linear), { px: 84, weight: 600, family: SERIF, align: 'center' });
+    ctx.restore();
+  }
+  // the other half: nobody knows yet
+  const qa = seg(t, 4.2, 5.0);
+  if (qa > 0.003) {
+    const R = lerpRect(HS.right, [40, 40, 1840, 1000], b), cx = R[0] + R[2] / 2, cy = R[1] + R[3] / 2, px = lerp(520, 800, b), bob = 1 + 0.025 * Math.sin((TAU * clock) / 2.6);
+    ctx.save(); ctx.globalAlpha *= qa;
+    rr(ctx, R[0], R[1], R[2], R[3], 16); ctx.setLineDash([10, 12]); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.line2, 1 - 0.6 * b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.translate(cx, cy + px * 0.33); ctx.rotate(0.04 * Math.sin((TAU * clock) / 3.4)); ctx.scale(bob, bob);
+    font(ctx, px, 600, SERIF); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.accent; ctx.fillText('?', 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---- I. the memory model opens up ----
+// p runs 0 to 4. 0: the picture so far, four threads over the one array. 1: the threads go into two groups. 2: each
+// group gets a cache, and memory moves away. 3: a cache they share comes between. 4: the array is in every one of
+// them: it doesn't live in one place.
+const MG = { hold0: 1.8, morph: 1.3, hold: 1.9, last: 4.2, out: 0.6, order: [1, 0, 3, 2] };
+MG.T = MG.hold0 + 4 * MG.morph + 3 * MG.hold + MG.last + MG.out + 0.3;
+function mgP(t) {
+  let u = t - MG.hold0; if (u <= 0) return 0;
+  for (let i = 0; i < 4; i++) { if (u < MG.morph) return i + u / MG.morph; u -= MG.morph; if (u < MG.hold || i === 3) return i + 1; u -= MG.hold; }
+  return 4;
+}
+const mgMoments = () => [0, 1, 2, 3, 4].map((i) => (i ? MG.hold0 + i * MG.morph + (i - 1) * MG.hold + 0.05 : 0));
+function drawMemModel(ctx, t) {
+  const p = mgP(t), e = [1, 2, 3, 4].map((i) => smooth(clamp(p - (i - 1), 0, 1))), [e1, e2, e3, e4] = e;
+  const out = (1 - seg(t, MG.T - MG.out - 0.3, MG.T - 0.3)) * seg(t, 0, 0.4);
+  const ts = 96, yT = 160, simple = [0, 1, 2, 3].map((i) => 960 + (i - 1.5) * 140), grouped = [465, 605, 1315, 1455];
+  const tx = simple.map((x, i) => lerp(x, grouped[i], e1)), gx = [535, 1385], y1 = 425, y2 = 665, yM = 560 + 130 * e2 + 220 * e3;
+  const c1 = [66, 54], c2 = [86, 68], cm = [112, 90], full = [0, 1, 2, 3];
+  ctx.save(); ctx.globalAlpha *= out;
+  mmLabel(ctx, 'threads', 130, yT, 1, C.muted, 30); mmLabel(ctx, 'memory', 130, yM, 1, C.muted, 30); mmLabel(ctx, 'cache', 130, y1, e2, C.muted, 30); mmLabel(ctx, 'cache', 130, y2, e3, C.muted, 30);
+  // the ways from a thread to the array: straight down at first, then through each level that comes in
+  const line = (x0, y0, x1, y1_, a) => { if (a <= 0.003) return; ctx.strokeStyle = hexA(C.line2, a); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1_); ctx.stroke(); };
+  const mTop = yM - cm[1] / 2 - 20;
+  tx.forEach((x, i) => {
+    line(x, yT + ts / 2 + 10, 960 + (i - 1.5) * 84, mTop, 1 - e2);
+    line(x, yT + ts / 2 + 10, gx[i >> 1] + ((i & 1) - 0.5) * 70, y1 - c1[1] / 2 - 20, e2);
+  });
+  gx.forEach((x, g) => {
+    line(x, y1 + c1[1] / 2 + 20, 960 + (g - 0.5) * 150, mTop, e2 * (1 - e3));
+    line(x, y1 + c1[1] / 2 + 20, 960 + (g - 0.5) * 150, y2 - c2[1] / 2 - 20, e3);
+  });
+  line(960, y2 + c2[1] / 2 + 20, 960, mTop, e3);
+  // the groups
+  if (e1 > 0.003) for (let g = 0; g < 2; g++) { rr(ctx, tx[2 * g] - ts / 2 - 22, yT - ts / 2 - 22, tx[2 * g + 1] - tx[2 * g] + ts + 44, ts + 44, 20); ctx.fillStyle = hexA(C.panel, e1); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line, e1); ctx.stroke(); }
+  tx.forEach((x, i) => mmThread(ctx, x, yT, ts, MG.order[i], i + 1));
+  // each level, and the copy of the array it holds once there is one
+  const copyA = (d) => seg(e4, d, d + 0.3);
+  gx.forEach((x) => { mmBox(ctx, x, y1, c1[0], c1[1], e2); mmStrip(ctx, x, y1, c1[0], c1[1], [], { a: e2 }); mmStrip(ctx, x, y1, c1[0], c1[1], full, { a: e2 * copyA(0.3), copy: false }); });
+  mmBox(ctx, 960, y2, c2[0], c2[1], e3); mmStrip(ctx, 960, y2, c2[0], c2[1], [], { a: e3 }); mmStrip(ctx, 960, y2, c2[0], c2[1], full, { a: e3 * copyA(0.05), copy: false });
+  mmBox(ctx, 960, yM, cm[0], cm[1]); mmStrip(ctx, 960, yM, cm[0], cm[1], full);
+  // every place the array is in, outlined the same way
+  const oa = seg(e4, 0.6, 1);
+  if (oa > 0.003) { for (const x of gx) drawMemOutline(ctx, mmStripRect(x, y1, c1[0], c1[1]), oa, t); drawMemOutline(ctx, mmStripRect(960, y2, c2[0], c2[1]), oa, t); drawMemOutline(ctx, mmStripRect(960, yM, cm[0], cm[1]), oa, t); }
+  ctx.restore();
+}
+
+// ---- L. coherency: two threads taking turns, a cache each, one memory ----
+// The same two as in the walk-through: the yellow fragment is drawn first (thread 1), the blue one, in front of it,
+// second (thread 2). They take turns, so it is not a race. What goes wrong is what each one sees.
+// 'stays': a write stays in its thread's cache. Yellow writes; blue, on its turn, reads memory, finds nothing and
+// writes only itself; later both land in memory, the second on top of the first (which one, changes every loop).
+// 'stale': blue's cache still has a copy of the array from before. Yellow's write goes all the way to memory; blue
+// reads its old copy anyway, and writes only itself over it.
+// 'coherent': writes are sent on and reads go to memory, and the array comes out right.
+const CO = { ax: 640, bx: 1360, mx: 1000, yT: 150, yC: 470, yM: 850, ts: 116, cc: [84, 70], mc: [124, 100], qa: 1, qb: 0, px: [1450, 850, 100] };
+const CO_CFG = () => ({ mode: 'stays', n: 0 });
+function coNodes() {
+  const { ax, bx, mx, yT, yC, yM, ts, mc } = CO, top = yM - mc[1] / 2 - 20;
+  return { A: [ax, yT + ts / 2 + 12], cA: [ax, yC], mA: [mx - 180, top], B: [bx, yT + ts / 2 + 12], cB: [bx, yC], mB: [mx + 180, top] };
+}
+function coPlan(cfg) {
+  const mode = cfg.mode, steps = [], { qa, qb } = CO, both = [qa, qb].sort((x, y) => x - y); let t = 0;
+  const add = (d, o = {}) => { steps.push({ t0: t, t1: t + d, ...o }); t += d; };
+  const down = (w) => [w, 'c' + w, 'm' + w], up = (w) => ['m' + w, 'c' + w, w];
+  const init = { cA: { has: false, list: [], dirty: false }, cB: { has: mode !== 'stays', list: [], dirty: false }, mem: { list: [] } };
+  add(0.8);
+  // the first thread's turn: it asks for the array, gets it (nothing in it yet), and writes itself into it
+  add(1.0, { who: 'A', ask: down('A') });
+  add(1.0, { who: 'A', data: [], path: up('A'), end: (s) => { s.cA.has = true; s.cA.list = []; } });
+  if (mode === 'stays') {
+    add(0.7, { who: 'A', data: [qa], path: ['A', 'cA'], end: (s) => { s.cA.list = [qa]; s.cA.dirty = true; } });
+    add(1.1, { who: 'A' });
+    add(1.0, { who: 'B', ask: down('B') });
+    add(1.0, { who: 'B', data: [], path: up('B'), end: (s) => { s.cB.has = true; s.cB.list = []; } });
+    add(0.7, { who: 'B', data: [qb], path: ['B', 'cB'], end: (s) => { s.cB.list = [qb]; s.cB.dirty = true; } });
+    add(1.1, { who: 'B' });
+    for (const w of (cfg.n | 0) % 2 ? ['B', 'A'] : ['A', 'B']) add(0.9, { data: [w === 'A' ? qa : qb], path: ['c' + w, 'm' + w], end: (s) => { s.mem.list = s['c' + w].list.slice(); s['c' + w].dirty = false; } });
+  } else {
+    add(1.1, { who: 'A', data: [qa], path: down('A'), end: (s) => { s.cA.list = [qa]; s.mem.list = [qa]; } });
+    add(1.0, { who: 'A' });
+    if (mode === 'stale') {
+      add(0.55, { who: 'B', ask: ['B', 'cB'] });
+      add(0.65, { who: 'B', data: [], path: ['cB', 'B'], old: true });
+      add(1.1, { who: 'B', data: [qb], path: down('B'), end: (s) => { s.cB.list = [qb]; s.mem.list = [qb]; } });
+    } else {
+      add(1.0, { who: 'B', ask: down('B') });
+      add(1.0, { who: 'B', data: [qa], path: up('B'), end: (s) => { s.cB.list = [qa]; } });
+      add(1.1, { who: 'B', data: both, path: down('B'), end: (s) => { s.cB.list = both.slice(); s.mem.list = both.slice(); } });
+    }
+  }
+  add(0.6);
+  const res0 = t; add(1.0);
+  const out0 = t + 2.6; add(2.6 + 0.6);
+  return { steps, init, res0, out0, out1: out0 + 0.6, T: t + 0.3, both };
+}
+const coMoments = (cfg) => { const P = coPlan(cfg); return [0, ...P.steps.filter((s) => s.end || s.ask).map((s) => s.t1 + 0.02), P.res0 + 1.05]; };
+function coState(t, cfg) {
+  const P = coPlan(cfg), s = JSON.parse(JSON.stringify(P.init)), at = { cA: -9, cB: -9, mem: -9 }; let act = null, lost = [];
+  for (const st of P.steps) {
+    if (st.t1 <= t) {
+      if (!st.end) continue;
+      const was = { cA: s.cA.list.join(), cB: s.cB.list.join(), mem: s.mem.list.slice() };
+      st.end(s);
+      for (const k of ['cA', 'cB']) if (was[k] !== s[k].list.join()) at[k] = st.t1;
+      if (was.mem.join() !== s.mem.list.join()) { at.mem = st.t1; lost = was.mem.map((q, i) => ({ q, i })).filter((x) => !s.mem.list.includes(x.q)); }
+    } else if (st.t0 <= t) act = st;
+  }
+  return { P, s, at, lost, act, u: act ? (t - act.t0) / (act.t1 - act.t0) : 0 };
+}
+// A copy of the array on its way: four small cells with what is in it. old: it was read from a copy that is out of date.
+function coPacket(ctx, x, y, list, old) {
+  const cw = 36, ch = 32;
+  ctx.save();
+  rr(ctx, x - 2 * cw - 5, y - ch / 2 - 5, 4 * cw + 10, ch + 10, 8); ctx.fillStyle = C.bg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = old ? C.muted : C.fg2; if (old) ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+  mmStrip(ctx, x, y, cw, ch, list, { dim: old ? 0.5 : 1 });
+  ctx.restore();
+}
+function drawCoherency(ctx, t, cfg) {
+  const { P, s, at, lost, act, u } = coState(t, cfg), N = coNodes(), { ax, bx, mx, yT, yC, yM, ts, cc, mc, qa, qb } = CO;
+  const out = (1 - seg(t, P.out0, P.out1)) * seg(t, 0, 0.4);
+  ctx.save(); ctx.globalAlpha *= out;
+  mmLabel(ctx, 'threads', 110, yT, 1, C.muted, 30); mmLabel(ctx, 'caches', 110, yC, 1, C.muted, 30); mmLabel(ctx, 'memory', 110, yM, 1, C.muted, 30);
+  // the ways down: a thread to its cache, a cache to memory
+  ctx.strokeStyle = C.line2; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath();
+  for (const w of ['A', 'B']) { const c = N['c' + w]; ctx.moveTo(N[w][0], N[w][1]); ctx.lineTo(c[0], c[1] - cc[1] / 2 - 20); ctx.moveTo(c[0], c[1] + cc[1] / 2 + 20); ctx.lineTo(N['m' + w][0], N['m' + w][1]); }
+  ctx.stroke();
+  // the caches: what each holds, and how it stands with memory
+  for (const w of ['A', 'B']) {
+    const c = s['c' + w], x = w === 'A' ? ax : bx, stale = c.has && !c.dirty && c.list.join() !== s.mem.list.join();
+    const used = stale && act && act.old && act.who === w;   // someone is being served from the old copy right now
+    mmBox(ctx, x, yC, cc[0], cc[1]);
+    mmStrip(ctx, x, yC, cc[0], cc[1], c.list, { copy: c.has, dim: stale ? 0.45 : 1, lit: flash(t, at['c' + w], 0.5) });
+    if (c.dirty) drawMemOutline(ctx, mmStripRect(x, yC, cc[0], cc[1]), 1, t);
+    else if (stale) { const r = mmStripRect(x, yC, cc[0], cc[1]); rr(ctx, r[0] - 9, r[1] - 9, r[2] + 18, r[3] + 18, 10); ctx.setLineDash([8, 8]); ctx.lineWidth = 3; ctx.strokeStyle = used ? C.red : C.dim; ctx.stroke(); ctx.setLineDash([]); }
+    // how it stands with memory, said beside it, on the side away from the middle
+    const word = !c.has ? 'no copy' : c.dirty ? 'not sent on' : stale ? 'an old copy' : 'a copy', side = w === 'A' ? -1 : 1;
+    font(ctx, 26, 500, SANS); ctx.textAlign = side < 0 ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = c.dirty ? C.accent : used ? C.red : stale ? C.muted : C.dim;
+    ctx.fillText(word, x + side * (2 * cc[0] + 44), yC);
+  }
+  // memory: the array itself, and what a write on top of it knocked out
+  mmBox(ctx, mx, yM, mc[0], mc[1]);
+  mmStrip(ctx, mx, yM, mc[0], mc[1], s.mem.list, { lit: flash(t, at.mem, 0.5) });
+  for (const l of lost) {
+    const g = seg(t - at.mem, 0, 0.8, easeOut), a = 1 - g; if (a <= 0.003) continue;
+    const x = mx - 2 * mc[0] + l.i * mc[0] + mc[0] / 2, y = yM - 40 * g, w = mc[0] * 0.72, h = mc[1] * 0.7;
+    rr(ctx, x - w / 2, y - h / 2, w, h, h * 0.2); ctx.fillStyle = hexA(OIT.cols[l.q], a * 0.85); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.red, a); ctx.stroke();
+  }
+  // the threads, taking turns
+  mmThread(ctx, ax, yT, ts, qa, 1, { act: act && act.who === 'A' ? 1 : 0 });
+  mmThread(ctx, bx, yT, ts, qb, 2, { act: act && act.who === 'B' ? 1 : 0 });
+  // what is on its way: a question going down, or a copy of the array
+  if (act && act.ask) { const q = alongPath(act.ask.map((k) => N[k]), smooth(u)); ctx.beginPath(); ctx.arc(q[0], q[1], 10, 0, TAU); ctx.fillStyle = C.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.fg; ctx.stroke(); }
+  if (act && act.data) { const q = alongPath(act.path.map((k) => N[k]), smooth(u)); coPacket(ctx, q[0], q[1], act.data, act.old); }
+  // the pixel the array resolves into: both layers, or the wrong colour
+  const [px, py, ps] = CO.px, r = seg(t, P.res0, P.res0 + 1), ok = s.mem.list.length === 2, ax0 = mx + 2 * mc[0] + 36, ax1 = px - ps / 2 - 16;
+  ctx.strokeStyle = hexA(C.muted, 0.85); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax0, py); ctx.lineTo(ax1, py); ctx.moveTo(ax1 - 11, py - 9); ctx.lineTo(ax1, py); ctx.lineTo(ax1 - 11, py + 9); ctx.stroke();
+  ctx.fillStyle = C.panel; ctx.fillRect(px - ps / 2, py - ps / 2, ps, ps);
+  if (r > 0.003) { ctx.fillStyle = rgba(oitBlend([0, 1, 2, 3].map((q) => (s.mem.list.includes(q) ? 1 : 0))), r); ctx.fillRect(px - ps / 2, py - ps / 2, ps, ps); }
+  ctx.lineWidth = 2.5 + 2.5 * r; ctx.strokeStyle = mixHex(C.fg, ok ? C.green : C.red, r); ctx.strokeRect(px - ps / 2, py - ps / 2, ps, ps);
+  ctx.restore();
+}
+
 // ---------- the video's beats: the cold open and part 1 (script.md, beats 1 to 8e) ----------
 // The two scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the
 // transparency with its numbers and a new order every cycle, and the scan as a network.
@@ -1123,7 +1420,7 @@ const benchPeriod = (sc) => (sc.period ? sc.period(sc.st) : Infinity);
 function benchStep(dt) {
   if (!cur || BENCH.paused) return;
   const st = cur.st, T = benchPeriod(cur);
-  st.t += dt * BENCH.speed;
+  st.t += dt * BENCH.speed; st.clock = (st.clock || 0) + dt * BENCH.speed;   // clock never starts over: for what keeps looping inside a scene
   while (st.t >= T) { st.t -= T; if (cur.onLoop) cur.onLoop(st); }
 }
 // ← and →: to the scene's next or previous moment, paused there
@@ -1177,11 +1474,19 @@ defScene({
   // as Part 2 tells it: one object at a time straight into the array, yellow drawn first and then blue, near and far marked
   defaults: () => ({ ...OIT_CFG(), order: [1, 0, 3, 2], via: 'direct', nums: 'quads', nearFar: true, every: false, sel: -1 }),
   period: (st) => oitPlan(st).T,
-  onLoop: (st) => { if (st.every) { st.order = otherOrder(st.order); st.sel = -1; } },
+  onLoop: (st) => {
+    st.hist.push(oitOutcome(st)); if (st.hist.length > 5) st.hist.shift();   // what the loop that just ended left in the pixel
+    if (st.sync === 'none') st.race++;                                        // every loop its own race
+    if (st.every) { st.order = otherOrder(st.order); st.sel = -1; }
+  },
   moments: (st) => oitMoments(st),
   draw: (ctx, st) => benchFit(ctx, OIT.w, oitGeo(st).h, [60, 30, 1800, 1020], () => drawOit(ctx, st.t, st)),
   actions: [
     RESTART,
+    // the outline's sections, one press each
+    { id: 'walk', label: 'Straight into the array', run: (st) => Object.assign(st, { via: 'direct', sync: 'turns', nums: 'quads', nearFar: true, history: false, hist: [], t: 0 }) },
+    { id: 'turns', label: 'Threads, one at a time', run: (st) => Object.assign(st, { via: 'threads', emit: 'each', sync: 'turns', nums: 'threads', nearFar: false, hist: [], t: 0 }) },
+    { id: 'race', label: 'Threads, all at once', run: (st) => Object.assign(st, { via: 'threads', emit: 'all', sync: 'none', race: 0, nums: 'threads', nearFar: false, history: true, hist: [], t: 0 }) },
     { id: 'shuffle', label: 'Shuffle the order', run: (st) => setOrder(st, otherOrder(st.order)) },
     { id: 'front', label: 'Front to back', run: (st) => setOrder(st, [0, 1, 2, 3]) },
     { id: 'back', label: 'Back to front', run: (st) => setOrder(st, [3, 2, 1, 0]) },
@@ -1191,6 +1496,8 @@ defScene({
     { type: 'check', key: 'every', label: 'New order every loop' },
     { type: 'select', key: 'via', label: 'The points go', options: [['direct', 'straight into the array, one object at a time'], ['threads', 'to threads, which insert them']], restart: true },
     { type: 'check', key: 'nearFar', label: 'Near and far along the array' },
+    { type: 'select', key: 'sync', label: 'The threads', options: [['turns', 'take turns: one at a time'], ['none', 'no sync: some at the same time']], restart: true },
+    { type: 'check', key: 'history', label: 'The pixel over the last loops' },
     { type: 'select', key: 'emit', label: 'With threads, the points leave', options: [['each', 'as each quad is drawn'], ['all', 'once all four are drawn']], restart: true },
     { type: 'select', key: 'nums', label: 'Numbers', options: [['threads', 'on the quads, carried to the threads'], ['array', 'and on into the array'], ['quads', 'on the quads only'], ['off', 'off']] },
     { type: 'range', key: 'fade', label: 'Fade-in (s)', min: 0.1, max: 1.5, step: 0.05, fmt: (v) => v.toFixed(2) },
@@ -1198,20 +1505,7 @@ defScene({
   ],
 });
 
-// ---- 3. the chained scan ----
-defScene({
-  id: 'scan', tab: 'Chained scan',
-  defaults: () => ({ ...SCAN_CFG() }),
-  period: (st) => scanPlan(st).T,
-  moments: (st) => scanMoments(st),
-  draw: (ctx, st) => benchFit(ctx, SCAN.w, scanGeo(st).h, [160, 40, 1600, 1000], () => drawScan(ctx, st.t, st)),
-  actions: [RESTART],
-  params: [
-    { type: 'select', key: 'mode', label: 'Inside each block', options: [['net', 'a scan network, round by round'], ['serial', 'one running sum after another']], restart: true },
-  ],
-});
-
-// ---- 4. what he saw: the flickering pixels ----
+// ---- 3. what he saw: the flickering pixels ----
 defScene({
   id: 'flicker', tab: 'Flickering pixels',
   defaults: () => ({ rate: 0.5, hz: 9, beside: false }),
@@ -1225,6 +1519,55 @@ defScene({
     { type: 'range', key: 'rate', label: 'Chance a pixel loses a layer', min: 0, max: 1, step: 0.02, fmt: (v) => `${Math.round(v * 100)}% a tick` },
     { type: 'range', key: 'hz', label: 'Ticks a second', min: 1, max: 30, step: 1, fmt: (v) => String(v) },
     { type: 'check', key: 'beside', label: 'The right picture beside it' },
+  ],
+});
+
+// ---- 4. half of the story: "order", and the question mark (outline H) ----
+defScene({
+  id: 'half', tab: 'Half of the story',
+  defaults: () => ({}),
+  period: () => HS.T,
+  moments: () => [0, 6.5, 11.8],
+  draw: (ctx, st) => drawHalf(ctx, st.t, st.clock || 0),
+  actions: [RESTART],
+  params: [],
+});
+
+// ---- 5. the memory model opens up (outline I) ----
+defScene({
+  id: 'memory', tab: 'Memory model',
+  defaults: () => ({}),
+  period: () => MG.T,
+  moments: () => mgMoments(),
+  draw: (ctx, st) => drawMemModel(ctx, st.t),
+  actions: [RESTART],
+  params: [],
+});
+
+// ---- 6. coherency: what each thread sees (outline L) ----
+defScene({
+  id: 'coherency', tab: 'Coherency',
+  defaults: () => ({ ...CO_CFG() }),
+  period: (st) => coPlan(st).T,
+  onLoop: (st) => { st.n++; },   // with a write that stays in its cache, the other one lands last
+  moments: (st) => coMoments(st),
+  draw: (ctx, st) => drawCoherency(ctx, st.t, st),
+  actions: [RESTART],
+  params: [
+    { type: 'select', key: 'mode', label: 'What happens', options: [['stays', 'a write stays in its cache'], ['stale', 'a read of an old copy'], ['coherent', 'coherent: writes sent on, reads from memory']], restart: true },
+  ],
+});
+
+// ---- 7. the chained scan ----
+defScene({
+  id: 'scan', tab: 'Chained scan',
+  defaults: () => ({ ...SCAN_CFG() }),
+  period: (st) => scanPlan(st).T,
+  moments: (st) => scanMoments(st),
+  draw: (ctx, st) => benchFit(ctx, SCAN.w, scanGeo(st).h, [160, 40, 1600, 1000], () => drawScan(ctx, st.t, st)),
+  actions: [RESTART],
+  params: [
+    { type: 'select', key: 'mode', label: 'Inside each block', options: [['net', 'a scan network, round by round'], ['serial', 'one running sum after another']], restart: true },
   ],
 });
 
@@ -1289,7 +1632,7 @@ function buildDock() {
   live.length = 0; const anims = $('anims'), params = $('params'); anims.textContent = ''; params.textContent = '';
   for (const a of cur.actions) {
     const b = mk('button', 'btn' + (a.primary ? ' primary' : '')); b.type = 'button'; b.id = `a-${cur.id}-${a.id}`; b.textContent = a.label;
-    b.addEventListener('click', () => a.run(cur.st)); anims.appendChild(b);
+    b.addEventListener('click', () => { BENCH.paused = false; a.run(cur.st); }); anims.appendChild(b);
   }
   for (const p of cur.params) params.appendChild(control(cur, p));
 }
@@ -1342,7 +1685,7 @@ function benchKey(e) {
   }
   else if (k === '[' || k === ']') { const i = ORDER.indexOf(cur.id) + (k === ']' ? 1 : -1); setScene(ORDER[(i + ORDER.length) % ORDER.length]); }
   else if (k === ' ' && !onButton) BENCH.paused = !BENCH.paused;
-  else if (k === 'r' || k === 'R') cur.st.t = 0;
+  else if (k === 'r' || k === 'R') { cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'ArrowRight') benchMoment(1);
   else if (k === 'ArrowLeft') benchMoment(-1);
   else if (k === 'v' || k === 'V') setPresent(true);

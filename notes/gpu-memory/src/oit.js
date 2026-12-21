@@ -18,9 +18,27 @@ const OIT = {
 // each to a thread of its own, which then inserts it; 'direct': one object at a time, straight into the array, no
 // threads); when the points leave for the threads ('each': as each quad is drawn, 'all': once all four are); how long a
 // quad takes to fade in, and the time from one quad to the next; which numbers show ('off'; 'quads'; 'threads': each
-// point carries its quad's number to its thread; 'array': and on into the array); and an arrow along the array, near
-// at one end and far at the other.
-const OIT_CFG = () => ({ order: [2, 0, 3, 1], via: 'threads', emit: 'each', fade: 0.55, gap: 0.85, nums: 'threads', nearFar: false });
+// point carries its quad's number to its thread; 'array': and on into the array); an arrow along the array, near at
+// one end and far at the other; and how the threads share the array ('turns': one at a time, each reading what the one
+// before wrote; 'none': no sync, some of them at the same time, by the clock of race number `race`). history: the
+// pixel's colour over the last loops (hist), as a strip beside the pixel.
+const OIT_CFG = () => ({ order: [2, 0, 3, 1], via: 'threads', emit: 'each', fade: 0.55, gap: 0.85, nums: 'threads', nearFar: false, sync: 'turns', race: 0, history: false, hist: [] });
+// With no sync: when each thread starts, in seconds from when all four are there. Close together is a race.
+const OIT_RACES = [[0, 0.14, 1.75, 1.89], [0, 1.6, 1.74, 3.3], [0, 0.14, 0.28, 0.42], [0, 0.14, 0.28, 1.9]];
+// A race, played out: every thread reads the array (its own copy of it), puts itself into that copy, and writes the
+// copy back. A write lands on top of whatever is there, so an entry the writer never read is gone. The writes in the
+// order they land, what each thread read, and what is left at the end.
+function oitRace(order, ins) {
+  const ev = [];
+  order.forEach((q, k) => { ev.push({ t: ins[k] + OI.read, k, q, read: true }, { t: ins[k] + OI.put1, k, q, read: false }); });
+  ev.sort((a, b) => a.t - b.t || (a.read ? -1 : 1));
+  let arr = []; const snap = [], writes = [];
+  for (const e of ev) {
+    if (e.read) snap[e.k] = arr.slice();
+    else { const next = [...snap[e.k], e.q].sort((a, b) => a - b); writes.push({ t: e.t, k: e.k, q: e.q, before: arr, after: next }); arr = next; }
+  }
+  return { snap, writes, final: arr };
+}
 // Where the array and the pixel sit, and how tall the box is: straight into the array, the array takes the threads' place.
 function oitGeo(cfg) {
   const direct = cfg.via === 'direct', y = direct ? 640 : OIT.ar.y, arrow = !!cfg.nearFar, bottom = y + OIT.ar.h / 2;
@@ -54,10 +72,17 @@ function oitPlan(cfg) {
     P.land[k] = P.fly[k] + OIT_FLY;
   }
   let end = 0;
-  for (let k = 0; k < 4; k++) { P.ins[k] = Math.max(P.land[k] + 0.12, end); end = P.ins[k] + OI.dur; }
+  if (cfg.sync === 'none') {
+    // no sync: once all four are at their threads, each starts by the race's clock, whoever else is at the array
+    const N = OIT_RACES.length, off = OIT_RACES[(((cfg.race | 0) % N) + N) % N], L = Math.max(...P.land) + 0.35;
+    for (let k = 0; k < 4; k++) { P.ins[k] = L + off[k]; end = Math.max(end, P.ins[k] + OI.dur); }
+    P.race = oitRace(cfg.order, P.ins);
+  } else for (let k = 0; k < 4; k++) { P.ins[k] = Math.max(P.land[k] + 0.12, end); end = P.ins[k] + OI.dur; }
   P.res0 = end + 0.35; P.resEnd = P.res0 + 3 * OIR.gap + OIR.fly; P.hold1 = P.resEnd + 1.5; P.out1 = P.hold1 + 0.7; P.T = P.out1 + 0.35;
   return P;
 }
+// What a cycle leaves in the pixel: all four layers, or with no sync, the ones that weren't erased.
+function oitOutcome(cfg) { const P = oitPlan(cfg), fin = P.race ? P.race.final : [0, 1, 2, 3]; return oitBlend([0, 1, 2, 3].map((q) => (fin.includes(q) ? 1 : 0))); }
 const oitReach = (P, i) => P.ray0 + ((i * OIT.d - OIT.eyeX) / (OIT.endX - OIT.eyeX)) * (P.ray1 - P.ray0);   // when the ray gets to quad i
 // The moments ← and → step between on the bench: each quad in, each point landed, each thread having found its place,
 // each insert done, the colour resolved.
@@ -95,7 +120,7 @@ function oitState(t, cfg) {
   const P = oitPlan(cfg), order = cfg.order;
   const slotOf = [0, 0, 0, 0]; order.forEach((q, k) => { slotOf[q] = k; });
   const pos = order.map((q, k) => order.slice(0, k).filter((g) => g < q).length);   // where slot k inserts: how many nearer ones are already in
-  const S = { t, P, G: oitGeo(cfg), nums: cfg.nums, order, pos, slotOf, out: 1 - seg(t, P.hold1, P.out1), rd: [0, 0, 0, 0], wr: [0, 0, 0, 0], chips: [], head: null, flying: null };
+  const S = { t, P, G: oitGeo(cfg), nums: cfg.nums, order, pos, slotOf, out: 1 - seg(t, P.hold1, P.out1), rd: [0, 0, 0, 0], wr: [0, 0, 0, 0], chips: [], heads: [], flyings: [], lost: [], final: [0, 1, 2, 3], hist: cfg.history ? cfg.hist : null };
   S.rayX = lerp(OIT.eyeX, OIT.endX, clamp((t - P.ray0) / (P.ray1 - P.ray0), 0, 1));
   S.quadA = [0, 1, 2, 3].map((i) => seg(t, P.quad[slotOf[i]], P.quad[slotOf[i]] + cfg.fade, linear));
   S.frag = [0, 1, 2, 3].map((i) => {
@@ -106,15 +131,35 @@ function oitState(t, cfg) {
     const u = t - P.ins[k], land = P.land[k];
     return { f: q, u, fill: seg(t, land - 0.06, land + 0.14) * (1 - 0.78 * seg(u, OI.put0, OI.put1)), act: seg(u, 0, 0.12) * (1 - seg(u, OI.put1 - 0.05, OI.put1 + 0.2)) };
   });
-  order.forEach((q, k) => {
+  if (P.race) {
+    const R = P.race; S.final = R.final;
+    order.forEach((q, k) => {
+      const u = S.th[k].u; if (u < 0) return;
+      pos[k] = [...R.snap[k], q].sort((a, b) => a - b).indexOf(q);   // its place in the array as it read it
+      if (u < OI.put0 + 0.3) {
+        const hp = pos[k] * smooth(clamp(u / OI.read, 0, 1)), ha = seg(u, 0, 0.1) * (1 - seg(u, OI.put0, OI.put0 + 0.3));
+        S.heads.push({ j: k, hp, a: ha });
+        for (let e = 0; e < Math.max(1, R.snap[k].length); e++) S.rd[e] = Math.max(S.rd[e], ha * clamp(1 - Math.abs(hp - e) * 1.5, 0, 1) * (u < OI.read + 0.12 ? 1 : 0.4));
+      }
+      if (u >= OI.put0 && u < OI.put1) S.flyings.push({ j: k, f: q, q: smooth((u - OI.put0) / (OI.put1 - OI.put0)) });
+    });
+    // the array is what the last write left: that thread's copy, with itself in it; what it never read is knocked out
+    const w = [...R.writes].reverse().find((x) => x.t <= t);
+    if (w) {
+      const age = t - w.t, mv = seg(age, 0, 0.3);
+      w.after.forEach((q, i) => { const from = w.before.indexOf(q); S.chips.push({ f: q, idx: from < 0 ? i : lerp(from, i, mv) }); });
+      w.before.forEach((q, i) => { if (!w.after.includes(q)) S.lost.push({ f: q, idx: i, u: seg(age, 0, 0.75, easeOut) }); });
+      for (let e = 0; e < w.after.length; e++) S.wr[e] = Math.max(S.wr[e], flash(age, 0, 0.5));
+    }
+  } else order.forEach((q, k) => {
     const u = S.th[k].u; if (u < 0) return;
     if (u < OI.put0 + 0.3) {
       // reading: the head walks the entries from the front until it finds the place
       const hp = pos[k] * smooth(clamp(u / OI.read, 0, 1)), ha = seg(u, 0, 0.1) * (1 - seg(u, OI.put0, OI.put0 + 0.3));
-      S.head = { j: k, hp, a: ha };
+      S.heads.push({ j: k, hp, a: ha });
       for (let e = 0; e < Math.max(1, k); e++) S.rd[e] = Math.max(S.rd[e], ha * clamp(1 - Math.abs(hp - e) * 1.5, 0, 1) * (u < OI.read + 0.12 ? 1 : 0.4));
     }
-    if (u >= OI.put0 && u < OI.put1) S.flying = { j: k, f: q, q: smooth((u - OI.put0) / (OI.put1 - OI.put0)) };
+    if (u >= OI.put0 && u < OI.put1) S.flyings.push({ j: k, f: q, q: smooth((u - OI.put0) / (OI.put1 - OI.put0)) });
     if (u >= OI.put1) {
       let idx = pos[k];
       for (let m = k + 1; m < 4; m++) if (order[m] < q) idx += seg(S.th[m].u, OI.shift0, OI.shift1);
@@ -124,9 +169,12 @@ function oitState(t, cfg) {
     const sh = bump(u, OI.shift0, OI.shift1 - OI.shift0);   // the entries that move over are written again
     if (sh > 0) for (let e = pos[k] + 1; e <= k && e < 4; e++) S.wr[e] = Math.max(S.wr[e], 0.55 * sh);
   });
-  S.res = [0, 1, 2, 3].map((e) => seg(t, P.res0 + e * OIR.gap, P.res0 + e * OIR.gap + OIR.fly));
-  const inPx = [0, 1, 2, 3].map((e) => { const A = P.res0 + e * OIR.gap + OIR.fly; return seg(t, A - 0.06, A + 0.2); });
-  S.pxRgb = oitBlend(inPx); S.pxA = inPx[0] * S.out;
+  // the resolve: a bit of each entry that is there goes to the pixel, front first
+  const fin = S.final, inPx = [0, 0, 0, 0];
+  S.res = [0, 1, 2, 3].map((e) => (e < fin.length ? seg(t, P.res0 + e * OIR.gap, P.res0 + e * OIR.gap + OIR.fly) : 0));
+  fin.forEach((q, e) => { const A = P.res0 + e * OIR.gap + OIR.fly; inPx[q] = seg(t, A - 0.06, A + 0.2); });
+  S.pxRgb = oitBlend(inPx); S.pxA = Math.max(0, ...inPx) * S.out;
+  S.wrong = fin.length < 4 ? seg(t, P.resEnd, P.resEnd + 0.3) * S.out : 0;   // a layer is missing: the pixel is the wrong colour
   return S;
 }
 // A number in a quad's colour: on its badge, on a point, on a thread, on an entry. dark: the number is dark on the colour.
@@ -139,7 +187,7 @@ function oitDrawPixel(ctx, quadPts, S) {
   ctx.beginPath(); quadPts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
   ctx.fillStyle = C.panel; ctx.fill();
   if (S.pxA > 0.003) { ctx.fillStyle = rgba(S.pxRgb, S.pxA); ctx.fill(); }
-  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(C.fg, C.red, S.wrong || 0); ctx.stroke();
 }
 // The little screen in front of the eye: a few pixels, the ray through the middle one (S colours it; null: empty).
 function oitDrawScreen(ctx, S) {
@@ -233,8 +281,13 @@ function oitDrawScene(ctx, S) {
   for (let k = 0; k < 4; k++) {
     const r = S.res[k]; if (r <= 0 || r >= 1 || o <= 0.003) continue;
     const a = [oitCellX(k), S.G.ar.y], b = [px.x, px.y], q = quad(a, [(a[0] + b[0]) / 2, a[1] - 70], b, r);
-    ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.fillStyle = hexA(OIT.cols[k], o); ctx.fill();
+    ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.fillStyle = hexA(OIT.cols[S.final[k]], o); ctx.fill();
   }
+  // the same pixel over the last loops, the newest next to it: one colour, or flicker
+  if (S.hist) S.hist.slice(-5).reverse().forEach((rgb, i) => {
+    const hx = px.x + s2 + 30 + i * 32, a = 1 - i * 0.16;
+    ctx.fillStyle = rgba(rgb, a); ctx.fillRect(hx, px.y - 13, 26, 26); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg2, 0.55 * a); ctx.strokeRect(hx, px.y - 13, 26, 26);
+  });
 }
 // The array, the entries in it, the thread that is reading it and the entry on its way in.
 function oitDrawArray(ctx, S) {
@@ -248,15 +301,22 @@ function oitDrawArray(ctx, S) {
     if (numA > 0.003) oitNum(ctx, S.slotOf[f] + 1, x, y, 26, C.bg, a * numA);
   };
   for (const c of S.chips) chip(oitCellX(c.idx), ar.y, c.f, o, nums ? 1 : 0);
-  if (S.head && S.head.a * o > 0.003) {
-    const [tx, ty] = oitThread(S.head.j), hx = oitCellX(S.head.hp), hy = ar.y - ar.h / 2 - 5, a = S.head.a * o;
+  for (const c of S.lost) {   // an entry a write landed on: it goes, rimmed in red
+    const a = (1 - seg(c.u, 0.55, 1)) * o; if (a <= 0.003) continue;
+    const x = oitCellX(c.idx) + 26 * c.u, y = ar.y - 74 * c.u;
+    chip(x, y, c.f, a, nums ? 1 : 0);
+    rr(ctx, x - cw / 2 - 3, y - chh / 2 - 3, cw + 6, chh + 6, 13); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.red, a); ctx.stroke();
+  }
+  for (const head of S.heads) {
+    if (head.a * o <= 0.003) continue;
+    const [tx, ty] = oitThread(head.j), hx = oitCellX(head.hp), hy = ar.y - ar.h / 2 - 5, a = head.a * o;
     if (!S.P.direct) { ctx.strokeStyle = hexA(C.fg, 0.5 * a); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty + OIT.th.s / 2 + 9); ctx.lineTo(hx, hy - 13); ctx.stroke(); }
     ctx.fillStyle = hexA(C.fg, a); ctx.beginPath(); ctx.moveTo(hx - 10, hy - 14); ctx.lineTo(hx + 10, hy - 14); ctx.lineTo(hx, hy); ctx.closePath(); ctx.fill();
   }
-  if (S.flying) {
-    const a = S.P.direct ? oitHit(S.flying.f) : oitThread(S.flying.j), b = [oitCellX(S.pos[S.flying.j]), ar.y];
-    const q = S.P.direct ? quad(a, [a[0], b[1] - 60], b, S.flying.q) : quad(a, [b[0], a[1] + 20], b, S.flying.q);
-    chip(q[0], q[1], S.flying.f, o, nums ? 1 : oitCarries(S) ? 1 - S.flying.q : 0);
+  for (const fl of S.flyings) {
+    const a = S.P.direct ? oitHit(fl.f) : oitThread(fl.j), b = [oitCellX(S.pos[fl.j]), ar.y];
+    const q = S.P.direct ? quad(a, [a[0], b[1] - 60], b, fl.q) : quad(a, [b[0], a[1] + 20], b, fl.q);
+    chip(q[0], q[1], fl.f, o, nums ? 1 : oitCarries(S) ? 1 - fl.q : 0);
   }
 }
 // Under the array, an arrow from its near end to its far end, with the words at the two ends.
