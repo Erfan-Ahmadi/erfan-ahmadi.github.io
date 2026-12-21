@@ -36,6 +36,7 @@ A video gets its own folder, `notes/<slug>/`, kept out of the blog: nothing in `
 - `script-drafts.md`: Erfan's drafts, word for word. Never edited, only added to.
 - `script.md`: the working script.
 - `publish.md`: the release texts.
+- `outline.md`: the video's flow, section by section: what the viewer should leave each with, where it is (to write, scripted, on the bench, in the video), what was set up and not paid off yet, open questions for Erfan, and Claude's ideas, marked as ideas. Erfan jumps around and sends outlines of what is coming: they go into `script-drafts.md` word for word and into this map, which is brought up to date whenever the script or the page changes. Read it first in a new session.
 
 Whether a new video reuses the volumetrics engine (`build.mjs`, the engine in `src/app.js`, `src/present.js`, `tools/`) or starts as a fresh page is decided per video, with Erfan.
 
