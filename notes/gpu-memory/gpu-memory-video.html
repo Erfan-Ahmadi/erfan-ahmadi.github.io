@@ -1211,7 +1211,7 @@ function drawCoherency(ctx, t, cfg) {
 // a ray going straight up from it, and four pieces of coloured glass are lines that cross each other. Under every
 // pixel, the pieces its ray meets, nearest first. One pixel after another lights up; where two pieces cross, the order
 // under the pixels changes.
-const SL = { n: 14, w: 80, x0: 400, yS: 720, step: 0.9,
+const SL = { n: 10, w: 112, x0: 400, yS: 720, step: 1.1,
   glass: [[0, 380, 590, 1540, 280], [1, 380, 250, 1540, 620], [2, 380, 440, 1540, 400], [3, 720, 150, 1260, 690]] };   // colour, then the line's two ends
 const slX = (i) => SL.x0 + (i + 0.5) * SL.w;
 function slHits(i) {   // what pixel i's ray meets, nearest (lowest on the stage) first
@@ -1222,7 +1222,7 @@ function slHits(i) {   // what pixel i's ray meets, nearest (lowest on the stage
 const slPeriod = () => SL.n * SL.step;
 const slMoments = () => Array.from({ length: SL.n }, (_, i) => i * SL.step + 0.45);
 function drawSlice(ctx, t) {
-  const cur = Math.floor(t / SL.step) % SL.n, u = (t % SL.step) / SL.step, cw = 62, ch = 44;
+  const cur = Math.floor(t / SL.step) % SL.n, u = (t % SL.step) / SL.step, cw = 86, ch = 50;
   mmLabel(ctx, 'screen', 150, SL.yS + 13, 1, C.muted, 30); mmLabel(ctx, 'each pixel\u2019s array', 150, SL.yS + 150, 1, C.muted, 30);
   mmLabel(ctx, 'near', 1560, SL.yS + 78, 1, C.dim, 24); mmLabel(ctx, 'far', 1560, SL.yS + 78 + 3 * ch, 1, C.dim, 24);
   // the rays, the one being looked at bright
@@ -1306,6 +1306,761 @@ function drawThreads(ctx, t) {
     });
   }
   ctx.restore();
+}
+
+// ---------- ways: several ways of showing one thing, to compare ----------
+// A part of the story (a tab on the bench) holds its ways: each a small animation of its own, a function of its time
+// alone, drawn on the whole 1920 x 1080 stage. The part's scene shows them all at once as lettered tiles, each looping
+// at its own length, or one alone (bench.js). T is a way's length in seconds; moments, the times its ← and → step to.
+const WAYS = {};
+function defWay(part, name, T, draw, moments) { (WAYS[part] = WAYS[part] || []).push({ name, T, draw, moments }); }
+const wayLetter = (i) => String.fromCharCode(65 + i);
+// Where the tiles go: two across up to four ways, three across beyond; a short row is centred.
+function wayTiles(n) {
+  const cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), cap = 52, gap = 26;
+  const tw = Math.min((W - 80 - (cols - 1) * gap) / cols, (((H - 36 - (rows - 1) * gap) / rows - cap) * 16) / 9), th = (tw * 9) / 16;
+  const x0 = (W - (cols * tw + (cols - 1) * gap)) / 2, y0 = (H - (rows * (th + cap) + (rows - 1) * gap)) / 2;
+  return Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols);
+    return [x0 + ((cols - inRow) * (tw + gap)) / 2 + (i % cols) * (tw + gap), y0 + r * (th + cap + gap) + cap, tw, th];
+  });
+}
+function drawWays(ctx, st, part) {
+  const ways = WAYS[part];
+  if (st.way !== 'all') { const w = ways[+st.way]; w.draw(ctx, st.t, st.clock || 0); return; }
+  wayTiles(ways.length).forEach(([x, y, tw, th], i) => {
+    const w = ways[i];
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    font(ctx, 28, 700, MONO); ctx.fillStyle = C.accent; ctx.fillText(wayLetter(i), x + 4, y - 17);
+    font(ctx, 27, 500, SANS); ctx.fillStyle = C.fg2; ctx.fillText(w.name, x + 38, y - 17);
+    ctx.save(); rr(ctx, x, y, tw, th, 14); ctx.clip();
+    ctx.translate(x, y); ctx.scale(tw / W, tw / W);
+    try { w.draw(ctx, st.t % w.T, st.t); } catch (err) { console.error(err); }
+    ctx.restore();
+    rr(ctx, x, y, tw, th, 14); ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.stroke();
+  });
+}
+// A click on the stage: on a tile, that way alone; on a way alone, back to all of them.
+function waysClick(st, part, x, y) {
+  if (st.way !== 'all') { st.way = 'all'; st.t = 0; return; }
+  const i = wayTiles(WAYS[part].length).findIndex(([tx, ty, tw, th]) => x >= tx && x <= tx + tw && y >= ty - 52 && y <= ty + th);
+  if (i >= 0) { st.way = String(i); st.t = 0; }
+}
+
+// ---- what the ways share ----
+const wOver = (under, hex, a) => { const c = hexRgb(hex); return under.map((v, k) => v * (1 - a) + c[k] * a); };   // one more coat on top
+const wBlend = (order, a = 0.5, under = C.bg) => order.reduce((rgb, q) => wOver(rgb, OIT.cols[q], a), hexRgb(under));   // drawn in this order: the last one on top
+const wFade = (t, T, i = 0.4, o = 0.5) => seg(t, 0, i) * (1 - seg(t, T - o - 0.05, T - 0.05));   // a loop's way in and out
+function wText(ctx, text, x, y, { px = 28, color = C.muted, a = 1, align = 'left', weight = 500, family = SANS } = {}) {
+  if (a <= 0.003) return;
+  font(ctx, px, weight, family); ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = hexA(color, a); ctx.fillText(text, x, y);
+}
+function wChip(ctx, x, y, w, h, q, a = 1, r = 10) { if (a <= 0.003) return; rr(ctx, x - w / 2, y - h / 2, w, h, r); ctx.fillStyle = hexA(OIT.cols[q], a); ctx.fill(); }
+// A number on its colour, the way the quads are numbered in the order they are drawn.
+function wBadge(ctx, x, y, r, q, n, a = 1, k = 1) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = hexA(OIT.cols[q], a); ctx.fill();
+  oitNum(ctx, n, 0, 0, r * 1.15, C.bg, a); ctx.restore();
+}
+// An eye seen from the side, looking along `ang`.
+function wEye(ctx, x, y, s = 1, a = 1, ang = 0) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(-30, 0); ctx.quadraticCurveTo(0, -27, 30, 0); ctx.quadraticCurveTo(0, 27, -30, 0); ctx.closePath();
+  ctx.fillStyle = hexA(C.paper, a); ctx.fill(); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, a); ctx.stroke();
+  ctx.beginPath(); ctx.arc(7, 0, 9.5, 0, TAU); ctx.fillStyle = hexA(C.fg, a); ctx.fill();
+  ctx.restore();
+}
+// A padlock: open (shut 0) or shut (1), in the colour of whoever holds it.
+function wLock(ctx, x, y, s, shut, color = C.fg2, a = 1) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.strokeStyle = hexA(color, a);
+  const lift = (1 - shut) * 10;
+  ctx.beginPath(); ctx.moveTo(-13, -4 - lift + (1 - shut) * 2); ctx.lineTo(-13, -16 - lift); ctx.arc(0, -16 - lift, 13, Math.PI, 0); ctx.lineTo(13, shut > 0.5 ? -4 : -14 - lift); ctx.stroke();
+  rr(ctx, -21, -5, 42, 34, 7); ctx.fillStyle = hexA(color, a); ctx.fill();
+  ctx.restore();
+}
+// A row of memory cells with what is in them: list holds colours (quad indices), or { q, at, a, lost } for an entry on the move.
+function wArray(ctx, cx, cy, cw, ch, n, list, { a = 1, lit = 0, outline = 0, time = 0 } = {}) {
+  if (a <= 0.003) return;
+  const x0 = cx - (n * cw) / 2;
+  for (let i = 0; i < n; i++) drawCell(ctx, x0 + (i + 0.5) * cw, cy, cw, ch, { a, lit });
+  if (outline > 0.003) drawMemOutline(ctx, [x0, cy - ch / 2, n * cw, ch], outline * a, time);
+  list.forEach((e, i) => {
+    const o = typeof e === 'number' ? { q: e, at: i, a: 1 } : e;
+    wChip(ctx, x0 + (o.at + 0.5) * cw, cy - (o.lift || 0), cw * 0.72, ch * 0.66, o.q, a * (o.a ?? 1), Math.min(12, ch * 0.16));
+    if (o.lost) { rr(ctx, x0 + (o.at + 0.5) * cw - cw * 0.36 - 5, cy - (o.lift || 0) - ch * 0.33 - 5, cw * 0.72 + 10, ch * 0.66 + 10, 14); ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.red, a * (o.a ?? 1)); ctx.stroke(); }
+  });
+}
+// A thread: a rounded square, in its fragment's colour once it has one.
+function wThread(ctx, x, y, s, q, { a = 1, busy = 1, ring = 0 } = {}) {
+  if (a <= 0.003) return;
+  rr(ctx, x - s / 2, y - s / 2, s, s, s * 0.18);
+  ctx.fillStyle = q == null ? hexA(C.paper, a) : mixHex(C.paper, OIT.cols[q], busy, a); ctx.fill();
+  ctx.lineWidth = Math.max(2, s * 0.03); ctx.strokeStyle = q == null ? hexA(C.muted, 0.7 * a) : hexA(OIT.cols[q], a); ctx.stroke();
+  if (ring * a > 0.003) { rr(ctx, x - s / 2 - 8, y - s / 2 - 8, s + 16, s + 16, s * 0.18 + 7); ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, ring * a); ctx.stroke(); }
+}
+// A pixel that shows a colour; wrong rims it in red.
+function wPixel(ctx, cx, cy, s, rgb, a = 1, wrong = 0, fillA = 1) {
+  if (a <= 0.003) return;
+  ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+  if (rgb && fillA > 0.003) { ctx.fillStyle = rgba(rgb, a * fillA); ctx.fillRect(cx - s / 2, cy - s / 2, s, s); }
+  ctx.lineWidth = 3; ctx.strokeStyle = mixHex(C.fg, C.red, wrong, a); ctx.strokeRect(cx - s / 2, cy - s / 2, s, s);
+}
+
+// ---- built before, shown here as ways (their own scenes are further along the tabs) ----
+const WAY_BLEND = BL_CFG(), WAY_OIT_DIRECT = { ...OIT_CFG(), order: [1, 0, 3, 2], via: 'direct', nums: 'quads', nearFar: true };
+const WAY_RACE = { ...OIT_CFG(), order: [1, 0, 3, 2], via: 'threads', emit: 'all', sync: 'none', race: 0, nums: 'threads' }, WAY_TURNS = { ...OIT_CFG(), order: [1, 0, 3, 2], via: 'threads', emit: 'each', sync: 'turns', nums: 'threads' };
+const wayOit = (ctx, t, cfg) => benchFit(ctx, OIT.w, oitGeo(cfg).h, [60, 30, 1800, 1020], () => drawOit(ctx, t, cfg));
+
+// ---------- ways of showing why the order matters ----------
+
+// ---- two sheets, two orders ----
+// The same two see-through sheets in both pictures, the blue one nearer. Left, the far one is drawn first; right, the
+// near one. Where they overlap the colour comes out different; the two colours are then held side by side.
+const SW = { T: 9, a: 0.62, w: 400, h: 300, cy: 400 };
+function drawSwap(ctx, t) {
+  const far = 1, near = 0, { w, h, cy } = SW;
+  ctx.save(); ctx.globalAlpha *= wFade(t, SW.T);
+  [[far, near], [near, far]].forEach((order, p) => {
+    const cx = p ? 1420 : 500, at = (q) => (q === far ? [cx - 75, cy - 50] : [cx + 75, cy + 50]);
+    order.forEach((q, k) => {
+      const a = seg(t, 0.6 + k * 1.2, 1.2 + k * 1.2, linear), [x, y] = at(q);
+      rr(ctx, x - w / 2, y - h / 2, w, h, 14); ctx.fillStyle = hexA(OIT.cols[q], SW.a * a); ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(OIT.cols[q], 0.9 * a); ctx.stroke();
+    });
+    order.forEach((q, k) => { const a = seg(t, 0.6 + k * 1.2, 1.0 + k * 1.2), [x, y] = at(q), s = q === far ? -1 : 1; wBadge(ctx, x + s * (w / 2 - 4), y + s * (h / 2 - 4), 25, q, k + 1, a, backOut(a)); });
+    wText(ctx, p ? 'drawn front to back' : 'drawn back to front', cx, 640, { px: 30, align: 'center', a: seg(t, 0.3, 0.8) });
+    // where they overlap: outlined, then its colour is taken out to the middle
+    const ring = seg(t, 3.2, 3.6), fly = seg(t, 3.9, 4.9), rgb = wBlend(order, SW.a);
+    if (ring > 0.003) { rr(ctx, cx - 125, cy - 100, 250, 200, 4); ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.fg, ring); ctx.stroke(); }
+    if (fly > 0.003) {
+      const x = lerp(cx, 960 + (p ? 100 : -100), fly), s = lerp(200, 150, fly);
+      rr(ctx, x - s / 2, cy - s / 2, s, s, 10); ctx.fillStyle = rgba(rgb, 1); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.fg; ctx.stroke();
+    }
+  });
+  wText(ctx, '\u2260', 960, SW.cy - 4, { px: 84, color: C.fg, align: 'center', family: SERIF, a: seg(t, 4.9, 5.3) });
+  // which one is nearer: the two from the side, with the eye
+  const cue = seg(t, 0.2, 0.7);
+  ctx.strokeStyle = hexA(C.fg, 0.3 * cue); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(800, 860); ctx.lineTo(1190, 860); ctx.stroke();
+  [[near, 960], [far, 1090]].forEach(([q, x]) => { ctx.strokeStyle = hexA(OIT.cols[q], cue); ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(x, 805); ctx.lineTo(x, 915); ctx.stroke(); });
+  wEye(ctx, 760, 860, 1, cue);
+  ctx.restore();
+}
+
+// ---- the last coat takes half ----
+// One pixel as a bar: every sheet drawn over it takes half of the bar and squeezes what was there into the other half.
+// So the sheet drawn last is half of what you see. Two rows: drawn back to front, and in another order (a new one each
+// loop); the two pixels end up different.
+const SHR = { T: 10.5, t0: 0.8, gap: 1.35, dur: 0.75, other: [[0, 1, 2, 3], [1, 3, 0, 2], [2, 0, 3, 1]] };
+function drawShares(ctx, t, clock = 0) {
+  const loop = Math.max(0, Math.round((clock - t) / SHR.T));
+  ctx.save(); ctx.globalAlpha *= wFade(t, SHR.T);
+  [[3, 2, 1, 0], SHR.other[loop % SHR.other.length]].forEach((order, r) => {
+    const y = r ? 720 : 330, bx = 600, bw = 880, bh = 124, shares = [];
+    let left = 1, moving = 0;
+    wText(ctx, r ? 'in another order' : 'drawn back to front', 150, y - 108, { px: 30 });
+    order.forEach((q, k) => {
+      const tk = SHR.t0 + k * SHR.gap, p = seg(t, tk, tk + SHR.dur), pop = backOut(clamp((t - tk + 0.3) / 0.3, 0, 1));
+      moving = Math.max(moving, bump(t, tk, SHR.dur));
+      if (pop > 0) { ctx.save(); ctx.translate(190 + k * 98, y); ctx.scale(pop, pop); wChip(ctx, 0, 0, 82, 70, q); oitNum(ctx, k + 1, 0, 0, 34, C.bg, 1); ctx.restore(); }
+      if (p > 0) { shares.forEach((e) => { e.s *= 1 - OIT.alpha * p; }); left *= 1 - OIT.alpha * p; shares.unshift({ q, s: OIT.alpha * p }); }
+    });
+    ctx.fillStyle = C.panel; ctx.fillRect(bx, y - bh / 2, bw, bh);
+    let x = bx;
+    for (const e of shares) {
+      const w = e.s * bw; ctx.fillStyle = OIT.cols[e.q]; ctx.fillRect(x, y - bh / 2, w, bh);
+      if (w > 100) wText(ctx, `${+(e.s * 100).toFixed(1)}%`, x + w / 2, y + 2, { px: 30, color: C.bg, align: 'center', weight: 700, family: MONO, a: 1 - moving });
+      x += w;
+    }
+    ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.strokeRect(bx, y - bh / 2, bw, bh);
+    ctx.strokeStyle = hexA(C.fg2, 0.7); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(1500, y); ctx.lineTo(1540, y); ctx.moveTo(1528, y - 10); ctx.lineTo(1540, y); ctx.lineTo(1528, y + 10); ctx.stroke();
+    const rgb = shares.reduce((acc, e) => { const c = hexRgb(OIT.cols[e.q]); return acc.map((v, i) => v + e.s * c[i]); }, hexRgb(C.bg).map((v) => v * left));
+    wPixel(ctx, 1630, y, 130, rgb);
+  });
+  ctx.restore();
+}
+const shrMoments = () => [0, 1, 2, 3].map((k) => SHR.t0 + k * SHR.gap + SHR.dur + 0.05);
+
+// ---- from above: the camera goes around ----
+// Four sheets seen from above, numbered in the order they are drawn, and the camera on its way round them; beside it,
+// what the camera sees. First the order is the one that was right where the camera started: once the camera is on the
+// other side, the far sheet is the one drawn last. Then the same walk with the order made again every frame.
+const ORB = { T: 15, half: 7.5, cx: 600, cy: 500, rx: 440, ry: 330, xs: [450, 550, 650, 750], scr: [1500, 500] };
+function drawOrbit(ctx, t) {
+  const every = t >= ORB.half, u = (t % ORB.half) / ORB.half, { cx, cy, rx, ry } = ORB;
+  const phi = seg(u, 0.1, 0.46) * (1 - seg(u, 0.58, 0.94)) * Math.PI;   // 0: on the left; PI: gone round to the right
+  const cam = [cx - rx * Math.cos(phi), cy + ry * Math.sin(phi)], flip = every ? seg(phi, Math.PI / 2 - 0.07, Math.PI / 2 + 0.07, linear) : 0;
+  const order = flip < 0.5 ? [3, 2, 1, 0] : [0, 1, 2, 3], wrong = every ? 0 : seg(phi, Math.PI / 2 + 0.12, Math.PI / 2 + 0.4);
+  ctx.save(); ctx.globalAlpha *= wFade(t, ORB.T);
+  // the camera's path, the sheets and their numbers
+  ctx.setLineDash([4, 14]); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.fg, 0.2); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  ORB.xs.forEach((x, i) => {
+    ctx.strokeStyle = OIT.cols[i]; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(x, cy - 125); ctx.lineTo(x, cy + 125); ctx.stroke();
+    wBadge(ctx, x, cy - 178, 24, i, order.indexOf(i) + 1, 1, Math.max(0.05, Math.abs(2 * flip - 1)));
+  });
+  const ang = Math.atan2(cy - cam[1], cx - cam[0]);
+  ctx.save(); ctx.translate(cam[0], cam[1]); ctx.rotate(ang);
+  ctx.strokeStyle = hexA(C.fg, 0.16); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(40, -8); ctx.lineTo(330, -150); ctx.moveTo(40, 8); ctx.lineTo(330, 150); ctx.stroke();
+  rr(ctx, -36, -24, 60, 48, 9); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.fg; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(24, -10); ctx.lineTo(46, -22); ctx.lineTo(46, 22); ctx.lineTo(24, 10); ctx.closePath(); ctx.fillStyle = C.paper; ctx.fill(); ctx.stroke();
+  ctx.restore();
+  wText(ctx, every ? 'sorted again every frame' : 'sorted once, for where the camera started', cx, 930, { px: 30, align: 'center', a: 1 - bump(t, ORB.half - 0.4, 0.8) });
+  // what the camera sees: the sheets one over the other, each as wide as it looks from there, blended in the order drawn
+  const [sx, sy] = ORB.scr;
+  rr(ctx, sx - 290, sy - 240, 580, 480, 16); ctx.fillStyle = C.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = mixHex(C.line2, C.red, wrong); ctx.stroke();
+  ctx.save(); rr(ctx, sx - 290, sy - 240, 580, 480, 16); ctx.clip();
+  for (const i of order) {
+    // nearer sheets look bigger; from the side each is as thin as it looks from there
+    const k = 760 / (Math.hypot(ORB.xs[i] - cam[0], cy - cam[1]) + 330), w = Math.max(8, 250 * k * Math.abs(Math.cos(phi))), h = 250 * k, x = sx + (ORB.xs[i] - cx) * 1.15 * k * Math.sin(phi);
+    rr(ctx, x - w / 2, sy - h / 2, w, h, Math.min(12, w / 2)); ctx.fillStyle = hexA(OIT.cols[i], 0.68); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(OIT.cols[i], 0.9); ctx.stroke();
+  }
+  ctx.restore();
+  wText(ctx, 'what the camera sees', sx, sy - 275, { px: 28, align: 'center' });
+  ctx.restore();
+}
+
+defWay('w-order', 'two sheets, two orders', SW.T, drawSwap, () => [1.3, 2.5, 3.7, 5.4]);
+defWay('w-order', 'the last coat takes half', SHR.T, drawShares, shrMoments);
+defWay('w-order', 'from above: the camera goes around', ORB.T, drawOrbit, () => [0.5, 3.4, 8, 10.9]);
+
+// ---------- ways of showing that the order changes from pixel to pixel ----------
+
+// ---- the glass, standing in space ----
+// The slice's four pieces as sheets behind a screen of 10 x 6 pixels. Along a row they are the slice's lines, so the
+// slice is this scene seen from above; each sheet covers its own rows.
+const FAN = { cols: 10, rows: 6, g: 46, rowsOf: [[0, 4], [1, 6], [0, 6], [2, 5]] };   // per colour: the rows it covers, first and one past the last
+const fanDepthAt = (q, x) => { const [, xa, ya, xb, yb] = SL.glass[q]; return SL.yS - lerp(ya, yb, (SL.x0 + x * SL.w - xa) / (xb - xa)); };   // how far behind the screen, at column x (a pixel's middle is c + 0.5)
+const fanCols = (q) => { const [, xa, , xb] = SL.glass[q]; return [clamp((xa - SL.x0) / SL.w, 0, FAN.cols), clamp((xb - SL.x0) / SL.w, 0, FAN.cols)]; };
+const fanHits = (c, r) => slHits(c).map((h) => h.q).filter((q) => r >= FAN.rowsOf[q][0] && r < FAN.rowsOf[q][1]);   // what a pixel has behind it, nearest first
+// The view: the screen stands at X = 0 (Z across it, Y up) and depth runs along X. Seen more from the side than from
+// the front, so the sheets show how they cross and the eye has room in front of its screen.
+const FAN_AX = [0.66, 0.15], fanView = (ox, oy, s) => (X, Y, Z) => [ox + s * (FAN_AX[0] * X - 0.7 * Z), oy - s * (FAN_AX[1] * X + 0.96 * Y + 0.2 * Z)];
+const fanZ = (c) => (FAN.cols / 2 - c) * FAN.g, fanY = (r) => (FAN.rows / 2 - r) * FAN.g, fanX = (d) => 70 + d * 0.9, FAN_FAR = fanX(600);
+const fanPix = (P, c, r) => P(0, fanY(r + 0.5), fanZ(c + 0.5));
+// sa: how far in each sheet is; rays: [{ c, r, p }], a ray from that pixel that has got p of the way; px(c, r): a
+// colour for a pixel of the screen; marks: pixels to outline ([c, r, a]).
+function fanDraw(ctx, P, { sa = [1, 1, 1, 1], rays = [], px = null, marks = [], eye = 1 } = {}) {
+  const poly = (pts) => { ctx.beginPath(); pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+  const cell = (c, r) => [P(0, fanY(r), fanZ(c)), P(0, fanY(r), fanZ(c + 1)), P(0, fanY(r + 1), fanZ(c + 1)), P(0, fanY(r + 1), fanZ(c))];
+  const corners = [P(0, fanY(0), fanZ(0)), P(0, fanY(0), fanZ(FAN.cols)), P(0, fanY(FAN.rows), fanZ(FAN.cols)), P(0, fanY(FAN.rows), fanZ(0))], E = P(-400, 0, 0);
+  // the eye, and the edges of what it looks through
+  ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.fg, 0.16 * eye); ctx.lineWidth = 1.5; ctx.beginPath(); for (const k of corners) { ctx.moveTo(E[0], E[1]); ctx.lineTo(k[0], k[1]); } ctx.stroke();
+  wEye(ctx, E[0], E[1], 1.25, eye, Math.atan2(-FAN_AX[1], FAN_AX[0]));
+  // the screen
+  poly(corners); ctx.fillStyle = hexA(C.panel, 0.94); ctx.fill();
+  if (px) for (let r = 0; r < FAN.rows; r++) for (let c = 0; c < FAN.cols; c++) { const v = px(c, r); if (v) { poly(cell(c, r)); ctx.fillStyle = v; ctx.fill(); } }
+  ctx.strokeStyle = C.line2; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let c = 0; c <= FAN.cols; c++) { const a = P(0, fanY(0), fanZ(c)), b = P(0, fanY(FAN.rows), fanZ(c)); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+  for (let r = 0; r <= FAN.rows; r++) { const a = P(0, fanY(r), fanZ(0)), b = P(0, fanY(r), fanZ(FAN.cols)); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+  ctx.stroke();
+  // the sheets, the far ones first
+  [0, 1, 2, 3].map((q) => { const [c0, c1] = fanCols(q); return { q, c0, c1, d0: fanDepthAt(q, c0), d1: fanDepthAt(q, c1) }; }).sort((a, b) => b.d0 + b.d1 - a.d0 - a.d1).forEach(({ q, c0, c1, d0, d1 }) => {
+    if (sa[q] <= 0.003) return;
+    const [r0, r1] = FAN.rowsOf[q];
+    poly([P(fanX(d0), fanY(r0), fanZ(c0)), P(fanX(d1), fanY(r0), fanZ(c1)), P(fanX(d1), fanY(r1), fanZ(c1)), P(fanX(d0), fanY(r1), fanZ(c0))]);
+    ctx.fillStyle = hexA(OIT.cols[q], 0.3 * sa[q]); ctx.fill(); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(OIT.cols[q], 0.95 * sa[q]); ctx.stroke();
+  });
+  // rays straight back from their pixels, and what they meet
+  for (const ray of rays) {
+    const a = ray.a ?? 1; if (a <= 0.003 || ray.p <= 0) continue;
+    const Y = fanY(ray.r + 0.5), Z = fanZ(ray.c + 0.5), Xe = (ray.far || FAN_FAR) * ray.p, p0 = P(0, Y, Z), p1 = P(Xe, Y, Z);
+    ctx.strokeStyle = hexA(C.fg, 0.16 * a); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    ctx.strokeStyle = hexA(C.fg, 0.9 * a); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    for (const q of fanHits(ray.c, ray.r)) {
+      if (sa[q] <= 0.5) continue;
+      const Xh = fanX(fanDepthAt(q, ray.c + 0.5)), k = backOut(clamp((Xe - Xh) / 36, 0, 1)); if (k <= 0) continue;
+      const h = P(Xh, Y, Z); ctx.beginPath(); ctx.arc(h[0], h[1], 11 * k, 0, TAU); ctx.fillStyle = hexA(OIT.cols[q], a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, a); ctx.stroke();
+    }
+  }
+  for (const [c, r, a = 1] of marks) { if (a <= 0.003) continue; poly(cell(c, r)); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, a); ctx.stroke(); }
+}
+// how many of a ray's hits it has reached, when it has got p of the way
+const fanReached = (c, r, p) => fanHits(c, r).filter((q) => fanX(fanDepthAt(q, c + 0.5)) <= FAN_FAR * p - 18).length;
+
+// ---- the eye and two rays ----
+// The glass in space, the eye and its screen. A ray from one pixel, then a ray from another: each reads out what it
+// met, nearest first, at its far end.
+const TR = { T: 11.5, A: [1, 2], B: [7, 3], tA: 1.7, tB: 4.8, len: 1.9, ox: 570, oy: 520, s: 1.5, endX: 1330 };
+function drawTwoRays(ctx, t) {
+  const P = fanView(TR.ox, TR.oy, TR.s), sa = [0, 1, 2, 3].map((q) => seg(t, 0.3 + q * 0.18, 0.9 + q * 0.18));
+  ctx.save(); ctx.globalAlpha *= wFade(t, TR.T);
+  // each ray runs on past the glass to the same line on the stage, where it lists what it met
+  const rays = [[TR.A, TR.tA], [TR.B, TR.tB]].map(([[c, r], t0]) => ({ c, r, t0, p: seg(t, t0, t0 + TR.len, linear), far: (TR.endX - TR.ox + TR.s * 0.7 * fanZ(c + 0.5)) / (TR.s * FAN_AX[0]) }));
+  fanDraw(ctx, P, { sa, rays, marks: rays.map((ray) => [ray.c, ray.r, seg(t, ray.t0 - 0.5, ray.t0 - 0.2)]) });
+  rays.forEach((ray) => {
+    const end = P(ray.far, fanY(ray.r + 0.5), fanZ(ray.c + 0.5));
+    fanHits(ray.c, ray.r).forEach((q, k) => {
+      const a = backOut(clamp((ray.far * ray.p - fanX(fanDepthAt(q, ray.c + 0.5))) / 40, 0, 1)); if (a <= 0) return;
+      ctx.save(); ctx.translate(end[0] + 64 + k * 90, end[1]); ctx.scale(a, a); wChip(ctx, 0, 0, 76, 62, q); ctx.restore();
+    });
+  });
+  ctx.restore();
+}
+
+// ---- two sheets that cross: no order is right ----
+// Two sheets from above, crossing; the eye, a column of pixels, a ray from each. The upper rays meet blue first, the
+// lower ones amber. Beside it the screen three times: blue drawn last, amber drawn last, and every pixel in its own
+// order. Either order gets one half wrong.
+const CR = { T: 10.5, n: 8, ph: 52, y0: 330, sx: 330, step: 0.62, a: 0.62 };
+function drawCross(ctx, t) {
+  const { n, ph, y0 } = CR, yOf = (i) => y0 + (i + 0.5) * ph, top = y0 - 30, len = n * ph + 60;
+  const nearOf = (i) => (i < n / 2 ? 0 : 1), sweep = t - 0.9, cur = Math.floor(sweep / CR.step), done = (i) => seg(sweep, i * CR.step, i * CR.step + 0.3), rim = seg(t, 0.9 + n * CR.step + 0.3, 0.9 + n * CR.step + 0.7);
+  const X = (q, y) => (q === 0 ? 560 + ((y - top) / len) * 440 : 1000 - ((y - top) / len) * 440);
+  ctx.save(); ctx.globalAlpha *= wFade(t, CR.T); ctx.lineCap = 'round';
+  wEye(ctx, 170, y0 + (n * ph) / 2, 1.25);
+  for (let i = 0; i < n; i++) { const on = i === cur; ctx.strokeStyle = hexA(C.fg, on ? 0.9 : 0.1); ctx.lineWidth = on ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(CR.sx + 22, yOf(i)); ctx.lineTo(1090, yOf(i)); ctx.stroke(); }
+  for (const q of [1, 0]) { ctx.strokeStyle = OIT.cols[q]; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(X(q, top), top); ctx.lineTo(X(q, top + len), top + len); ctx.stroke(); }
+  if (cur >= 0 && cur < n) for (const q of [0, 1]) { const k = backOut(clamp((sweep - cur * CR.step) / 0.2, 0, 1)); ctx.beginPath(); ctx.arc(X(q, yOf(cur)), yOf(cur), 12 * k, 0, TAU); ctx.fillStyle = OIT.cols[q]; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = C.fg; ctx.stroke(); }
+  for (let i = 0; i < n; i++) { const on = i === cur; ctx.fillStyle = C.panel; ctx.fillRect(CR.sx - 22, y0 + i * ph, 44, ph); ctx.lineWidth = on ? 3 : 1.5; ctx.strokeStyle = on ? C.fg : C.line2; ctx.strokeRect(CR.sx - 22, y0 + i * ph, 44, ph); }
+  // the screen, three times
+  [[1, 0], [0, 1], null].forEach((order, s) => {
+    const x = 1210 + s * 220, w = 170;
+    for (let i = 0; i < n; i++) {
+      const ord = order || (nearOf(i) === 0 ? [1, 0] : [0, 1]);   // per pixel: the far one first
+      ctx.fillStyle = C.panel; ctx.fillRect(x, y0 + i * ph, w, ph);
+      ctx.fillStyle = rgba(wBlend(ord, CR.a), done(i)); ctx.fillRect(x, y0 + i * ph, w, ph);
+    }
+    ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.strokeRect(x, y0, w, n * ph);
+    if (order) {
+      order.forEach((q, k) => wBadge(ctx, x + w / 2 - 34 + k * 68, y0 - 62, 25, q, k + 1));
+      const up = order[1] === 1;   // drawn last, amber is on top everywhere: wrong where blue is the nearer one, the upper half
+      ctx.lineWidth = 5; ctx.strokeStyle = hexA(C.red, rim); ctx.strokeRect(x - 7, y0 + (up ? 0 : (n / 2) * ph) - (up ? 7 : 0), w + 14, (n / 2) * ph + 7);
+    } else wText(ctx, 'each pixel its own', x + w / 2, y0 - 62, { px: 26, align: 'center' });
+  });
+  ctx.restore();
+}
+
+// ---- the screen, and two of its pixels ----
+// The screen from the front, every pixel the colour it should be. One pixel stays outlined and another moves about;
+// beside the screen, what each has behind it, nearest first. From one pixel to the next the order changes.
+const MP = { T: 13.5, cell: 118, x0: 90, y0: 186, fixed: [3, 2], path: [[4, 2], [4, 3], [3, 3], [2, 2], [5, 3], [5, 1]], hold: 1.95 };
+const mapOrder = (c, r) => ptSorted(c, r, PT.objs.length).map((o) => o.q);
+function drawMap(ctx, t) {
+  const { cell, x0, y0 } = MP, mid = (c, r) => [x0 + (c + 0.5) * cell, y0 + (r + 0.5) * cell];
+  ctx.save(); ctx.globalAlpha *= wFade(t, MP.T);
+  for (let r = 0; r < PT.rows; r++) for (let c = 0; c < PT.cols; c++) {
+    const ord = mapOrder(c, r); ctx.fillStyle = ord.length ? rgba(wBlend([...ord].reverse(), 0.5, C.panel)) : C.panel;
+    ctx.fillRect(x0 + c * cell + 2, y0 + r * cell + 2, cell - 4, cell - 4);
+  }
+  const k = clamp(Math.floor((t - 0.8) / MP.hold), 0, MP.path.length - 1), mv = seg(t - 0.8 - k * MP.hold, 0, 0.5), from = MP.path[Math.max(0, k - 1)], to = MP.path[k];
+  const pos = [lerp(from[0], to[0], mv), lerp(from[1], to[1], mv)];
+  // what a pixel has behind it, as a row of cells; between two pixels the entries move to their new places
+  const stack = (y, a, b, m) => {
+    const sx = 1200, cw = 136, ch = 108;
+    for (let i = 0; i < 4; i++) drawCell(ctx, sx + (i + 0.5) * cw, y, cw, ch);
+    for (let q = 0; q < 4; q++) {
+      const ia = a.indexOf(q), ib = b.indexOf(q), al = lerp(ia < 0 ? 0 : 1, ib < 0 ? 0 : 1, m); if (al <= 0.003) continue;
+      wChip(ctx, sx + (lerp(ia < 0 ? ib : ia, ib < 0 ? ia : ib, m) + 0.5) * cw, y, cw * 0.72, ch * 0.66, q, al, 14);
+    }
+    wText(ctx, 'near', sx + 4, y + ch / 2 + 30, { px: 24, color: C.dim }); wText(ctx, 'far', sx + 4 * cw - 4, y + ch / 2 + 30, { px: 24, color: C.dim, align: 'right' });
+    return [sx, y];
+  };
+  const links = [[mid(...MP.fixed), stack(340, mapOrder(...MP.fixed), mapOrder(...MP.fixed), 1)], [mid(...pos), stack(730, mapOrder(...from), mapOrder(...to), mv)]];
+  for (const [p, s] of links) {
+    ctx.strokeStyle = hexA(C.fg, 0.4); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0] + cell / 2, p[1]); ctx.lineTo(s[0] - 14, s[1]); ctx.stroke();
+    ctx.lineWidth = 5; ctx.strokeStyle = C.fg; ctx.strokeRect(p[0] - cell / 2, p[1] - cell / 2, cell, cell);
+  }
+  ctx.restore();
+}
+
+defWay('w-pixel', 'two sheets that cross: no order is right', CR.T, drawCross, () => [1.5, 3.4, 5.9, 6.9]);
+defWay('w-pixel', 'the screen, and two of its pixels', MP.T, drawMap, () => MP.path.map((_, k) => 0.8 + k * MP.hold + 0.6));
+defWay('w-pixel', 'the eye and two rays', TR.T, drawTwoRays, () => [1.2, TR.tA + TR.len + 0.1, TR.tB + TR.len + 0.1]);
+
+// ---------- ways of showing the buffer: an array for every pixel ----------
+
+// ---- the eye, and the screen's arrays in step ----
+// Left, the glass in space with the eye and its screen. Right, the same screen from the front, every pixel with its
+// own little array. As each sheet is drawn on the left, it goes into the arrays of the pixels it covers on the right,
+// each at its own place. Then one pixel is picked out in both, with its ray on the left and its array, large, below.
+const SY = { T: 16.4, draw: [1, 0, 3, 2], t0: 0.8, gap: 1.6, probe: [[1, 2], [4, 2], [7, 3], [5, 4]], hold: 1.9, cell: 86, gx: 990, gy: 170 };
+SY.tp = SY.t0 + 4 * SY.gap + 0.6;
+function drawSynced(ctx, t) {
+  const P = fanView(350, 470, 0.95), { cell, gx, gy } = SY, tOf = (q) => SY.t0 + SY.draw.indexOf(q) * SY.gap;
+  ctx.save(); ctx.globalAlpha *= wFade(t, SY.T);
+  const k = clamp(Math.floor((t - SY.tp) / SY.hold), 0, SY.probe.length - 1), u = t - SY.tp - k * SY.hold, on = seg(t, SY.tp, SY.tp + 0.3);
+  const from = SY.probe[Math.max(0, k - 1)], to = SY.probe[k], mv = seg(u, 0, 0.45), pc = lerp(from[0], to[0], mv), pr = lerp(from[1], to[1], mv);
+  fanDraw(ctx, P, { sa: [0, 1, 2, 3].map((q) => seg(t, tOf(q), tOf(q) + 0.6)), rays: on > 0 ? [{ c: to[0], r: to[1], p: seg(u, 0.45, 1.0, linear), a: on * (1 - seg(u, SY.hold - 0.25, SY.hold) * (k < SY.probe.length - 1 ? 1 : 0)) }] : [], marks: on > 0 ? [[pc, pr, on]] : [] });
+  // the screen from the front
+  for (let r = 0; r < FAN.rows; r++) for (let c = 0; c < FAN.cols; c++) {
+    const x = gx + c * cell, y = gy + r * cell, hits = fanHits(c, r);
+    ctx.fillStyle = C.panel; ctx.fillRect(x, y, cell, cell);
+    for (const q of hits) { const f = bump(t, tOf(q) + 0.15, 1.1); if (f > 0) { ctx.fillStyle = hexA(OIT.cols[q], 0.34 * f); ctx.fillRect(x, y, cell, cell); } }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.strokeRect(x, y, cell, cell);
+    for (let s = 0; s < 4; s++) { ctx.lineWidth = 1; ctx.strokeStyle = C.line2; ctx.strokeRect(x + 7 + s * 18.5, y + 19, 16, 48); }
+    const p = (q) => seg(t, tOf(q) + 0.75 + c * 0.03, tOf(q) + 1.2 + c * 0.03);
+    hits.forEach((q, i) => {
+      const slot = hits.slice(0, i).reduce((n, j) => n + p(j), 0);   // the nearer ones that are in already sit before it
+      ctx.fillStyle = hexA(OIT.cols[q], p(q)); ctx.fillRect(x + 8.5 + slot * 18.5, y + 20.5, 13, 45);
+    });
+  }
+  // the pixel picked out, and its array, large
+  if (on > 0.003) {
+    const x = gx + (pc + 0.5) * cell, y = gy + (pr + 0.5) * cell, ay = 870, cw = 124, ch = 96, ax = gx + (FAN.cols * cell) / 2 - 2 * cw, a = fanHits(...from), b = fanHits(...to);
+    ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y + cell / 2); ctx.lineTo(ax + 2 * cw, ay - ch / 2 - 12); ctx.stroke();
+    ctx.lineWidth = 4.5; ctx.strokeStyle = hexA(C.fg, on); ctx.strokeRect(x - cell / 2, y - cell / 2, cell, cell);
+    for (let i = 0; i < 4; i++) drawCell(ctx, ax + (i + 0.5) * cw, ay, cw, ch, { a: on });
+    for (let q = 0; q < 4; q++) {
+      const ia = a.indexOf(q), ib = b.indexOf(q), al = lerp(ia < 0 ? 0 : 1, ib < 0 ? 0 : 1, mv); if (al <= 0.003) continue;
+      wChip(ctx, ax + (lerp(ia < 0 ? ib : ia, ib < 0 ? ia : ib, mv) + 0.5) * cw, ay, cw * 0.72, ch * 0.66, q, al * on, 14);
+    }
+    wText(ctx, 'near', ax - 16, ay, { px: 24, color: C.dim, align: 'right', a: on }); wText(ctx, 'far', ax + 4 * cw + 16, ay, { px: 24, color: C.dim, a: on });
+  }
+  ctx.restore();
+}
+
+// ---- a tower on every pixel ----
+// The screen lying flat, seen from a corner, and on every pixel a tower of bricks: what the pixel has behind it, the
+// farthest at the bottom. Each sheet that is drawn puts a brick into the tower of every pixel it covers; where it is
+// nearer than what is there it lands on top, where it is farther the bricks above it rise to let it in. At the end one
+// tower is picked out, with the same bricks as an array beside it.
+const TW = { T: 14, hw: 80, hh: 40, bh: 40, ox: 800, oy: 290, draw: [1, 0, 3, 2], t0: 0.7, gap: 2.0, focus: [3, 2], lift: 210 };
+TW.tf = TW.t0 + 4 * TW.gap + 0.5;
+function twBrick(ctx, c, r, lvl, thick, q, dim, lift = 0) {
+  if (thick <= 0.01) return;
+  const x = TW.ox + (c - r) * TW.hw, y = TW.oy + (c + r + 1) * TW.hh - lift, w = TW.hw * 0.84, h = TW.hh * 0.84, yt = y - (lvl + thick) * TW.bh, yb = y - lvl * TW.bh, col = OIT.cols[q];
+  const face = (pts, shade) => { ctx.beginPath(); pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fillStyle = mixHex(col, C.bg, 1 - (1 - shade) * dim); ctx.fill(); };
+  face([[x - w, yt], [x, yt + h], [x, yb + h], [x - w, yb]], 0.3);
+  face([[x, yt + h], [x + w, yt], [x + w, yb], [x, yb + h]], 0.52);
+  face([[x, yt - h], [x + w, yt], [x, yt + h], [x - w, yt]], 0);
+}
+function drawTowers(ctx, t) {
+  const tOf = (q) => TW.t0 + TW.draw.indexOf(q) * TW.gap, [fc, fr] = TW.focus, foc = seg(t, TW.tf, TW.tf + 0.7);
+  ctx.save(); ctx.globalAlpha *= wFade(t, TW.T);
+  // the screen: every pixel a tile, lit as a sheet is drawn over it
+  for (let r = 0; r < PT.rows; r++) for (let c = 0; c < PT.cols; c++) {
+    const x = TW.ox + (c - r) * TW.hw, y = TW.oy + (c + r + 1) * TW.hh, dim = c === fc && r === fr ? 1 : 1 - 0.7 * foc;
+    ctx.beginPath(); ctx.moveTo(x, y - TW.hh); ctx.lineTo(x + TW.hw, y); ctx.lineTo(x, y + TW.hh); ctx.lineTo(x - TW.hw, y); ctx.closePath();
+    let tint = null, f = 0; for (const o of PT.objs) if (ptCovers(o, c, r)) { const v = bump(t, tOf(o.q) + 0.05, 1.0); if (v > f) { f = v; tint = o.q; } }
+    ctx.fillStyle = tint == null ? hexA(C.panel, dim) : mixHex(C.panel, OIT.cols[tint], 0.5 * f, dim); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, dim); ctx.stroke();
+  }
+  // the towers, the pixels at the back first; the one picked out rises clear of the rest and is drawn last
+  const tower = (c, r, d, dim, lift) => {
+    const here = PT.objs.filter((o) => ptCovers(o, c, r)), p = (o) => seg(t, tOf(o.q) + 0.7 + d * 0.035, tOf(o.q) + 1.35 + d * 0.035);
+    here.map((o) => ({ o, lvl: here.reduce((n, j) => n + (j.z(c, r) > o.z(c, r) ? p(j) : 0), 0) })).sort((a, b) => a.lvl - b.lvl).forEach(({ o, lvl }) => twBrick(ctx, c, r, lvl, p(o), o.q, dim, lift));
+  };
+  for (let d = 0; d <= PT.cols + PT.rows - 2; d++) for (let c = Math.max(0, d - PT.rows + 1); c <= Math.min(PT.cols - 1, d); c++) if (!(c === fc && d - c === fr && foc > 0)) tower(c, d - c, d, 1 - 0.72 * foc, 0);
+  if (foc > 0) tower(fc, fr, fc + fr, 1, TW.lift * foc);
+  // one tower, and its bricks as an array: the top one, the nearest, first
+  if (foc > 0.003) {
+    const arr = ptSorted(fc, fr, PT.objs.length), cw = 112, ch = 88, ax = 1380, ay = 900, top = [TW.ox + (fc - fr) * TW.hw, TW.oy + (fc + fr + 1) * TW.hh - TW.lift * foc - (arr.length / 2) * TW.bh];
+    ctx.strokeStyle = hexA(C.fg, 0.4 * foc); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(top[0] + TW.hw * 0.84 + 8, top[1]); ctx.lineTo(ax + 2 * cw, ay - ch / 2 - 14); ctx.stroke();
+    wArray(ctx, ax + 2 * cw, ay, cw, ch, 4, arr.map((o) => o.q), { a: foc });
+    wText(ctx, 'near', ax + 4, ay + ch / 2 + 28, { px: 24, color: C.dim, a: foc }); wText(ctx, 'far', ax + 4 * cw - 4, ay + ch / 2 + 28, { px: 24, color: C.dim, align: 'right', a: foc });
+  }
+  ctx.restore();
+}
+
+// ---- drawn at once, or kept and drawn at the end ----
+// One pixel, twice, and the same four sheets arriving in the same order. Above, each is blended into the pixel as it
+// comes. Below, each is put into the pixel's array at its place, nothing is drawn, and only when all are in is the
+// array blended, the farthest first. The two pixels end up different.
+const KP = { T: 13, order: [1, 0, 3, 2], t0: 0.9, gap: 1.6, yA: 330, yB: 740, px: 1600, ax: 860, cw: 120, ch: 98, a: 0.62 };
+KP.tr = KP.t0 + 3 * KP.gap + 1.7;
+function drawKeep(ctx, t) {
+  const { yA, yB, px, ax, cw, ch } = KP, tOf = (q) => KP.t0 + KP.order.indexOf(q) * KP.gap, slotX = (i) => ax + (i + 0.5) * cw;
+  ctx.save(); ctx.globalAlpha *= wFade(t, KP.T);
+  wText(ctx, 'blended as they come', 130, yA - 118, { px: 30 }); wText(ctx, 'kept in order, blended at the end', 130, yB - 118, { px: 30 });
+  for (let i = 0; i < 4; i++) drawCell(ctx, slotX(i), yB, cw, ch);
+  wText(ctx, 'near', ax + 4, yB + ch / 2 + 28, { px: 24, color: C.dim }); wText(ctx, 'far', ax + 4 * cw - 4, yB + ch / 2 + 28, { px: 24, color: C.dim, align: 'right' });
+  // the pixel above takes each coat as it lands; the one below, the array's entries at the end, the farthest first
+  const tRes = (q) => KP.tr + (3 - q) * 0.5;
+  const top = KP.order.reduce((rgb, q) => wOver(rgb, OIT.cols[q], KP.a * seg(t, tOf(q) + 1.15, tOf(q) + 1.35)), hexRgb(C.panel));
+  const bot = [3, 2, 1, 0].reduce((rgb, q) => wOver(rgb, OIT.cols[q], KP.a * seg(t, tRes(q) + 0.45, tRes(q) + 0.65)), hexRgb(C.panel));
+  wPixel(ctx, px, yA, 170, top, 1, seg(t, tRes(0) + 0.8, tRes(0) + 1.2)); wPixel(ctx, px, yB, 170, bot);
+  for (const q of KP.order) {
+    const t0 = tOf(q), inn = seg(t, t0, t0 + 0.45), go = seg(t, t0 + 0.6, t0 + 1.2); if (inn <= 0) continue;
+    const idx = KP.order.reduce((n, j) => n + (j < q ? seg(t, tOf(j) + 0.7, tOf(j) + 1.15) : 0), 0);   // the nearer ones that came later move it along
+    const x0 = lerp(130, 440, inn), w = cw * 0.72, h = ch * 0.66;
+    wChip(ctx, lerp(x0, px, go), yA, w, h, q, inn * (1 - seg(go, 0.8, 1)), 14);
+    wChip(ctx, go >= 1 ? slotX(idx) : lerp(x0, slotX(idx), go), yB, w, h, q, inn, 14);
+    const res = seg(t, tRes(q), tRes(q) + 0.5); if (res > 0 && res < 1) wChip(ctx, lerp(slotX(idx), px, res), yB, w, h, q, 1 - seg(res, 0.8, 1), 14);
+  }
+  ctx.restore();
+}
+
+defWay('w-buffer', 'the eye, and the screen\u2019s arrays in step', SY.T, drawSynced, () => [...SY.draw.map((_, k) => SY.t0 + k * SY.gap + 1.5), ...SY.probe.map((_, k) => SY.tp + k * SY.hold + 1.1)]);
+defWay('w-buffer', 'a tower on every pixel', TW.T, drawTowers, () => [...TW.draw.map((_, k) => TW.t0 + k * TW.gap + 1.9), TW.tf + 0.8]);
+defWay('w-buffer', 'blended at once, or kept for the end', KP.T, drawKeep, () => [...KP.order.map((_, k) => KP.t0 + k * KP.gap + 1.4), KP.tr + 2.3, KP.tr + 3.3]);
+
+// ---------- ways of showing that fragments are threads ----------
+
+// ---- a timeline of the threads ----
+// Six threads, time running to the right. Every bar is one run of the pixel's code, in the colour of the sheet it is
+// for; the bars start as the sheets are drawn. The four runs for one pixel are picked out: they overlap in time, and
+// whenever one of them is running it is joined to that pixel's one array.
+const TL = { T: 12, x0: 480, x1: 1800, end: 7.6, y0: 200, lane: 92, bh: 58, s0: 0.7, s1: 8.4, focus: [3, 2], drawn: [[1, 0.3], [0, 1.5], [3, 2.9], [2, 4.3]],
+  // lane, colour, from, to, and 1 for the four runs of the pixel picked out
+  bars: [[0, 1, 0.3, 2.5], [1, 1, 0.45, 2.9, 1], [2, 1, 0.6, 2.3], [3, 0, 1.5, 3.9, 1], [4, 0, 1.65, 3.6], [5, 0, 1.8, 4.2], [2, 0, 2.55, 4.4], [0, 3, 2.9, 5.3, 1], [1, 3, 3.2, 5.0], [4, 3, 3.9, 6.2], [5, 3, 4.5, 6.8],
+    [3, 2, 4.3, 6.4, 1], [2, 2, 4.7, 6.9], [1, 2, 5.3, 7.2], [0, 2, 5.6, 7.3]] };
+function drawTimeline(ctx, t) {
+  const X = (s) => lerp(TL.x0, TL.x1, s / TL.end), now = TL.end * seg(t, TL.s0, TL.s1, linear), laneY = (i) => TL.y0 + i * TL.lane, ax = 1140, ay = 900, cw = 112, ch = 88;
+  ctx.save(); ctx.globalAlpha *= wFade(t, TL.T); ctx.lineCap = 'round';
+  // the screen, small: each sheet lights the pixels it covers as it is drawn; one pixel is picked out
+  const g = 34, sx = 70, sy = 330;
+  for (let r = 0; r < PT.rows; r++) for (let c = 0; c < PT.cols; c++) {
+    ctx.fillStyle = C.panel; ctx.fillRect(sx + c * g, sy + r * g, g, g);
+    for (const [q, at] of TL.drawn) { const o = PT.objs.find((v) => v.q === q), f = ptCovers(o, c, r) ? bump(now, at - 0.05, 1.0) : 0; if (f > 0) { ctx.fillStyle = hexA(OIT.cols[q], 0.55 * f); ctx.fillRect(sx + c * g, sy + r * g, g, g); } }
+    ctx.lineWidth = 1; ctx.strokeStyle = C.line2; ctx.strokeRect(sx + c * g, sy + r * g, g, g);
+  }
+  const fp = [sx + (TL.focus[0] + 0.5) * g, sy + (TL.focus[1] + 0.5) * g];
+  ctx.lineWidth = 3.5; ctx.strokeStyle = C.fg; ctx.strokeRect(fp[0] - g / 2, fp[1] - g / 2, g, g);
+  // that pixel's array, joined to it round the outside
+  ctx.strokeStyle = hexA(C.fg, 0.35); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fp[0], fp[1] + g / 2); ctx.lineTo(fp[0], ay); ctx.lineTo(ax - 2 * cw - 22, ay); ctx.stroke();
+  const active = TL.bars.filter((b) => b[4] && now >= b[2] && now <= b[3]);
+  wArray(ctx, ax, ay, cw, ch, 4, [], { lit: active.length ? 1 : 0, outline: 1, time: t });
+  // the threads and their runs, as far as time has got
+  for (let i = 0; i < 6; i++) { wThread(ctx, 410, laneY(i), 54, null); ctx.strokeStyle = hexA(C.fg, 0.07); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(TL.x0, laneY(i)); ctx.lineTo(TL.x1, laneY(i)); ctx.stroke(); }
+  for (const [lane, q, from, to, pick] of TL.bars) {
+    if (now <= from) continue;
+    const x = X(from), w = Math.max(6, X(Math.min(to, now)) - x), y = laneY(lane) - TL.bh / 2;
+    rr(ctx, x, y, w, TL.bh, 10); ctx.fillStyle = hexA(OIT.cols[q], pick ? 1 : 0.3); ctx.fill();
+    if (pick) { ctx.lineWidth = 3; ctx.strokeStyle = C.fg; ctx.stroke(); if (w > 40) { ctx.lineWidth = 3; ctx.strokeStyle = C.bg; ctx.strokeRect(x + 14, laneY(lane) - 9, 18, 18); } }
+  }
+  for (const [lane, q] of active) { ctx.strokeStyle = hexA(OIT.cols[q], 0.9); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(X(now), laneY(lane) + TL.bh / 2); ctx.lineTo(ax, ay - ch / 2 - 14); ctx.stroke(); }
+  // now
+  if (now < TL.end) { ctx.strokeStyle = hexA(C.fg, 0.75); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(now), TL.y0 - 62); ctx.lineTo(X(now), laneY(5) + 52); ctx.stroke(); }
+  ctx.strokeStyle = hexA(C.muted, 0.8); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(TL.x0, laneY(5) + 70); ctx.lineTo(TL.x1, laneY(5) + 70); ctx.moveTo(TL.x1 - 14, laneY(5) + 60); ctx.lineTo(TL.x1, laneY(5) + 70); ctx.lineTo(TL.x1 - 14, laneY(5) + 80); ctx.stroke();
+  wText(ctx, 'time', TL.x1 - 26, laneY(5) + 98, { px: 26, align: 'right' });
+  ctx.restore();
+}
+
+// ---- the same code, four times ----
+// One pixel with four sheets over it, and the pixel's code once for each of them: four threads, each on its own line
+// of the same three, none waiting for another. Every load and every store goes to the pixel's one array.
+const SX = { T: 12, order: [1, 0, 3, 2], t0: 0.8, gap: 1.0, lines: ['a = load(pixel)', 'insert(a, me)', 'store(pixel, a)'], dur: [[1.3, 1.5, 1.1], [1.6, 1.0, 1.4], [1.0, 1.7, 1.2], [1.4, 1.2, 1.0]], ax: 1130, ay: 900, cw: 120, ch: 92 };
+function drawSameCode(ctx, t) {
+  ctx.save(); ctx.globalAlpha *= wFade(t, SX.T); ctx.lineCap = 'round';
+  // the pixel, and what is drawn over it
+  const pxc = [240, 420];
+  ctx.fillStyle = C.panel; ctx.fillRect(pxc[0] - 80, pxc[1] - 80, 160, 160); ctx.lineWidth = 3; ctx.strokeStyle = C.fg; ctx.strokeRect(pxc[0] - 80, pxc[1] - 80, 160, 160);
+  SX.order.forEach((q, k) => { const a = seg(t, SX.t0 + k * SX.gap, SX.t0 + k * SX.gap + 0.4); rr(ctx, pxc[0] - 96 + k * 22, pxc[1] - 20 - k * 26, 126, 96, 10); ctx.fillStyle = hexA(OIT.cols[q], 0.5 * a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(OIT.cols[q], a); ctx.stroke(); });
+  let lit = 0;
+  SX.order.forEach((q, k) => {
+    const cx = 640 + k * 340, top = 190, s0 = SX.t0 + k * SX.gap + 0.7, pop = backOut(clamp((t - s0 + 0.45) / 0.3, 0, 1)); if (pop <= 0.01) return;
+    const ends = SX.dur[k].reduce((acc, d) => [...acc, acc[acc.length - 1] + d], [s0]), done = seg(t, ends[3], ends[3] + 0.4), link = [SX.ax + (k - 1.5) * 70, SX.ay - SX.ch / 2 - 14];
+    ctx.save(); ctx.translate(cx, top + 210); ctx.scale(pop, pop); ctx.translate(-cx, -(top + 210)); ctx.globalAlpha *= 1 - 0.5 * done;
+    drawCard(ctx, [cx - 150, top, 300, 420]); wThread(ctx, cx, top + 70, 72, q);
+    SX.lines.forEach((line, i) => {
+      const on = t >= ends[i] && t < ends[i + 1] ? 1 : 0, y = top + 190 + i * 78;
+      if (on) { rr(ctx, cx - 138, y - 30, 276, 60, 8); ctx.fillStyle = hexA(OIT.cols[q], 0.3); ctx.fill(); }
+      wText(ctx, line, cx - 126, y, { px: 27, family: MONO, color: on ? C.fg : C.muted });
+    });
+    ctx.restore();
+    // its line to the array, and what travels on it: up for a load, down for a store
+    ctx.strokeStyle = hexA(OIT.cols[q], 0.35 * (1 - 0.6 * done) * clamp(pop, 0, 1)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + 420); ctx.lineTo(link[0], link[1]); ctx.stroke();
+    [[0, 1], [2, 0]].forEach(([i, up]) => {
+      const u = (t - ends[i]) / 0.7; if (u <= 0 || u >= 1) return;
+      const v = up ? smooth(u) : 1 - smooth(u), x = lerp(cx, link[0], 1 - v), y = lerp(top + 420, link[1], 1 - v);
+      ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.fillStyle = OIT.cols[q]; ctx.fill(); lit = Math.max(lit, bump(u, 0, 1));
+    });
+  });
+  wArray(ctx, SX.ax, SX.ay, SX.cw, SX.ch, 4, [], { lit, outline: 1, time: t });
+  wText(ctx, 'pixel', SX.ax - 2 * SX.cw - 24, SX.ay, { px: 27, family: MONO, align: 'right' });
+  ctx.restore();
+}
+
+// ---- a thread in the pixel for every sheet ----
+// The screen from the front. Each sheet that is drawn leaves a thread in every pixel it covers: a pixel under three
+// sheets ends up with three. Then one pixel is picked out and its four threads step out of it, over its one array.
+const CN = { T: 13.5, cell: 108, x0: 110, y0: 216, draw: [1, 0, 3, 2], t0: 0.7, gap: 1.7, focus: [3, 2], sub: [[-25, -25], [25, -25], [-25, 25], [25, 25]] };
+CN.tf = CN.t0 + 4 * CN.gap + 0.3;
+function drawCount(ctx, t) {
+  const { cell, x0, y0 } = CN, tOf = (q) => CN.t0 + CN.draw.indexOf(q) * CN.gap, [fc, fr] = CN.focus, foc = seg(t, CN.tf, CN.tf + 0.6), out = seg(t, CN.tf + 0.5, CN.tf + 1.5), arr = seg(t, CN.tf + 1.5, CN.tf + 2.0);
+  const tx = (j) => 1200 + j * 150, ty = 400, ax = 1425, ay = 700, cw = 124, ch = 96;
+  ctx.save(); ctx.globalAlpha *= wFade(t, CN.T); ctx.lineCap = 'round';
+  for (let r = 0; r < PT.rows; r++) for (let c = 0; c < PT.cols; c++) {
+    const x = x0 + c * cell, y = y0 + r * cell, me = c === fc && r === fr, dim = me ? 1 : 1 - 0.72 * foc, here = CN.draw.filter((q) => ptCovers(PT.objs.find((o) => o.q === q), c, r));
+    ctx.fillStyle = hexA(C.panel, dim); ctx.fillRect(x, y, cell, cell);
+    for (const q of here) { const f = bump(t, tOf(q) + 0.05, 1.0); if (f > 0) { ctx.fillStyle = hexA(OIT.cols[q], 0.4 * f * dim); ctx.fillRect(x, y, cell, cell); } }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, dim); ctx.strokeRect(x, y, cell, cell);
+    here.forEach((q, j) => {
+      const k = backOut(clamp((t - tOf(q) - 0.55 - (c + r) * 0.03) / 0.3, 0, 1)); if (k <= 0) return;
+      const from = [x + cell / 2 + CN.sub[j][0], y + cell / 2 + CN.sub[j][1]], m = me ? out : 0;
+      wThread(ctx, lerp(from[0], tx(j), m), lerp(from[1], ty, m), lerp(40, 116, m) * k, q, { a: dim });
+    });
+  }
+  ctx.lineWidth = 4.5; ctx.strokeStyle = hexA(C.fg, foc); ctx.strokeRect(x0 + fc * cell, y0 + fr * cell, cell, cell);
+  if (arr > 0.003) {
+    for (let j = 0; j < 4; j++) { ctx.strokeStyle = hexA(OIT.cols[CN.draw[j]], 0.7 * arr); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tx(j), ty + 66); ctx.lineTo(ax + (j - 1.5) * 70, ay - ch / 2 - 14); ctx.stroke(); }
+    wArray(ctx, ax, ay, cw, ch, 4, [], { a: arr, outline: 1, time: t });
+  }
+  ctx.restore();
+}
+
+defWay('w-threads', 'a timeline of the threads', TL.T, drawTimeline, () => TL.drawn.map(([, at]) => TL.s0 + ((at + 0.9) / TL.end) * (TL.s1 - TL.s0)).concat([TL.s1 + 0.2]));
+defWay('w-threads', 'the same code, four times', SX.T, drawSameCode, () => SX.order.map((_, k) => SX.t0 + k * SX.gap + 1.2).concat([8.6]));
+defWay('w-threads', 'a thread in the pixel for every sheet', CN.T, drawCount, () => [...CN.draw.map((_, k) => CN.t0 + k * CN.gap + 1.3), CN.tf + 2.2]);
+
+// ---------- ways of showing the race, and the lock ----------
+// Every way plays the same two halves. First with nothing to stop them: two threads (amber, then blue, the nearer one)
+// both read the pixel's empty array, each puts itself into what it read, each writes that back; the second write lands
+// on the first, and amber is gone. Then with a lock: the second waits until the first has written, reads an array that
+// has amber in it, and both end up in it.
+
+// Two threads that read, change and write back. ev: for A (amber) and B (blue), when it reads, when it inserts, and
+// when its write lands. Gives, at time t: each one's copy, the shared array, and what the last write wiped out.
+function rmwState(t, ev) {
+  const th = [{ q: 1, ...ev.A }, { q: 0, ...ev.B }], byWrite = [...th].sort((a, b) => a.write - b.write);
+  const sharedAt = (time) => { let arr = []; for (const h of byWrite) if (h.final && h.write <= time) arr = h.final; return arr; };
+  for (const h of byWrite) { h.snap = sharedAt(h.read); h.final = [...h.snap, h.q].sort((a, b) => a - b); }
+  const last = [...byWrite].reverse().find((h) => h.write <= t), before = last ? sharedAt(last.write - 1e-6) : [];
+  return { th, shared: sharedAt(t), lost: last ? before.filter((q) => !last.final.includes(q)).map((q) => ({ q, at: before.indexOf(q), age: t - last.write })) : [], wrote: last ? t - last.write : -1 };
+}
+// What a thread holds at time t: what it read, and from its insert on, itself among it (the entries behind it moving over).
+function rmwCopy(h, t) {
+  if (t < h.read) return null;
+  const p = seg(t, h.insert, h.insert + 0.45);
+  return h.final.map((q, i) => (q === h.q ? { q, at: i, a: p, pop: backOut(p) } : { q, at: lerp(h.snap.indexOf(q), i, p), a: 1 })).filter((e) => e.a > 0.003);
+}
+const RMW = {
+  race: { A: { read: 0.8, insert: 2.4, write: 4.6 }, B: { read: 1.3, insert: 2.9, write: 5.8 }, res: 6.5, T: 8.4 },
+  lock: { A: { read: 1.4, insert: 2.6, write: 4.3 }, B: { read: 5.3, insert: 6.5, write: 8.2 }, res: 8.9, T: 10.4, take: [0.9, 4.9], free: [4.6, 8.5], want: 1.2 },
+  fly: 0.7,
+};
+// which half is playing, its own time, and how far it is in (it fades in and out, so one half hands over to the other)
+function rmwHalf(t) { const lock = t >= RMW.race.T, H = lock ? RMW.lock : RMW.race, u = lock ? t - RMW.race.T : t; return { lock, H, u, a: seg(u, 0, 0.4) * (1 - seg(u, H.T - 0.55, H.T - 0.05)) }; }
+// who holds the lock at time u of the locked half (-1: nobody), and how far it is shut
+function rmwHolder(u) { const L = RMW.lock; for (let i = 0; i < 2; i++) if (u >= L.take[i] && u < L.free[i]) return { i, shut: seg(u, L.take[i], L.take[i] + 0.2) }; return { i: -1, shut: 0 }; }
+
+// ---- each thread's own copy (and, dressed up, two people and a whiteboard) ----
+// The shared array in the middle, a thread on each side. A read brings a copy of the array down to the thread; the
+// thread puts itself into its copy; a write carries the copy back up, in place of whatever is there. With people: the
+// array is a whiteboard, the copies are their notebooks, and the lock is the one pen you need in your hand at the board.
+function drawCopies(ctx, t, people = false) {
+  const { H, u, a, lock } = rmwHalf(t), S = rmwState(u, H), sx = 960, sy = people ? 250 : 260, cw = 130, ch = 104, kw = 84, kh = 68;
+  const side = people ? [{ x: 400, cx: 640, cy: 800, hand: [452, 806] }, { x: 1520, cx: 1280, cy: 800, hand: [1468, 806] }] : [{ x: 430, cx: 430, cy: 590 }, { x: 1490, cx: 1490, cy: 590 }];
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineCap = 'round';
+  // the shared array (the whiteboard)
+  if (people) { rr(ctx, sx - 2 * cw - 46, sy - ch / 2 - 44, 4 * cw + 92, ch + 88, 14); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.fg2; ctx.stroke(); }
+  wArray(ctx, sx, sy, cw, ch, 4, [...S.shared, ...S.lost.map((e) => ({ q: e.q, at: e.at, a: 1 - seg(e.age, 0.5, 1.2), lift: 90 * seg(e.age, 0, 0.8, easeOut), lost: true }))], { lit: flash(S.wrote, 0, 0.6), outline: people ? 0 : 1, time: t });
+  // what the pixel shows in the end: with an entry missing, the wrong colour
+  if (!people) {
+    const res = seg(u, H.res, H.res + 0.4), fin = rmwState(99, H).shared, px = sx + 2 * cw + 190;
+    ctx.strokeStyle = hexA(C.fg2, 0.7); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - 110, sy); ctx.lineTo(px - 78, sy); ctx.moveTo(px - 90, sy - 10); ctx.lineTo(px - 78, sy); ctx.lineTo(px - 90, sy + 10); ctx.stroke();
+    wPixel(ctx, px, sy, ch, wBlend([...fin].reverse(), 0.6, C.panel), 1, fin.length < 2 ? res : 0, res);
+  }
+  // the lock (the pen): free, or with whoever holds it
+  if (lock) {
+    const hold = rmwHolder(u), L = RMW.lock, col = hold.i < 0 ? C.fg2 : OIT.cols[[1, 0][hold.i]];
+    if (people) {
+      const rest = [sx, sy + ch / 2 + 82], pos = [0, 1].reduce((p, i) => { const m = seg(u, L.take[i], L.take[i] + 0.45) * (1 - seg(u, L.free[i], L.free[i] + 0.45)); return [lerp(p[0], side[i].hand[0], m), lerp(p[1], side[i].hand[1], m)]; }, rest);
+      ctx.save(); ctx.translate(pos[0], pos[1]); ctx.rotate(-0.5); rr(ctx, -30, -8, 60, 16, 6); ctx.fillStyle = col; ctx.fill(); ctx.fillStyle = C.bg; ctx.fillRect(18, -8, 5, 16); ctx.restore();
+    } else wLock(ctx, sx, sy - ch / 2 - 62, 1.25, hold.shut, col);
+  }
+  S.th.forEach((h, i) => {
+    const P = side[i], waiting = lock && i === 1 && u >= RMW.lock.want && u < RMW.lock.take[1], wa = waiting ? 0.55 + 0.25 * Math.sin(t * 5) : 1;
+    if (people) drawFigure(ctx, P.x, 1010, 1.5, { ink: OIT.cols[h.q], flip: i === 1, a: wa });
+    else wThread(ctx, P.x, 790, 130, h.q, { a: wa });
+    // its copy: on its way down after the read, with the thread from then on, on its way back up for the write
+    const down = seg(u, h.read, h.read + RMW.fly), up = seg(u, h.write - RMW.fly, h.write), copy = rmwCopy(h, u); if (!copy || up >= 1) return;
+    const m = down * (1 - up), x = lerp(sx, P.cx, m), y = lerp(sy, P.cy, m), w = lerp(cw, kw, m), hh = lerp(ch, kh, m);
+    if (people && m > 0.5) { rr(ctx, x - 2 * w - 14, y - hh / 2 - 14, 4 * w + 28, hh + 28, 8); ctx.fillStyle = hexA(C.paper, (m - 0.5) * 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = hexA(OIT.cols[h.q], (m - 0.5) * 2); ctx.stroke(); }
+    wArray(ctx, x, y, w, hh, 4, copy.map((e) => ({ ...e, a: e.a })), { a: 0.35 + 0.65 * Math.min(1, m * 3 + up) });
+  });
+  ctx.restore();
+}
+const rmwMoments = () => { const R = RMW.race, L = RMW.lock, o = R.T; return [R.B.read + 0.8, R.B.insert + 0.6, R.A.write + 0.1, R.B.write + 0.9, R.res + 0.5, o + L.A.read + 0.8, o + L.A.write + 0.2, o + L.B.read + 0.8, o + L.B.insert + 0.6, o + L.res + 0.5]; };
+
+// ---- a timeline, without the lock and with it ----
+// Time runs to the right, twice: above with no lock, below with one. Each thread is a row of three boxes, read,
+// insert, write; under them, what is in the array as time goes. Above, both reads come before either write. Below,
+// the second thread waits for the first to finish.
+const RT = { T: 13.4, end: 7.2, x0: 440, x1: 1800, s0: 0.7, s1: 9.6, bh: 62,
+  rows: [
+    { y: 130, lock: false, A: [['read', 0.5, 1.4], ['insert', 1.4, 2.5], ['write', 2.5, 3.3]], B: [['read', 0.9, 1.8], ['insert', 1.8, 3.7], ['write', 3.7, 4.6]], states: [[0, []], [3.3, [1]], [4.6, [0], 1]] },
+    { y: 580, lock: true, A: [['read', 0.5, 1.4], ['insert', 1.4, 2.5], ['write', 2.5, 3.3]], B: [['waits', 0.9, 3.3], ['read', 3.3, 4.2], ['insert', 4.2, 5.4], ['write', 5.4, 6.2]], states: [[0, []], [3.3, [1]], [6.2, [0, 1]]] },
+  ] };
+function drawRaceTimeline(ctx, t) {
+  const X = (s) => lerp(RT.x0, RT.x1, s / RT.end), now = RT.end * seg(t, RT.s0, RT.s1, linear);
+  ctx.save(); ctx.globalAlpha *= wFade(t, RT.T); ctx.lineCap = 'round';
+  for (const row of RT.rows) {
+    const yA = row.y + 70, yB = row.y + 162, yS = row.y + 300;
+    wText(ctx, row.lock ? 'with a lock' : 'no lock', 110, row.y + 116, { px: 30 });
+    wText(ctx, 'the array', RT.x0 - 28, yS, { px: 26, align: 'right' });
+    ctx.strokeStyle = hexA(C.fg, 0.12); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(RT.x0, yS); ctx.lineTo(RT.x1, yS); ctx.stroke();
+    [[1, yA, row.A], [0, yB, row.B]].forEach(([q, y, boxes]) => {
+      wThread(ctx, RT.x0 - 62, y, 60, q);
+      // while it holds the lock: a line over its boxes, from the lock
+      if (row.lock) { const from = boxes.find((b) => b[0] === 'read')[1], to = boxes[boxes.length - 1][2]; if (now > from) { ctx.strokeStyle = OIT.cols[q]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(from) + 26, y - RT.bh / 2 - 14); ctx.lineTo(X(Math.min(to, now)), y - RT.bh / 2 - 14); ctx.stroke(); wLock(ctx, X(from) + 8, y - RT.bh / 2 - 10, 0.5, 1, OIT.cols[q]); } }
+      for (const [name, from, to] of boxes) {
+        if (now <= from) continue;
+        const x = X(from) + 3, w = Math.max(6, X(Math.min(to, now)) - X(from) - 6), wait = name === 'waits';
+        // a read looks down at the array as it starts; a write lands in it as it ends
+        if (name === 'read') { ctx.strokeStyle = hexA(OIT.cols[q], 0.8); ctx.lineWidth = 3; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.moveTo(X(from) + 16, yS - 30); ctx.lineTo(X(from) + 16, y + RT.bh / 2); ctx.stroke(); ctx.setLineDash([]); }
+        if (name === 'write' && now >= to) { ctx.strokeStyle = hexA(OIT.cols[q], 0.8); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(to) - 16, y + RT.bh / 2); ctx.lineTo(X(to) - 16, yS - 34); ctx.moveTo(X(to) - 25, yS - 46); ctx.lineTo(X(to) - 16, yS - 34); ctx.lineTo(X(to) - 7, yS - 46); ctx.stroke(); }
+        rr(ctx, x, y - RT.bh / 2, w, RT.bh, 10); ctx.fillStyle = wait ? mixHex(C.bg, OIT.cols[q], 0.16) : OIT.cols[q]; ctx.fill();
+        if (wait) { ctx.lineWidth = 2; ctx.setLineDash([6, 7]); ctx.strokeStyle = hexA(OIT.cols[q], 0.7); ctx.stroke(); ctx.setLineDash([]); }
+        if (w > 120) wText(ctx, name, x + 18, y + 1, { px: 26, family: MONO, weight: 600, color: wait ? OIT.cols[q] : C.bg });
+      }
+    });
+    // what is in the array, each time it changes
+    row.states.forEach(([at, arr, lost], k) => {
+      const a = k ? seg(now, at, at + 0.15) : seg(t, 0.2, 0.6); if (a <= 0) return;
+      const x = X(at) + (k ? 104 : 96), before = k ? row.states[k - 1][1] : [];
+      wArray(ctx, x, yS, 44, 40, 4, [...arr, ...(lost ? before.filter((q) => !arr.includes(q)).map((q) => ({ q, at: before.indexOf(q) + 1.2, lift: 40, lost: true })) : [])], { a });
+    });
+  }
+  if (now < RT.end) { ctx.strokeStyle = hexA(C.fg, 0.75); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(now), 120); ctx.lineTo(X(now), 950); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---- the code, with two threads in it ----
+// The pixel's three lines once, and two threads each with its place in them and its own `a`. First they go through
+// the lines a step apart; then two more lines are there, lock and unlock, and the second thread stands at lock until
+// the first has passed unlock.
+const RC = { T: RMW.race.T + RMW.lock.T + 0.2, lines: ['lock(pixel)', 'a = load(pixel)', 'insert(a, me)', 'store(pixel, a)', 'unlock(pixel)'],
+  // per half: for A and B, when each of its lines starts (the lock half has five), and when it is done
+  race: { A: [0.7, 2.4, 3.9, 5.0], B: [1.2, 2.9, 5.1, 6.2] }, lock: { A: [0.5, 1.3, 2.6, 3.6, 4.5, 5.0], B: [1.1, 5.2, 6.5, 7.5, 8.4, 8.9] } };
+function drawRaceCode(ctx, t) {
+  const { H, u, a, lock } = rmwHalf(t), S = rmwState(u, H), m = lock ? 1 : 0, px = 960, py = 850, cw = 124, ch = 96, lineY = (i) => (lock ? 232 + i * 76 : 308 + (i - 1) * 88);
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineCap = 'round';
+  drawCard(ctx, [650, 150, 620, 470]);
+  const at = (lock ? RC.lock : RC.race), lineOf = (k) => { const s = at[k ? 'B' : 'A'], n = s.length - 1; for (let i = n - 1; i >= 0; i--) if (u >= s[i]) return u < s[n] ? i + (lock ? 0 : 1) : -1; return -1; };
+  const cur = [lineOf(0), lineOf(1)];
+  RC.lines.forEach((line, i) => {
+    if (!lock && (i === 0 || i === 4)) return;
+    const y = lineY(i);
+    cur.forEach((c, k) => { if (c !== i) return; const q = k ? 0 : 1, waits = lock && k === 1 && i === 0 && u < RMW.lock.take[1], al = waits ? 0.5 + 0.3 * Math.sin(t * 5) : 1; rr(ctx, k ? 960 : 664, y - 32, 296, 64, 8); ctx.fillStyle = hexA(OIT.cols[q], 0.26 * al); ctx.fill();
+      ctx.beginPath(); const tx = k ? 1246 : 674, d = k ? -1 : 1; ctx.moveTo(tx, y - 15); ctx.lineTo(tx + d * 22, y); ctx.lineTo(tx, y + 15); ctx.closePath(); ctx.fillStyle = hexA(OIT.cols[q], al); ctx.fill(); });
+    wText(ctx, line, 960, y + 1, { px: 31, family: MONO, align: 'center', color: cur.includes(i) ? C.fg : C.muted });
+  });
+  // each thread and its own a
+  S.th.forEach((h, k) => {
+    const x = k ? 1560 : 360, copy = rmwCopy(h, u) || [];
+    wThread(ctx, x, 250, 116, h.q);
+    wText(ctx, 'a', x - 2 * 78 - 22, 470, { px: 30, family: MONO, align: 'right' });
+    wArray(ctx, x, 470, 78, 64, 4, copy, { lit: Math.max(flash(u, h.read, 0.6), flash(u, h.insert, 0.5)) });
+    // what goes between its a and the pixel's array: up to it at a load, down from it at a store
+    [[h.read, 1], [h.write - RMW.fly, 0]].forEach(([s0, load]) => {
+      const v = (u - s0) / RMW.fly; if (v <= 0 || v >= 1) return;
+      const e = load ? smooth(v) : 1 - smooth(v), fx = lerp(px, x, e), fy = lerp(py, 470, e), w = lerp(cw, 78, e), hh = lerp(ch, 64, e);
+      wArray(ctx, fx, fy, w, hh, 4, load ? h.snap : h.final, { a: 0.85 });
+    });
+  });
+  // the pixel's array, and the lock beside it
+  wText(ctx, 'pixel', px - 2 * cw - 26, py, { px: 30, family: MONO, align: 'right' });
+  wArray(ctx, px, py, cw, ch, 4, [...S.shared, ...S.lost.map((e) => ({ q: e.q, at: e.at, a: 1 - seg(e.age, 0.5, 1.2), lift: 84 * seg(e.age, 0, 0.8, easeOut), lost: true }))], { lit: flash(S.wrote, 0, 0.6), outline: 1, time: t });
+  if (lock) { const hold = rmwHolder(u); wLock(ctx, px + 2 * cw + 70, py + 6, 1.2, hold.shut, hold.i < 0 ? C.fg2 : OIT.cols[[1, 0][hold.i]]); }
+  ctx.restore();
+}
+
+defWay('w-race', 'each thread\u2019s own copy', RMW.race.T + RMW.lock.T, (ctx, t) => drawCopies(ctx, t, false), rmwMoments);
+defWay('w-race', 'a timeline, without the lock and with it', RT.T, drawRaceTimeline, () => [1.9, 3.3, 5.2, 5.9, 9.0, 9.8]);
+defWay('w-race', 'the code, with two threads in it', RMW.race.T + RMW.lock.T, drawRaceCode, rmwMoments);
+defWay('w-race', 'two people and a whiteboard', RMW.race.T + RMW.lock.T, (ctx, t) => drawCopies(ctx, t, true), rmwMoments);
+
+// ---------- the parts of the transparency section, in the order of the flow; and, last in each, what was built before ----------
+const WAY_PARTS = [['w-order', 'Why order matters'], ['w-pixel', 'Order per pixel'], ['w-buffer', 'An array per pixel'], ['w-threads', 'Fragments are threads'], ['w-race', 'Race and lock']];
+defWay('w-order', 'the same scene in three orders (as built)', blPlan(WAY_BLEND).T, (ctx, t) => drawBlend(ctx, t, WAY_BLEND));
+defWay('w-pixel', 'a slice through the glass (as built)', slPeriod(), (ctx, t) => drawSlice(ctx, t), slMoments);
+defWay('w-buffer', 'one pixel, with the eye (as built)', oitPlan(WAY_OIT_DIRECT).T, (ctx, t) => wayOit(ctx, t, WAY_OIT_DIRECT), () => oitMoments(WAY_OIT_DIRECT));
+defWay('w-threads', 'from the pixels to a pool of threads (as built)', PT.T, (ctx, t) => drawThreads(ctx, t), ptMoments);
+{
+  const Ta = oitPlan(WAY_RACE).T, Tb = oitPlan(WAY_TURNS).T;
+  defWay('w-race', 'threads at the array (as built)', Ta + Tb, (ctx, t) => (t < Ta ? wayOit(ctx, t, WAY_RACE) : wayOit(ctx, t - Ta, WAY_TURNS)), () => [...oitMoments(WAY_RACE), ...oitMoments(WAY_TURNS).map((v) => v + Ta)]);
 }
 
 // ---------- the video's beats: the cold open and part 1 (script.md, beats 1 to 8e) ----------
@@ -1546,7 +2301,25 @@ const otherOrder = (order) => { const now = order.join(), pick = PERMS.filter((p
 function setOrder(st, order) { st.order = order; st.sel = -1; st.t = 0; }
 const btween = (st, key, to, dur) => tween(st, key, to, dur, { tag: 'bench' });
 
-// ---- 1. blending order: the same scene drawn in other orders, with traditional blending and without ----
+// ---- the parts of the transparency section, each with its ways of showing it (ways*.js) ----
+// A part's scene shows all its ways as tiles, or one of them alone: click a tile, pick it under the stage, or press its letter.
+function defWaysScene(id, tab) {
+  const ways = WAYS[id], one = (st) => (st.way === 'all' ? null : ways[+st.way]);
+  defScene({
+    id, tab, ways,
+    defaults: () => ({ way: 'all' }),
+    period: (st) => (one(st) ? one(st).T : Infinity),
+    moments: (st) => (one(st) && one(st).moments ? one(st).moments() : null),
+    draw: (ctx, st) => drawWays(ctx, st, id),
+    click: (st, x, y) => waysClick(st, id, x, y),
+    actions: [RESTART, { id: 'all', label: 'All side by side', run: (st) => { st.way = 'all'; st.t = 0; } },
+      { id: 'next', label: 'Next way', run: (st) => { st.way = String(st.way === 'all' ? 0 : (+st.way + 1) % ways.length); st.t = 0; } }],
+    params: [{ type: 'select', key: 'way', label: 'Showing · click a tile, or press its letter', options: [['all', 'all of them, side by side'], ...ways.map((w, i) => [String(i), `${wayLetter(i)} · ${w.name}`])], restart: true }],
+  });
+}
+for (const [id, tab] of WAY_PARTS) defWaysScene(id, tab);
+
+// ---- blending order: the same scene drawn in other orders, with traditional blending and without ----
 defScene({
   id: 'blend', tab: 'Blending order',
   defaults: () => ({ ...BL_CFG() }),
@@ -1609,10 +2382,6 @@ defScene({
     { type: 'range', key: 'gap', label: 'Time between quads (s)', min: 0.3, max: 2, step: 0.05, fmt: (v) => v.toFixed(2) },
   ],
 });
-
-// ---- order per pixel, and fragments to threads (rough, for Erfan to react to) ----
-defScene({ id: 'slice', tab: 'Order per pixel', defaults: () => ({}), period: () => slPeriod(), moments: () => slMoments(), draw: (ctx, st) => drawSlice(ctx, st.t), actions: [RESTART], params: [] });
-defScene({ id: 'threads', tab: 'Pixels to threads', defaults: () => ({}), period: () => PT.T, moments: () => ptMoments(), draw: (ctx, st) => drawThreads(ctx, st.t), actions: [RESTART], params: [] });
 
 // ---- 3. what he saw: the flickering pixels ----
 defScene({
@@ -1757,6 +2526,7 @@ function buildTabs() {
 function setScene(id, quiet = false) {
   cur = scenes[id] || scenes[ORDER[0]];
   for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.scene === cur.id));
+  cv.style.cursor = cur.click ? 'pointer' : '';
   buildDock();
   try { if (!quiet && location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ }
 }
@@ -1780,6 +2550,10 @@ function benchInit() {
   $('notesBtn').addEventListener('click', () => notesToggle());
   $('hideBtn').addEventListener('click', () => setClean(true));
   $('fsBtn').addEventListener('click', () => toggleFull());
+  cv.addEventListener('click', (e) => {
+    if (PRES.on || !cur.click) return;
+    const r = cv.getBoundingClientRect(); cur.click(cur.st, ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H);
+  });
 }
 let digitT = 0, digitBuf = null;
 function benchKey(e) {
@@ -1798,6 +2572,7 @@ function benchKey(e) {
   else if (k === 'r' || k === 'R') { cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'ArrowRight') benchMoment(1);
   else if (k === 'ArrowLeft') benchMoment(-1);
+  else if (cur.ways && /^[a-e]$/i.test(k) && cur.ways[k.toLowerCase().charCodeAt(0) - 97]) { const i = String(k.toLowerCase().charCodeAt(0) - 97); cur.st.way = cur.st.way === i ? 'all' : i; cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'v' || k === 'V') setPresent(true);
   else if (k === 'n' || k === 'N') notesToggle();
   else if (k === 'h' || k === 'H') setClean(!document.body.classList.contains('clean'));

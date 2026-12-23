@@ -6,7 +6,7 @@
 // a ray going straight up from it, and four pieces of coloured glass are lines that cross each other. Under every
 // pixel, the pieces its ray meets, nearest first. One pixel after another lights up; where two pieces cross, the order
 // under the pixels changes.
-const SL = { n: 14, w: 80, x0: 400, yS: 720, step: 0.9,
+const SL = { n: 10, w: 112, x0: 400, yS: 720, step: 1.1,
   glass: [[0, 380, 590, 1540, 280], [1, 380, 250, 1540, 620], [2, 380, 440, 1540, 400], [3, 720, 150, 1260, 690]] };   // colour, then the line's two ends
 const slX = (i) => SL.x0 + (i + 0.5) * SL.w;
 function slHits(i) {   // what pixel i's ray meets, nearest (lowest on the stage) first
@@ -17,7 +17,7 @@ function slHits(i) {   // what pixel i's ray meets, nearest (lowest on the stage
 const slPeriod = () => SL.n * SL.step;
 const slMoments = () => Array.from({ length: SL.n }, (_, i) => i * SL.step + 0.45);
 function drawSlice(ctx, t) {
-  const cur = Math.floor(t / SL.step) % SL.n, u = (t % SL.step) / SL.step, cw = 62, ch = 44;
+  const cur = Math.floor(t / SL.step) % SL.n, u = (t % SL.step) / SL.step, cw = 86, ch = 50;
   mmLabel(ctx, 'screen', 150, SL.yS + 13, 1, C.muted, 30); mmLabel(ctx, 'each pixel\u2019s array', 150, SL.yS + 150, 1, C.muted, 30);
   mmLabel(ctx, 'near', 1560, SL.yS + 78, 1, C.dim, 24); mmLabel(ctx, 'far', 1560, SL.yS + 78 + 3 * ch, 1, C.dim, 24);
   // the rays, the one being looked at bright

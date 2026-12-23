@@ -109,6 +109,28 @@ Erfan took some of these into the script on 23 Dec; the rest stay here as ideas.
 - Play one whole walk-through slowly, objects one at a time with no threads, right up to the resolve, and stop on the finished pixel. Only then ask: "but on a GPU, these objects aren't drawn one at a time, are they?" That is where the threads come in, and coherency becomes the next question instead of a rush.
 - A short recap before moving on: "don't draw, take notes; keep them sorted; draw once at the end".
 
+### Ways of showing the transparency section (built 23 Dec, on the bench's first five tabs)
+
+Erfan asked for really different ways of sending each message of sections 3 to 7 of the flow, to find the best one. Twenty are on the bench, lettered; the README lists them. None is in the script. What each tab is for, in Erfan's words:
+
+- **Why order matters** (flow 3): the motivation for sorting at all.
+- **Order per pixel** (flow 4): "how the order in those pixels are different".
+- **An array per pixel** (flow 4): "for each screen pixel, you hold an array", with "a synced view of the screen".
+- **Fragments are threads** (flow 5): "the 4 drawn objects on a single location map to 4 different threads"; it doesn't run once.
+- **Race and lock** (flow 6 and 7): "they might read the same empty array, insert their own, and then try to write it back".
+
+Claude's picks, for Erfan to overrule:
+
+- Part 1: A to state it; C beside the Lego demo, because it shows why the model looks inside out once the camera has moved.
+- Part 2: A, the shortest proof that no draw order works, then D for four sheets.
+- Part 3: C for the idea (keep, then blend), then A, the synced view Erfan asked for.
+- Part 4: C to get from the screen to four threads on one pixel, then B.
+- Part 5: A; D is the same with people in it.
+
+Parts 4 and 5 each have a timeline (4A, 5B) and a code view (4B, 5C): picking the same one in both carries one picture from "four threads" into the race. Threads, pixels and arrays look the same in every way, so ways can be mixed.
+
+Not built: anything with the Lego model itself (Erfan's own artifact has it), and the flicker on these pictures.
+
 ### The whole video
 
 - **Three suspects.** The flicker is a whodunnit with three suspects, and each part clears one: the order things are drawn in (cleared by the sorted list), threads racing (cleared by taking turns), and the third one behind the question mark. A small board with the three, two crossed out, makes H's question mark the third suspect and gives the ending its recap for free.

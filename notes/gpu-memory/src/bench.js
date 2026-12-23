@@ -33,7 +33,25 @@ const otherOrder = (order) => { const now = order.join(), pick = PERMS.filter((p
 function setOrder(st, order) { st.order = order; st.sel = -1; st.t = 0; }
 const btween = (st, key, to, dur) => tween(st, key, to, dur, { tag: 'bench' });
 
-// ---- 1. blending order: the same scene drawn in other orders, with traditional blending and without ----
+// ---- the parts of the transparency section, each with its ways of showing it (ways*.js) ----
+// A part's scene shows all its ways as tiles, or one of them alone: click a tile, pick it under the stage, or press its letter.
+function defWaysScene(id, tab) {
+  const ways = WAYS[id], one = (st) => (st.way === 'all' ? null : ways[+st.way]);
+  defScene({
+    id, tab, ways,
+    defaults: () => ({ way: 'all' }),
+    period: (st) => (one(st) ? one(st).T : Infinity),
+    moments: (st) => (one(st) && one(st).moments ? one(st).moments() : null),
+    draw: (ctx, st) => drawWays(ctx, st, id),
+    click: (st, x, y) => waysClick(st, id, x, y),
+    actions: [RESTART, { id: 'all', label: 'All side by side', run: (st) => { st.way = 'all'; st.t = 0; } },
+      { id: 'next', label: 'Next way', run: (st) => { st.way = String(st.way === 'all' ? 0 : (+st.way + 1) % ways.length); st.t = 0; } }],
+    params: [{ type: 'select', key: 'way', label: 'Showing · click a tile, or press its letter', options: [['all', 'all of them, side by side'], ...ways.map((w, i) => [String(i), `${wayLetter(i)} · ${w.name}`])], restart: true }],
+  });
+}
+for (const [id, tab] of WAY_PARTS) defWaysScene(id, tab);
+
+// ---- blending order: the same scene drawn in other orders, with traditional blending and without ----
 defScene({
   id: 'blend', tab: 'Blending order',
   defaults: () => ({ ...BL_CFG() }),
@@ -96,10 +114,6 @@ defScene({
     { type: 'range', key: 'gap', label: 'Time between quads (s)', min: 0.3, max: 2, step: 0.05, fmt: (v) => v.toFixed(2) },
   ],
 });
-
-// ---- order per pixel, and fragments to threads (rough, for Erfan to react to) ----
-defScene({ id: 'slice', tab: 'Order per pixel', defaults: () => ({}), period: () => slPeriod(), moments: () => slMoments(), draw: (ctx, st) => drawSlice(ctx, st.t), actions: [RESTART], params: [] });
-defScene({ id: 'threads', tab: 'Pixels to threads', defaults: () => ({}), period: () => PT.T, moments: () => ptMoments(), draw: (ctx, st) => drawThreads(ctx, st.t), actions: [RESTART], params: [] });
 
 // ---- 3. what he saw: the flickering pixels ----
 defScene({
@@ -244,6 +258,7 @@ function buildTabs() {
 function setScene(id, quiet = false) {
   cur = scenes[id] || scenes[ORDER[0]];
   for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.scene === cur.id));
+  cv.style.cursor = cur.click ? 'pointer' : '';
   buildDock();
   try { if (!quiet && location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ }
 }
@@ -267,6 +282,10 @@ function benchInit() {
   $('notesBtn').addEventListener('click', () => notesToggle());
   $('hideBtn').addEventListener('click', () => setClean(true));
   $('fsBtn').addEventListener('click', () => toggleFull());
+  cv.addEventListener('click', (e) => {
+    if (PRES.on || !cur.click) return;
+    const r = cv.getBoundingClientRect(); cur.click(cur.st, ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H);
+  });
 }
 let digitT = 0, digitBuf = null;
 function benchKey(e) {
@@ -285,6 +304,7 @@ function benchKey(e) {
   else if (k === 'r' || k === 'R') { cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'ArrowRight') benchMoment(1);
   else if (k === 'ArrowLeft') benchMoment(-1);
+  else if (cur.ways && /^[a-e]$/i.test(k) && cur.ways[k.toLowerCase().charCodeAt(0) - 97]) { const i = String(k.toLowerCase().charCodeAt(0) - 97); cur.st.way = cur.st.way === i ? 'all' : i; cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'v' || k === 'V') setPresent(true);
   else if (k === 'n' || k === 'N') notesToggle();
   else if (k === 'h' || k === 'H') setClean(!document.body.classList.contains('clean'));
