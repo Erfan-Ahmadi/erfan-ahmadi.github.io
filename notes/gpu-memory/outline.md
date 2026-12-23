@@ -96,7 +96,15 @@ What could be added:
 - **Words as rewards.** "Order" arrives at G and H, "coherency" takes the question mark's place at L, atomics after that. In the intro, atomics can be teased without a spoiler: "patterns that look safe, and where they break".
 - **If it is still long:** the line about the hardware (beat 8) could wait for sections I and J, where the hardware is on screen and "how fast" and "correct at all" pay off.
 
-These cuts are offered line by line in script.md, as Suggested lines under the beats.
+Erfan took some of these into the script on 23 Dec; the rest stay here as ideas.
+
+### A gentler way into order-independent transparency
+
+- Two quads before four. With two, swapping the order already changes the overlap's colour, and there is less to hold in your head. The other two can join once the idea has landed.
+- Say once, with numbers, why the order matters: half-see-through blue over yellow is mostly blue; yellow over blue is mostly yellow. The one drawn last is on top, whatever its distance.
+- Give the trick a picture people know: a waiting list at the pixel. Nobody paints; each object signs the list, which is kept sorted near to far. When everyone has signed, the pixel paints the list from far to near, once. Two phases, collect and then resolve, each with its own pause.
+- Play one whole walk-through slowly, objects one at a time with no threads, right up to the resolve, and stop on the finished pixel. Only then ask: "but on a GPU, these objects aren't drawn one at a time, are they?" That is where the threads come in, and coherency becomes the next question instead of a rush.
+- A short recap before moving on: "don't draw, take notes; keep them sorted; draw once at the end".
 
 ### The whole video
 

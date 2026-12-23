@@ -17,6 +17,8 @@ Communication:
 - Don't assume Erfan has read a message or acted on it until Erfan says so.
 - For a set of tasks, give the list first, then do them one at a time. Keep the task list up to date.
 - Give full, ready-to-paste results, not fragments.
+- Keep it short. Erfan reviews everything you write, and a long reply or a long list of suggestions is work for him. Say what changed and what needs an answer; leave the rest out.
+- Don't add meaning to Erfan's words. Rephrase and reorder; an idea of your own is offered as an idea, in a line or two, and never written into his text.
 - When Erfan is in the middle of something urgent, keep answers short and practical: quick fixes first, deeper work later.
 - Write math in LaTeX.
 

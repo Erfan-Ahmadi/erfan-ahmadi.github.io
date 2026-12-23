@@ -65,6 +65,13 @@ Erfan's earlier pages are a kit of parts, and the videos should look like one ch
 
 ## Narration
 
+Read this first. Erfan, 23 Dec: "you added a lot of stuff I didn't even say… it's always too much to read and review."
+
+- **Rephrase and reorder. Nothing else.** A suggested line says what Erfan's line says, in better words or in a better place. It adds no meaning Erfan hasn't asked for: no new claim, example, promise, question, framing or sentence.
+- **Ideas never go into `script.md`,** not as `Suggested:` lines, not at the end of the file. They go in the chat, briefly, and in `outline.md` under Ideas. They enter the script when Erfan writes them.
+- **Little to review.** At most one suggestion for a line, and only for a line that needs one. No variants unless Erfan asks for options. Replies short: what changed, and what needs an answer.
+
+
 Erfan writes the transcript, what is in Erfan's head, and the animation guides in brackets. The sentences are Erfan's. Claude doesn't change what any of them means.
 
 - Keep every draft exactly as written in `script-drafts.md`.
