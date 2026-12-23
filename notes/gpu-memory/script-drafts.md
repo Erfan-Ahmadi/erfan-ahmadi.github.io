@@ -115,3 +115,9 @@ And here is your artifact. So the flow is I show them traditional blending, show
 ```text
 So the whole goal is to get the viewers to a point where they know that this thing is happening per pixel, and that each kind of fragment could potentially run in parallel, and that in our case, the 4 drawn objects on a single location map to 4 different threads, because sometimes people confuse the rasterization pipeline and think to themselves that it only runs once, but it doesn't. So we kind of need to show them that, hey, these are potentially 4 running threads, and they're accessing an array just to keep that thing sorted. And we need to build up to the motivation of why we need that sorted in the first place.
 ```
+
+## The guess, and why it isn't that (dictated, 23 Dec)
+
+```text
+Once we get there, we start questioning them to say like, hey, there is flickering going and you might guess blah, blah, blah, blah. And it's about like how these are like reading and writing and these threads are not ordered. Order, maybe not a good word, but it's just that all these threads are fighting for the same piece of data. For example, they might read the same empty array, insert their own, and then try to write it back. And that's called a race condition. We need to show them that this could happen. And this might be the reason that the flickering is going on, right? And then we need to tell them, no, well, we made sure that this thing doesn't happen. And with a hardware feature that we call blah, blah, blah, blah, we make sure that the fragments don't access this array all at once through a lock.
+```

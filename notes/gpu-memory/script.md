@@ -75,8 +75,12 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Things fade, and the focus goes to a single pixel and its piece of memory. By now the viewer knows this is one of many, all potentially running in parallel.
    - Open: is "fragment" the right word, or "screen pixel"?
    - The goal of 4 and 5: the viewer knows this happens per pixel; that each fragment could run in parallel; that the 4 objects drawn on one location are 4 different threads (people think the pipeline runs once: it doesn't), all accessing one array just to keep it sorted. And why it has to be sorted in the first place is built up to.
-6. **The flicker.** Enough to guess a memory race: threads that aren't synced. (to write)
-7. **A great guess, but not what happens.** The fragments run serially, with fragment shader interlock; no details of it. (to write)
+6. **The flicker, and the guess.** (to write)
+   - Questions to the viewer: there is flickering going on, and you might guess why.
+   - The guess: all these threads are fighting for the same piece of data. ("Order" may not be the right word for it.) For example, they read the same empty array, each inserts its own, and each tries to write it back. That's called a race condition. Shown: that this could happen.
+   - And this might be the reason for the flickering.
+7. **No: we made sure that doesn't happen.** (to write)
+   - A hardware feature (name to choose) makes sure the fragments don't access the array all at once: a lock.
 8. **Still flickering. Why?** The setup goes left, titled "order": only half of the story. A question mark on the right, then the whole window. (to write)
 9. **The wrong mental model.** The array doesn't live in one place: GPU memory is hierarchical, with cache levels and threads in groups. (to write)
 10. **Why caches.** The same reason as on the CPU: faster access to memory. (to write)
