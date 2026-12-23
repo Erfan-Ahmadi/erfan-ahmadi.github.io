@@ -69,6 +69,12 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).
 5. **How fragments map to threads.** (to write)
+   - Because the order changes per pixel, these algorithms store and sort per pixel.
+   - When each object is drawn, its fragments get scheduled on the GPU's threads. Shown: them moving from the pixels to the threads.
+   - The threads that belong to the same pixel read and write the same array.
+   - Things fade, and the focus goes to a single pixel and its piece of memory. By now the viewer knows this is one of many, all potentially running in parallel.
+   - Open: is "fragment" the right word, or "screen pixel"?
+   - The goal of 4 and 5: the viewer knows this happens per pixel; that each fragment could run in parallel; that the 4 objects drawn on one location are 4 different threads (people think the pipeline runs once: it doesn't), all accessing one array just to keep it sorted. And why it has to be sorted in the first place is built up to.
 6. **The flicker.** Enough to guess a memory race: threads that aren't synced. (to write)
 7. **A great guess, but not what happens.** The fragments run serially, with fragment shader interlock; no details of it. (to write)
 8. **Still flickering. Why?** The setup goes left, titled "order": only half of the story. A question mark on the right, then the whole window. (to write)

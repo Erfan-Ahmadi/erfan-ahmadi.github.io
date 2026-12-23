@@ -41,7 +41,9 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 6 | Coherency | Two threads taking turns, a cache each, one memory: the yellow fragment first, the blue one, in front of it, second. Three ways it plays out. A write stays in its cache: blue never sees yellow, and later one lands on top of the other in memory (which one, changes every loop). A read of an old copy: yellow's write reaches memory, and blue is served from a copy made before it. Coherent: writes are sent on and reads go to memory, and the pixel comes out right. | What happens. | L |
 | 7 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. | A, and after L |
 
-Scenes 4 to 6 are a model, not a diagram of any one GPU.
+Two rough scenes were added after this table, between Transparency and Flickering pixels, so the keys of the later ones moved up by two: **Order per pixel** (the scene cut along one row of pixels: glass pieces as lines that cross, a ray per pixel, and each pixel's array under it) and **Pixels to threads** (each object's pixels send fragments to the GPU's threads, which write into their own pixel's array; it ends on one pixel, its array and its four threads).
+
+The scenes with caches are a model, not a diagram of any one GPU.
 
 Every scene loops. Its clock and length are under the stage.
 

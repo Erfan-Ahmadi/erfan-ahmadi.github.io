@@ -97,6 +97,10 @@ defScene({
   ],
 });
 
+// ---- order per pixel, and fragments to threads (rough, for Erfan to react to) ----
+defScene({ id: 'slice', tab: 'Order per pixel', defaults: () => ({}), period: () => slPeriod(), moments: () => slMoments(), draw: (ctx, st) => drawSlice(ctx, st.t), actions: [RESTART], params: [] });
+defScene({ id: 'threads', tab: 'Pixels to threads', defaults: () => ({}), period: () => PT.T, moments: () => ptMoments(), draw: (ctx, st) => drawThreads(ctx, st.t), actions: [RESTART], params: [] });
+
 // ---- 3. what he saw: the flickering pixels ----
 defScene({
   id: 'flicker', tab: 'Flickering pixels',
