@@ -82,6 +82,7 @@ Erfan writes the transcript, what is in Erfan's head, and the animation guides i
   - One idea per sentence, in plain words, and sentences that sound right read aloud.
 - A line that is already good gets no suggestion. Don't suggest for the sake of it.
 - Spelling and plain grammar slips are fixed directly in `script.md` and listed, since they don't touch the wording.
+- The first few minutes have one job: to make the viewer as curious and as eager to learn as possible. Read every line of an intro against that: a line about the video itself (what it will cover, what it won't) has to earn its place, and a line that gives away what a later part reveals doesn't.
 - Videos are personal and story-led, not purely technical. They open with Erfan's own way into the subject and lead with what makes the viewer curious (the volumetrics hook is the example: wanting to render clouds for years, then the scary formula nobody explained). If a draft opens dry, say so and suggest; the story is Erfan's to tell.
 - Erfan also edits `script.md` directly. Read the current file before changing it, and keep those edits.
 

@@ -236,11 +236,12 @@ function buildTabs() {
     b.addEventListener('click', () => setScene(id)); tabs.appendChild(b);
   });
 }
-function setScene(id) {
+// quiet: leave the address as it is (it may be asking for the video: #present)
+function setScene(id, quiet = false) {
   cur = scenes[id] || scenes[ORDER[0]];
   for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.scene === cur.id));
   buildDock();
-  try { if (location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ }
+  try { if (!quiet && location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ }
 }
 let infoSig = '';
 function benchLive() {

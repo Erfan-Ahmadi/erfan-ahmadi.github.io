@@ -9,14 +9,21 @@ Status words:
 - **on the bench**: a prototype to try on the page's first screen.
 - **to write**: Erfan hasn't written it yet.
 
+## Decisions
+
+- **23 Dec.** More time on order-independent transparency. One example is done properly, and then that knowledge is mapped onto the others; no rushing to coherency. Part 2's first draft (old beats 10 to 18b) is out of the script and kept in the drafts; its bench scenes stay.
+- **23 Dec.** The intro says what the video is for (beats 8f to 8h): a better mental model of GPU memory and communication through it that doesn't break; what memory order and memory coherency mean; the patterns where atomic operations synchronize and hand over other data, and where they break.
+- **23 Dec.** The first few minutes have one job: make the viewer as curious and as eager to learn as possible.
+- **21 Dec.** The outline up to coherency (sections C to L).
+
 ## The flow
 
 | | Section | What the viewer leaves with | Script | Bench scene | Status |
 |---|---|---|---|---|---|
 | A | Cold open | Curiosity: two things working, no words. | 1 | Transparency, Chained scan | in the video |
-| B | The same conversation, twice | Two unrelated problems, one cause: GPU memory. | 2–8e | | in the video |
-| C | Transparency: why | Blending depends on the order things are drawn in. Order-independent transparency makes it not. | 9–13c | Blending order | scripted, on the bench |
-| D | Transparency: the trick | Don't draw. Keep a list at the pixel, sorted near to far; draw once at the end. | 14–18b, then the other objects and the resolve | Transparency, "Straight into the array" | scripted in part, on the bench |
+| B | The same conversation, twice | Two unrelated bugs, one cause: GPU memory. It applies to any algorithm where threads talk through memory; what the video is for. | 2–8h (reworked 23 Dec: 6 to 6c and 8f to 8h are new; 7 is gone) | | in the video up to 5; from 6 on the page still plays the earlier beats, to rebuild once the text settles |
+| C | Transparency: why | Blending depends on the order things are drawn in. Order-independent transparency makes it not. | being rewritten; first draft (old 9–13c) in the drafts | Blending order | to rewrite, on the bench |
+| D | Transparency: the trick | Don't draw. Keep a list at the pixel, sorted near to far; draw once at the end. | being rewritten; first draft (old 14–18b) in the drafts | Transparency, "Straight into the array" | to rewrite, on the bench |
 | E | Fragments are threads | Each object's fragment at this pixel runs as its own thread on the GPU, and they all touch the same array. | to write | Transparency, "Threads, one at a time" | to write, on the bench |
 | F | The flicker, and the guess | The bug. The viewer is given enough to guess: a race, threads that aren't synced. | to write | Flickering pixels; Transparency, "Threads, all at once" | to write, on the bench |
 | G | Not a race | "A great guess, but not what happens here." The fragments take turns (fragment shader interlock): 1 reads and writes, then 2 reads and writes and inserts itself, and so on. No details. | to write | Transparency, "Threads, one at a time" | to write, on the bench |
@@ -25,7 +32,10 @@ Status words:
 | J | Why caches | The same reason as on the CPU: what is used often is kept close, so it is fast to reach. | to write | none yet (an idea below) | to write |
 | K | "CPUs are the same, and I never had this problem" | Why this bites on the GPU and not on the CPU. | to write | none yet (an idea below) | to write |
 | L | Coherency | A write can sit in a cache and not be broadcast. A read can be of stale data. How to teach it is open. | to write | Coherency | to write, on the bench |
-| M… | After coherency | Erfan will write these. | | | not known yet |
+| M | Memory order | What "memory order" means. From the goals of beat 8g; what exactly it covers is an open question below. | to write | | to write |
+| N | Atomics | The patterns where atomic operations synchronize threads and hand over other data, and where those break. From the goals of beat 8h. | to write | | to write |
+| O | Onto the others | What was learned on the one example, mapped onto the others: the prefix sum, and the examples of beat 6b. | to write | Chained scan | to write |
+| P… | After that | Erfan will write these. The order of M, N and O is a guess. | | | not known yet |
 
 ## Set up earlier, not paid off yet
 
@@ -36,6 +46,8 @@ Things the video has already promised or shown. Each needs a place after L, or a
 - **"Performance and correctness"** (beats 8d, 8e). The flicker is the correctness half. The performance half could be J, the caches, or the cost of asking for coherency.
 - **The memory module** of beat 8b, "GPU memory" as one strip of cells. It is the picture I says is wrong.
 - **The cold open.** Played again at the end, the viewer can now read it.
+- **The examples of beat 6b.** "It applies to any other algorithm": once named, they are owed a moment in O.
+- **The picture of beat 6c,** if it is kept: threads over one strip of memory, as the common theme. Section I is where it is said to be wrong.
 
 ## Open questions for Erfan
 
@@ -45,17 +57,45 @@ Things the video has already promised or shown. Each needs a place after L, or a
 4. **Two objects or four** through D to G? Part 2's walk-through starts with yellow and blue.
 5. **Where does the prefix sum come back,** and how much of it?
 6. **Is the fix in this video,** and at what level: the word `coherent`, the memory model's availability and visibility, atomics?
+7. **Does the intro name coherency?** Beat 8g does. The first draft said "I don't want to say it out loud yet".
+8. **"Memory order" in beat 8g:** the order the threads touch memory in (the "order" of G and H), or the ordering rules of atomic operations (acquire, release)?
+9. **Beat 7's bullets:** their line went out with the "great excuse" sentence, so the beat is out of the script. Gone for good, or back with new words?
+10. **Which examples at beat 6b,** and how many?
 
 ## Ideas (Claude's; take any or none)
 
-For the whole video:
+### The intro, after the edit of 23 Dec
+
+What works: the first four lines are a mystery. Two problems, one conversation, something about memory that caught both of them off guard. Beats 4 and 5 now each name a symptom. And "one example properly, then map it onto the others" is the right plan, worth saying out loud.
+
+Where the curiosity leaks:
+
+- **A minute about the video.** The hook, beats 2 to 5, is about 100 words, some 40 seconds. Then 6 to 8h are about 160 words, a good minute, in which nothing about the mystery moves: not here to teach, the common theme, why I'm excited, my goal, I'll show you, also show you. That is where a viewer who came for the mystery leaves.
+- **The goal names the culprit.** "Memory order and memory coherency" (8g) tells the viewer what is behind section H's question mark, ten minutes before it appears.
+- **"Not here to teach you these algorithms"** (6) comes just before the video teaches one of them for several minutes. Said there, it reads as "skip the next part". Said at the start of Part 2, as the plan, it is a reason to stay.
+- **The thesis three times.** "How their algorithms were using GPU memory" (3), "threads… communicate with each other through GPU memory" (6c), "safe memory communication" (8f). 6c says it best; once is stronger.
+- **Two goal sentences.** "That's not the goal" (6) and "My goal in this video is" (8f).
+- **Small ones.** "Neither of them saw coming" and "caught them off guard" (3) are the same thing. "Show you… also show you" (8g, 8h) is a table of contents.
+
+What could be added:
+
+- **A bug to look at for beat 5.** Beat 4 has its flicker. The prefix sum could have its own: the last numbers of the scan coming out different from one loop to the next. Two symptoms seen, one cause hidden.
+- **"Bugs that didn't look like bugs at all."** The earlier beat 7b had it; it went out with the "great excuse" sentence. It is the most curious thing said about these two bugs.
+- **Three examples at 6b, said in one breath,** each a small looping card from the GPU-Driven Anything video: culling into a list, lights into clusters, particles. They make it "this could be my code", and tell that video's viewers this is its sequel.
+- **6c's picture as a plant.** Threads over one strip of memory, drawn as "what all of these have in common". Section I comes back to exactly this drawing to say it is wrong.
+- **Words as rewards.** "Order" arrives at G and H, "coherency" takes the question mark's place at L, atomics after that. In the intro, atomics can be teased without a spoiler: "patterns that look safe, and where they break".
+- **If it is still long:** the line about the hardware (beat 8) could wait for sections I and J, where the hardware is on screen and "how fast" and "correct at all" pay off.
+
+A version with these cuts, ready to paste, is at the end of script.md: "A tighter Part 1, to compare".
+
+### The whole video
 
 - **Three suspects.** The flicker is a whodunnit with three suspects, and each part clears one: the order things are drawn in (cleared by the sorted list), threads racing (cleared by taking turns), and the third one behind the question mark. A small board with the three, two crossed out, makes H's question mark the third suspect and gives the ending its recap for free.
-- **The same two characters throughout.** Yellow, drawn first, and blue, in front of it, from beat 17 on: in the walk-through, the race, the turns and the coherency demo. The last demo is then the very insert the viewer already knows, failing for a new reason: blue never sees yellow.
+- **The same two characters throughout.** Yellow, drawn first, and blue, in front of it, from the walk-through on: in the race, the turns and the coherency demo. The last demo is then the very insert the viewer already knows, failing for a new reason: blue never sees yellow.
 - **Let each guess play out before it is ruled out.** At F, show the race actually happening and losing entries, then say why it can't be that. A guess that was seen working is remembered; one that was only named isn't.
 - **A breath after every idea.** One beat where the picture loops and nothing new arrives, before the next "but".
 
-Section by section:
+### Section by section
 
 - **E, fragments are threads.** Say the chain once, with the picture doing it: an object covers the pixel, that makes a fragment, and the fragment's code runs on a thread of its own. The dot leaving the quad and becoming the thread square is that sentence.
 - **F, the flicker.** Show it twice: on the whole picture (Flickering pixels), and for our one pixel as a strip of its colour frame after frame (the Transparency scene's "the pixel over the last loops"). A strip that isn't one colour is flicker you can point at.

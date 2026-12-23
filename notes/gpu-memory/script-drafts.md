@@ -45,3 +45,39 @@ I'm gonna take a bit more time explaining OIT and why it's needed and how it wor
 Just letting you know that this is the outline I'm going with and keep these in mind and maybe you could take some actions on it, give me ideas for better understandability for audience. generate visualizations, even the ones I didn't ask for  and  spit some ideas. 
 also somehow keeping track of future plans and what roughly goes next into our flow (there is still other things to write after that, which I'll do)
 ```
+
+## Part 1 reworked, and the start of Part 2 (edited in script.md, pushed as a4e4890)
+
+Erfan's lines as he typed them into script.md, press markers and all. The same edit took out the aside's line ("If you're not sure what those are yet…"), the "great excuse" line of beat 7, and Part 2's beats 10 to 18b, whose first draft is above.
+
+```text
+(beat 3)
+> Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that neither of them saw coming and caught them off guard.
+
+(beat 4)
+> One was about order-independent transparency, [4b] and a weird flickering bug he had run into.
+
+(beat 5)
+> The other was about getting consistent correct result with global prefix sum on the GPU.
+
+(after beat 5)
+> I'm not here to teach you how these two algorithms work in detail, that's not the goal. you could apply these learning to any other algorithm that .... 
+[TODO: naming examples and showing their animations here to see it applies to more]
+> the common theme in this video is a lot of threads running in parallel trying to communicate with eachother through gpu memory.
+
+(beat 8 and after it)
+> I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all.
+> My goal in this video is to show you a better mental model of how you as a programmer should think about GPU memory and ensure safe memory communication that doesn't break like ours did.
+> In our way, I'm going to show you what memory order and memory coherency means, 
+> also show you patterns where you use atomic operations to synchronize and communicate other data and where they could break.
+
+(beat 9)
+> Before we get into any details, let's start with the more visual of the examples, because it's the easier one to build an intuition for: the order-independent transparency. 
+```
+
+Sent with it:
+
+```text
+ok I pushed an edit to the script, please update and clean them up. and put the original ones in the drafts.
+I decided to take more time on the order independant transparency, I think we should focus on 1 example and then map that knowledge to others, I shouldn't rush this, I also added some more introductory text. what do you think about the flow of the text there? do you have any additions/ideas or maybe redundancies you've noticed? (remember goal, esp for the first few minutes is to make them as curious and eager to learn as possible)
+```

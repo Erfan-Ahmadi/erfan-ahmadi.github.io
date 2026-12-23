@@ -55,7 +55,7 @@ function setPresent(on, beat = 0) {
   document.body.classList.toggle('presenting', on);
   $('showBtn').hidden = !(on || document.body.classList.contains('clean'));
   fitCanvas();
-  if (!on) { dropTweens('pres'); return Promise.resolve(); }
+  if (!on) { dropTweens('pres'); try { history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ } return Promise.resolve(); }
   Object.assign(PS, PS_DEFAULTS()); LOOPS = {}; LOOPS_OLD = {}; PRES.beat = -1;
   return presGo(beat, true);
 }
@@ -143,7 +143,8 @@ async function boot() {
   try { await Promise.all(['600 40px "Fraunces Variable"', '500 40px "Inter Variable"', '600 40px "JetBrains Mono Variable"', '700 40px "JetBrains Mono Variable"'].map((f) => document.fonts.load(f))); } catch (err) { /* draw with whatever loaded */ }
   widths.clear();
   benchInit();
-  setScene(location.hash.slice(1));
+  const h0 = location.hash.slice(1);
+  setScene(h0, /^present(-|$)/i.test(h0));   // an address that asks for the video keeps its hash until fromHash has read it
   addEventListener('keydown', onKey);
   addEventListener('hashchange', fromHash);
   $('showBtn').addEventListener('click', () => { if (PRES.on) setPresent(false); else setClean(false); });

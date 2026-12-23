@@ -14,11 +14,12 @@ const fonts = [['Inter Variable', 'inter/files/inter-latin-wght-normal.woff2'], 
   .join('\n');
 
 // The narration, beat by beat, from script.md: each heading's beats (one, or the first and last of a run), the part it
-// is in, and its narration (the lines starting with "> "), press markers and all.
+// is in, and its narration (the lines starting with "> "), press markers and all. It stops at "## Not in the script".
 const SCRIPT_NOTES = [];
 {
   let part = '';
   for (const line of fs.readFileSync(path.join(here, 'script.md'), 'utf8').split('\n')) {
+    if (/^## Not in the script/.test(line)) break;   // from here on: ideas and versions to compare, not the script
     if (/^## /.test(line)) { part = line.slice(3).trim(); continue; }
     const h = line.match(/^\*\*(\d+[a-z]?)\.(?:–(\d+[a-z]?)\.)?\*\*/);
     if (h) SCRIPT_NOTES.push({ start: h[1], end: h[2] || h[1], part, lines: [] });
