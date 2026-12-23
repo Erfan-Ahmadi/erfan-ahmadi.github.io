@@ -55,10 +55,18 @@ The drafts, word for word, are in script-drafts.md.
 
 The video's outline, from Erfan's outlines. Reorder, cut or add lines here; nothing below is read into the notes.
 
-1. **Cold open.** Transparency and the chained scan, no words. (beat 1)
+1. **Cold open.** Transparency and the chained scan, no words. The Lego structure of section 3 goes in here too. (beat 1)
 2. **Intro.** The same conversation with two people; it applies to other algorithms; the common theme; the goals. (beats 2 to 8h)
-3. **Transparency, not in detail.** What it is and why it's needed. (beat 9 on; to rewrite)
-4. **How it works.** Instead of drawing to the screen, each object writes into an array. (to rewrite)
+3. **Transparency: the traditional way.** (beat 9 on; to write)
+   - A Lego structure whose pieces are see-through.
+   - Traditionally you sort them back to front (only back to front is said: no underblending) and render them one by one; the hardware blends them in the order they come in. Shown: Lego pieces appearing in order, being rendered.
+   - But you would have to sort every frame. Move the camera and it looks weird, probably as if it were inside out. Shown.
+4. **Sorting every frame is not the main problem.** (to write)
+   - A simpler case: 4 coloured pieces of glass going through each other. The order changes: a fragment here is red first, then green, then blue, then yellow; there, blue is drawn first, then yellow, then green. Shown.
+   - The screen that the ray passes through, and on the right a synced view of the screen with all the little arrays in it.
+   - So: skip outputting to the hardware, and accumulate in a buffer where each screen pixel holds an array. Maybe shown: adding something inserts at different places.
+   - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
+   - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
 5. **How fragments map to threads.** (to write)
 6. **The flicker.** Enough to guess a memory race: threads that aren't synced. (to write)
 7. **A great guess, but not what happens.** The fragments run serially, with fragment shader interlock; no details of it. (to write)
