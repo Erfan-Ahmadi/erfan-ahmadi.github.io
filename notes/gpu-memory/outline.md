@@ -11,17 +11,28 @@ Status words:
 
 ## Decisions
 
-- **23 Dec.** More time on order-independent transparency. One example is done properly, and then that knowledge is mapped onto the others; no rushing to coherency. Part 2's first draft (old beats 10 to 18b) is out of the script and kept in the drafts; its bench scenes stay.
+- **23 Dec.** "I'm not going to teach you these two algorithms in too much detail" opens Part 2, in Erfan's words. It needs a good bridge into the first example (three are offered under beat 9).
+- **23 Dec.** Beat 5 keeps Erfan's wording (see the facts below).
+- **23 Dec.** The examples of beat 6b: Erfan will find them and fill them in later. Not a priority.
+- **23 Dec.** More time on order-independent transparency, without rushing to coherency: the focus is on this one example, and then that knowledge is mapped onto the others. Part 2's first draft (old beats 10 to 18b) is out of the script and kept in the drafts; its bench scenes stay.
 - **23 Dec.** The intro says what the video is for (beats 8f to 8h): a better mental model of GPU memory and communication through it that doesn't break; what memory order and memory coherency mean; the patterns where atomic operations synchronize and hand over other data, and where they break.
 - **23 Dec.** The first few minutes have one job: make the viewer as curious and as eager to learn as possible.
 - **21 Dec.** The outline up to coherency (sections C to L).
+
+## Facts to stay true to
+
+Erfan won't say on video what didn't happen. Check every line and every picture against these.
+
+- **The prefix sum: the tests were fine; the code wasn't.** Nothing was seen to fail. Never say or show, as something that happened, that its results were wrong or changed from one run to the next. What could go wrong may be shown later, as what could.
+- **The transparency bug was seen:** pixels flickering.
+- **The two algorithms are not taught in too much detail.** No interlock internals, no rasterization. Most parts are skipped, to get to fragments reading and writing memory.
 
 ## The flow
 
 | | Section | What the viewer leaves with | Script | Bench scene | Status |
 |---|---|---|---|---|---|
 | A | Cold open | Curiosity: two things working, no words. | 1 | Transparency, Chained scan | in the video |
-| B | The same conversation, twice | Two unrelated bugs, one cause: GPU memory. It applies to any algorithm where threads talk through memory; what the video is for. | 2–8h (reworked 23 Dec: 6 to 6c and 8f to 8h are new; 7 is gone) | | in the video up to 5; from 6 on the page still plays the earlier beats, to rebuild once the text settles |
+| B | The same conversation, twice | Two unrelated bugs, one cause: GPU memory. It applies to any algorithm where threads talk through memory; what the video is for. | 2–8h (reworked 23 Dec: 6 to 6c and 8f to 8h are new; 7 is gone; "not in too much detail" moved to 9) | | in the video up to 5; from 6 on the page still plays the earlier beats, to rebuild once the text settles |
 | C | Transparency: why | Blending depends on the order things are drawn in. Order-independent transparency makes it not. | being rewritten; first draft (old 9–13c) in the drafts | Blending order | to rewrite, on the bench |
 | D | Transparency: the trick | Don't draw. Keep a list at the pixel, sorted near to far; draw once at the end. | being rewritten; first draft (old 14–18b) in the drafts | Transparency, "Straight into the array" | to rewrite, on the bench |
 | E | Fragments are threads | Each object's fragment at this pixel runs as its own thread on the GPU, and they all touch the same array. | to write | Transparency, "Threads, one at a time" | to write, on the bench |
@@ -60,33 +71,32 @@ Things the video has already promised or shown. Each needs a place after L, or a
 7. **Does the intro name coherency?** Beat 8g does. The first draft said "I don't want to say it out loud yet".
 8. **"Memory order" in beat 8g:** the order the threads touch memory in (the "order" of G and H), or the ordering rules of atomic operations (acquire, release)?
 9. **Beat 7's bullets:** their line went out with the "great excuse" sentence, so the beat is out of the script. Gone for good, or back with new words?
-10. **Which examples at beat 6b,** and how many?
 
 ## Ideas (Claude's; take any or none)
 
-### The intro, after the edit of 23 Dec
+### The intro, after the edits of 23 Dec
 
-What works: the first four lines are a mystery. Two problems, one conversation, something about memory that caught both of them off guard. Beats 4 and 5 now each name a symptom. And "one example properly, then map it onto the others" is the right plan, worth saying out loud.
+What works: the first four lines are a mystery. Two problems, one conversation, something about memory that caught both of them off guard. Beat 4 names what was seen. Beat 5 says what the other conversation was about, and no more than is true. And focusing on one example, then mapping it onto the others, is the right plan, worth saying out loud.
 
 Where the curiosity leaks:
 
-- **A minute about the video.** The hook, beats 2 to 5, is about 100 words, some 40 seconds. Then 6 to 8h are about 160 words, a good minute, in which nothing about the mystery moves: not here to teach, the common theme, why I'm excited, my goal, I'll show you, also show you. That is where a viewer who came for the mystery leaves.
+- **A minute about the video.** The hook, beats 2 to 5, is about 100 words, some 40 seconds. Then 6 to 8h are about 150 words, close to a minute, in which nothing about the mystery moves: it applies to other algorithms, the common theme, why I'm excited, my goal, I'll show you, also show you. That is where a viewer who came for the mystery leaves.
 - **The goal names the culprit.** "Memory order and memory coherency" (8g) tells the viewer what is behind section H's question mark, ten minutes before it appears.
-- **"Not here to teach you these algorithms"** (6) comes just before the video teaches one of them for several minutes. Said there, it reads as "skip the next part". Said at the start of Part 2, as the plan, it is a reason to stay.
 - **The thesis three times.** "How their algorithms were using GPU memory" (3), "threads… communicate with each other through GPU memory" (6c), "safe memory communication" (8f). 6c says it best; once is stronger.
-- **Two goal sentences.** "That's not the goal" (6) and "My goal in this video is" (8f).
 - **Small ones.** "Neither of them saw coming" and "caught them off guard" (3) are the same thing. "Show you… also show you" (8g, 8h) is a table of contents.
+
+Corrected: an earlier note here said "not here to teach you these algorithms" clashed with teaching one of them at length. It doesn't: the video skips most of each algorithm. The sentence now opens Part 2 in Erfan's words, and what it needed was a bridge.
 
 What could be added:
 
-- **A bug to look at for beat 5.** Beat 4 has its flicker. The prefix sum could have its own: the last numbers of the scan coming out different from one loop to the next. Two symptoms seen, one cause hidden.
-- **"Bugs that didn't look like bugs at all."** The earlier beat 7b had it; it went out with the "great excuse" sentence. It is the most curious thing said about these two bugs.
-- **Three examples at 6b, said in one breath,** each a small looping card from the GPU-Driven Anything video: culling into a list, lights into clusters, particles. They make it "this could be my code", and tell that video's viewers this is its sequel.
+- **"The tests were fine, but the code wasn't."** Erfan's own sentence, and the most curious true thing about the second bug. Offered under beat 5, if he wants it said.
+- **No bug to look at for beat 5.** An earlier idea here was to show the scan's numbers coming out wrong, the way beat 4 shows its flicker. That never happened, so it has no place in the intro. Later, in O, what could go wrong can be shown as what could.
+- **Examples at 6b, said in one breath,** each a small looping card. Erfan will pick them; the GPU-Driven Anything video's scenes are there to reuse.
 - **6c's picture as a plant.** Threads over one strip of memory, drawn as "what all of these have in common". Section I comes back to exactly this drawing to say it is wrong.
 - **Words as rewards.** "Order" arrives at G and H, "coherency" takes the question mark's place at L, atomics after that. In the intro, atomics can be teased without a spoiler: "patterns that look safe, and where they break".
 - **If it is still long:** the line about the hardware (beat 8) could wait for sections I and J, where the hardware is on screen and "how fast" and "correct at all" pay off.
 
-A version with these cuts, ready to paste, is at the end of script.md: "A tighter Part 1, to compare".
+These cuts are offered line by line in script.md, as Suggested lines under the beats.
 
 ### The whole video
 
@@ -109,7 +119,7 @@ A version with these cuts, ready to paste, is at the end of script.md: "A tighte
   - *The old copy.* Blue's side still has a copy of the array from earlier. Yellow's write goes all the way down; blue reads its old copy anyway.
   - Then the same run with both fixed, and the pixel right.
   - The specification says the same in two sentences, which could be shown as the source: an implementation may keep shader-written memory in several caches and need not keep them coherent, and may return a value it read earlier even if memory has changed since.
-- **After L, the prefix sum in one minute.** "Remember the second conversation?" The second block reading the first block's total is a stale read in a loop: it waits forever, or adds an old total. Same cause, second example.
+- **After L, the prefix sum in one minute.** "Remember the second conversation?" The second block reading the first block's total is a read that could be stale, in a loop: it could wait forever, or add an old total. Said as what could happen: in Erfan's case the tests were fine (see the facts above). Same cause, second example.
 - **The ending.** Three lines for the three suspects: draw order, sort at the pixel; threads racing, take turns; stale copies, ask for coherency. Then the cold open again.
 
 ## Sources checked for the notes above

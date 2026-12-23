@@ -8,7 +8,7 @@ How to read a beat:
 - `>` is the narration, in Erfan's words. `(to be written: ...)` is a note from the draft where the words don't exist yet.
 - `Suggested:` is a wording offered and not accepted. It becomes part of the script only when Erfan moves it into the `>` line.
 - `Not built:` inside a picture means the page doesn't show it yet.
-- Everything under "Not in the script", at the end, is Claude's: ideas and versions to compare. Nothing there is read into the notes.
+- Everything under "Not in the script", at the end, is Claude's ideas. Nothing there is read into the notes.
 
 The drafts, word for word, are in script-drafts.md.
 
@@ -33,15 +33,15 @@ Suggested: Because I ended up having almost the same conversation with both of t
 **5.** [Proposed: the transparency card goes back to its place and the scan card comes forward the same way, its name writing in at its top: "global prefix sum".]
 > The other was about getting consistent, correct results with a global prefix sum on the GPU.
 
-Suggested: The other couldn't get a global prefix sum on the GPU to give the same, correct result every time. (A symptom, like the flicker: now both are bugs the viewer can picture.)
+Suggested, only if you want it said, in your own words from the chat: The other was about getting consistent, correct results with a global prefix sum on the GPU. The tests were fine, but the code wasn't. (Nothing is claimed that didn't happen, and it is the kind of bug a viewer wants explained.)
 
 **6.** [Aside: everything on screen shrinks, keeping its shape, into a card on the left and keeps running. On the way the scan card goes back to its place, so both cards are the same size again. Proposed: my figure leaves the card and moves over to the right half, growing as it goes.]
-> I'm not here to teach you how these two algorithms work in detail; that's not the goal.
+> You could apply these learnings to any other algorithm that … (to be written, with the examples.)
 
-**6b.** [Erfan: naming examples and showing their animations here, to see that it applies to more. Proposed. Not built: on the right, a small card per example comes in, one press each, each a looping animation with its name under it. The scenes of the GPU-Driven Anything video are there to reuse: culling into a list, lights into clusters, particles.]
-> You could apply these learnings to any other algorithm that … (to be written: which algorithms, and the examples by name.)
+Suggested: And it isn't just these two. What you learn here applies to any algorithm where many threads read and write the same memory. (Finishes the sentence without waiting for the examples, and "these learnings" becomes "what you learn here".)
 
-Suggested: What you learn here applies to any algorithm where many threads read and write the same memory: (the examples, by name). (Finishes the sentence, and "these learnings" becomes "what you learn here".)
+**6b.** [Erfan: naming examples and showing their animations here, to see that it applies to more. Erfan will find the examples and fill them in later; not a priority now. Proposed. Not built: on the right, a small card per example comes in, one press each, each a looping animation with its name under it. The scenes of the GPU-Driven Anything video are there to reuse.]
+> (to be written: the examples, by name.)
 
 **6c.** [Proposed. Not built: the examples and the two cards step back, and what they share is drawn alone: a row of threads over one strip of memory, every thread writing into it and reading from it. It is the first picture of the bench's Memory model scene, the one the video later says is wrong.]
 > The common theme in this video is a lot of threads running in parallel, trying to communicate with each other through GPU memory.
@@ -58,14 +58,20 @@ Suggested: My goal in this video is to give you a better mental model of GPU mem
 
 ## Part 2: order-independent transparency
 
-**9.** [Proposed: the scan card, the memory module and the words go; the transparency card grows to fill the stage, its name going too, and keeps looping.]
-> Before we get into any details, let's start with the more visual of the examples, because it's the easier one to build an intuition for: order-independent transparency.
+**9.–9b.** [Proposed. Not built: in both cards, everything but the threads and the memory they share steps back: that is all of each algorithm the video needs. Next press, the scan card, the memory module and the words go, and the transparency card grows to fill the stage, its name going too, still looping.]
+> I'm not going to teach you these two algorithms in too much detail. [9b] Before we get into any details, let's start with the more visual of the examples, because it's the easier one to build an intuition for: order-independent transparency.
 
-(Being rewritten. Erfan is taking more time here: one example done properly, and then that knowledge mapped onto the others. The first draft of this part, beats 10 to 18b, is in script-drafts.md, and its pictures are on the bench: Blending order, and Transparency with "Straight into the array".)
+Suggested: I'm not going to teach you these two algorithms in too much detail. I'll skip most of how they work and get straight to the point: their threads reading and writing memory. [9b] Let's start with the more visual of the two, because it's the easier one to build an intuition for: order-independent transparency. (The bridge is your own sentence from the chat: what is skipped, and what is kept. And "detail" is said once, not twice in a row.)
+
+Suggested, with the plan said out loud: I'm not going to teach you these two algorithms in too much detail. I'll skip most of how they work and get straight to the point: their threads reading and writing memory. [9b] Let's start with the more visual of the two, because it's the easier one to build an intuition for: order-independent transparency. Once it makes sense there, we'll map it onto the others.
+
+Suggested, with a question to carry through the video: I'm not going to teach you these two algorithms in too much detail. From each of them, we need the answer to one question only: who reads and writes this memory, and when? [9b] Let's ask it first of the more visual of the two, the easier one to build an intuition for: order-independent transparency. (The question is a lens for everything after it: "when" is the order, and the cache part later adds "and what do they see?")
+
+(Being rewritten. Erfan is taking more time here and not rushing: the focus is on this one example, and then that knowledge is mapped onto the others. The algorithm itself is not taught in too much detail: no interlock internals, no rasterization; most parts are skipped to get to fragments reading and writing memory. The first draft of this part, beats 10 to 18b, is in script-drafts.md, and its pictures are on the bench: Blending order, and Transparency with "Straight into the array".)
 
 ## Not in the script
 
-Claude's. Ideas, and versions to compare. Nothing below is read into the notes.
+Claude's ideas. Nothing below is read into the notes.
 
 ### Ideas for a gentler way into order-independent transparency
 
@@ -74,33 +80,3 @@ Claude's. Ideas, and versions to compare. Nothing below is read into the notes.
 - Give the trick a picture people know: a waiting list at the pixel. Nobody paints; each object signs the list, which is kept sorted near to far. When everyone has signed, the pixel paints the list from far to near, once. Two phases, collect and then resolve, each with its own pause.
 - Play one whole walk-through slowly, objects one at a time with no threads, right up to the resolve, and stop on the finished pixel. Only then ask: "but on a GPU, these objects aren't drawn one at a time, are they?" That is where the threads come in, and coherency becomes the next question instead of a rush.
 - A short recap before moving on: "don't draw, take notes; keep them sorted; draw once at the end".
-
-### A tighter Part 1, to compare
-
-The same lines in another order, with the cuts from the notes on the flow (in outline.md, under "The intro"). What moved: "not here to teach you the algorithms" goes to the start of Part 2, where the viewer is about to be taught one; the theme is said once, after the examples; the goal is one sentence about what the viewer gets; and the words "order" and "coherency" wait until they are earned.
-
-**3.–3c.**
-> Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard.
-
-**4.–4b.**
-> One was about order-independent transparency, [4b] and a weird flickering bug he had run into.
-
-**5.**
-> The other couldn't get a global prefix sum on the GPU to give the same, correct result every time. Two bugs that didn't look like bugs at all.
-
-**6.–6b.**
-> And it isn't just these two. [6b] (the examples, by name, one press each)
-
-**6c.**
-> What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory.
-
-**8.–8e.**
-> I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all.
-
-**8f.**
-> So my goal in this video is to give you a better mental model of GPU memory: one that explains both of these bugs, and lets your own threads talk through memory without breaking the way ours did.
-
-**9.**
-> I'm not going to teach you these two algorithms in detail. But we will take one of them apart properly, the more visual one, because it's the easier one to build an intuition for: order-independent transparency. Then we'll map what we learn onto the others.
-
-"Two bugs that didn't look like bugs at all" is your earlier line of beat 7b ("problems that don't look like problems at all"), which went out with the "great excuse" sentence.

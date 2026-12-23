@@ -81,3 +81,19 @@ Sent with it:
 ok I pushed an edit to the script, please update and clean them up. and put the original ones in the drafts.
 I decided to take more time on the order independant transparency, I think we should focus on 1 example and then map that knowledge to others, I shouldn't rush this, I also added some more introductory text. what do you think about the flow of the text there? do you have any additions/ideas or maybe redundancies you've noticed? (remember goal, esp for the first few minutes is to make them as curious and eager to learn as possible)
 ```
+
+## Corrections to Part 1's wording (from the chat, after the notes on its flow)
+
+Erfan's reply to two lines Claude had suggested (quoted with `>`), as written:
+
+```text
+>  The other couldn't get a global prefix sum on the GPU to give the same, correct result every time. Two bugs that didn't look like bugs at all.
+no use my own wording here because the tests were fine, but the code wasn't I'm not gonna lie here
+
+> I'm not going to teach you these two algorithms in detail. But we will take one of them apart properly, the more visual one, because it's the easier one to build an intuition for: order-independent transparency. Then we'll map what we learn onto the others.
+I'm not going to teach you these two algorithms in too much detail. (I'm not going into FSIL or rasterization or anything like that, I'll skip most parts and get to the point of fragments reading and writing to memory,  so that holds true and you don't need to correct it)
+
+find a better way for the transition.
+
+about the examples, I'll find them and fill them later, not a priority right now
+```
