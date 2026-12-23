@@ -29,6 +29,8 @@ Erfan won't say on video what didn't happen. Check every line and every picture 
 
 ## The flow
 
+Erfan reads and reorders the flow at the end of `script.md` ("Not in the script: the flow"). That list's order wins; this table follows it and adds what exists on the bench.
+
 | | Section | What the viewer leaves with | Script | Bench scene | Status |
 |---|---|---|---|---|---|
 | A | Cold open | Curiosity: two things working, no words. | 1 | Transparency, Chained scan | in the video |
