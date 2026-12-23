@@ -11,6 +11,7 @@ Status words:
 
 ## Decisions
 
+- **23 Dec.** The transparency section is thought out (dictation in the drafts; steps in the flow at the end of script.md): a see-through Lego structure, also in the cold open; sorted back to front and why that isn't enough; four pieces of glass going through each other; a synced view of the screen with an array per pixel. Erfan's own artifact has the Lego scenes: "MLAB without an interlock", slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8 (live WebGPU; brick models; MLAB with and without the interlock, sorted, frozen sort, random order, exact per-pixel sort; a loupe and a flicker map).
 - **23 Dec.** "I'm not going to teach you these two algorithms in too much detail" opens Part 2, in Erfan's words. It needs a good bridge into the first example (three are offered under beat 9).
 - **23 Dec.** Beat 5 keeps Erfan's wording (see the facts below).
 - **23 Dec.** The examples of beat 6b: Erfan will find them and fill them in later. Not a priority.

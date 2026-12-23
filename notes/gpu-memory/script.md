@@ -67,6 +67,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - So: skip outputting to the hardware, and accumulate in a buffer where each screen pixel holds an array. Maybe shown: adding something inserts at different places.
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
+   - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).
 5. **How fragments map to threads.** (to write)
 6. **The flicker.** Enough to guess a memory race: threads that aren't synced. (to write)
 7. **A great guess, but not what happens.** The fragments run serially, with fragment shader interlock; no details of it. (to write)
