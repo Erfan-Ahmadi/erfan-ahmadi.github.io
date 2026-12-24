@@ -91,7 +91,7 @@ The video's castle is drawn in the page with WebGPU, by a cut-down port of Erfan
 - **What was added:** the pieces leaving upwards one by one, the top of the castle first; a colour behind the model, so its picture has no edge on the stage; and the picture read back from the GPU into an ordinary 2D canvas (`LEGO.canvas`), a frame or two after it is asked for, which the stage draws like any other picture.
 - **The data:** `lego/castle.json` is Erfan's model and `lego/parts.json` the parts it is built from, both as they are in the artifact. The parts are LDraw's ([ldraw.org](https://www.ldraw.org), CC BY 2.0): the video's description has to credit them.
 - **Where there is no WebGPU** the cold open shows the transparency picture it had before, and from beat 9b a line says the castle can't be drawn.
-- **Its speeds in the video** (`PRES_LEGO` in `src/intro.js`): the pieces appear at 1.5 times the artifact's speed with the camera held still until they are in, and leave in 1.7 seconds.
+- **Its speeds in the video** (`PRES_LEGO` in `src/intro.js`): the pieces appear at 3 times the artifact's speed (beats 22 and 23) with the camera held still until they are in, and leave in 1.7 seconds.
 - **The flicker** is a race between fragments on a real GPU. A software renderer shades pixels strictly in order, so it shows none: that is what the checks here ran on.
 
 ## The video

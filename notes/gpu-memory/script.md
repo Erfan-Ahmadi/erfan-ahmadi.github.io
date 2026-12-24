@@ -58,11 +58,11 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **21.** [Animation: to fill in.]
 > It looks like a simple ask, but it's usually challenging to get right.
 
-**22.** [The random order animation in that artifact. Played at 1.5x the speed, and the orbit freezes until the pieces are done.]
+**22.** [The random order animation in that artifact. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done.]
 > For example, traditionally in computer graphics, if you drew these Lego pieces in a wrong order, you would get a weird look where you can't tell the inside and outside of something.
 Suggested: For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside. ("tell the inside and outside" reads as unfinished)
 
-**23.** [The sorted back to front animation. Played at 1.5x the speed, and the orbit freezes until the pieces are done.]
+**23.** [The sorted back to front animation. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done.]
 > That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera.
 
 **24.** [Freeze, and go look from the other way around.]

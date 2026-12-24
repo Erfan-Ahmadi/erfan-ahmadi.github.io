@@ -5,9 +5,10 @@
 // (MLAB without the interlock while it is the cold open's picture, at half resolution so the flicker shows; ordinary
 // blending once the video goes into it), the scan as a network, and, where there is no WebGPU, the transparency
 // picture with its numbers in the castle's place.
-// appear: how long the castle's pieces take to come in, in drawing order: 1.5 times the artifact's speed (Erfan, 24 Dec).
+// appear: how long the castle's pieces take to come in, in drawing order, on beats 22 and 23: 3 times the artifact's
+// speed (Erfan, 24 Dec: first 1.5 times, then twice as fast again, for both).
 // leave: how long they take to go, upwards: twice as fast as first built (Erfan, 24 Dec).
-const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 7.9 / 1.5, leave: 1.7 };
+const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 7.9 / 3, leave: 1.7 };
 // The camera's way round the castle. It goes on by itself, beat after beat, so it is kept here and moved every frame.
 const CAM = { yaw: LEGO.VIEW0.yaw };
 function presStart() { CAM.yaw = LEGO.VIEW0.yaw; }

@@ -188,3 +188,13 @@ the lego fade out needs to happen 2x faster, and the quads need to show up first
 ```text
 also I need beat and scene counter and info on the lower left corner just like my other volumetrics video so I can communicate fixes better to you.
 ```
+
+## Animation note on beat 22, counter 26 / 45 (24 Dec)
+
+```text
+legos coming in needs to happen 2x faster inn 26/45
+```
+
+```text
+and also 27/45
+```
