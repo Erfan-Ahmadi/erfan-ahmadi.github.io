@@ -121,3 +121,21 @@ So the whole goal is to get the viewers to a point where they know that this thi
 ```text
 Once we get there, we start questioning them to say like, hey, there is flickering going and you might guess blah, blah, blah, blah. And it's about like how these are like reading and writing and these threads are not ordered. Order, maybe not a good word, but it's just that all these threads are fighting for the same piece of data. For example, they might read the same empty array, insert their own, and then try to write it back. And that's called a race condition. We need to show them that this could happen. And this might be the reason that the flickering is going on, right? And then we need to tell them, no, well, we made sure that this thing doesn't happen. And with a hardware feature that we call blah, blah, blah, blah, we make sure that the fragments don't access this array all at once through a lock.
 ```
+
+## The transparency section: narration and animation direction (24 Dec)
+
+```text
+Ok I want you to bring that artifact here in a tab: https://claude.ai/artifact/Q9YCBmNM7JR2mPQV1FpUF9
+
+Here we go about the transparency and animation direction:
+
+We enlarge the left card and the other examples fade away and the castle thing remains when I say we're choosing order independant transparency.
+
+I want a single senetence to describe what we're trying to do with it (while the camera is orbitting around the castle):
+
+(no flickering yet or mlab yet, that was only in the cold open)
+When we say transparency we simply mean we want to render stuff that you can partly see what's behind them like these colored glass pieces of legos here. It looks like a simple ask. but it's usually challenging to get right. For example traditionally in computer graphics if you drew these lego pieces in a wrong order (the random order animation in that artifact) you would get a weird look where you can't tell the inside and outside of something. that's why one way to fix this was to sort them from back to front depending on how far something is from the camera. (the sorted back to front animation). If they didn't do the sorting everyframe, then you would again get these weird looks (freeze and go look from the other way around).
+But that's not the only problem with sorting objects, let me show you  a simpler scenario (move the lego pieces in a cool animation upwards and bring our 3 (pink, yellow, blue) quads evenly spaced into the scene, like 3d fade in fade out, but lego pieces individually moved up)
+here everything looks fine (I want to eventualy to go towards something similar to 2C but you need to work on it more, camera instead of eye, the image  plane and everything else is cluttered, but we should start with evenly spaced and drawn one at a time from back to front with respect to camera, maybe showing the final image  on the right similar to 2B synced with the camera view, but higher res not pixelated, maybe also the image plane transitions and duplicates and morphs into that image output on the right), but as soon as your objects start intesecting or going inside eachother (the 3 quads go into eachother and form a cross shape thing), there is no 1 Correct order. a pixel here sees pink first, then yellow, then blue
+but a pixel here sees blue first, then yellow, then pink (the ray moves forward step by step as I name colors, similar to 2C but steps controlled by me)
+```
