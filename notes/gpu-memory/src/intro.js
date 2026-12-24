@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 33c) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 34) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -39,9 +39,10 @@ const PS_DEFAULTS = () => ({
   // on its way, the quads drawn into it (and that playing over and over), the quads into each other (and rocking in and
   // out a little), the two rays
   quadsA: 0, view: 0, grid: 0, fallB: 1, fallY: 1, fallP: 1, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
-  // the lists: each quad itself in the 3D view, the blended picture, a list in every pixel, each object's pixels into
+  // the lists: each quad itself in the 3D view, the blended picture (order2: blended pink first, blue last), a list in
+  // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
-  qaP: 1, qaY: 1, qaB: 1, pic: 1, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0,
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -110,14 +111,15 @@ const BEATS = [
   { n: '28e', name: 'then yellow', run: () => tw('stepR', 2, 0.6) },
   { n: '28f', name: 'then pink', run: () => tw('stepR', 3, 0.6) },
   { n: '29', name: 'so what do we do', run: still },
-  // "each object fades in, synced in both views, the screen and the 3D view": the rays and the quads go first, then blue, yellow, pink come in, in both
-  { n: '29b', name: 'blended as they come in', run: async () => {
-    tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('rock', 0, 0.3); tw('qaP', 0, 0.45); tw('qaY', 0, 0.45); tw('qaB', 0, 0.45); tw('d0', 0, 0.45); tw('d1', 0, 0.45); await tw('d2', 0, 0.45);
-    PS.stepL = 0; PS.stepR = 0;
-    tw('qaB', 1, 0.7); await tw('d0', 1, 0.7, { ease: linear });
-    tw('qaY', 1, 0.7, { delay: 0.35 }); await tw('d1', 1, 0.7, { ease: linear, delay: 0.35 });
-    tw('qaP', 1, 0.7, { delay: 0.35 }); return tw('d2', 1, 0.7, { ease: linear, delay: 0.35 });
-  } },
+  // "I need to navigate as they come in": the rays and the objects go (29b); then blue, yellow, pink come in, a press
+  // each, blended as they come, in the 3D view and on the screen; then the same with pink first and blue last
+  { n: '29b', name: 'blend them as they come in', run: () => { tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('rock', 0, 0.3); tw('qaP', 0, 0.45); tw('qaY', 0, 0.45); tw('qaB', 0, 0.45); tw('d0', 0, 0.45); tw('d1', 0, 0.45); return tw('d2', 0, 0.45).then(() => { PS.stepL = 0; PS.stepR = 0; }); } },
+  { n: '29c', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
+  { n: '29d', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
+  { n: '29e', name: 'pink', run: () => { tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
+  { n: '29f', name: 'or pink', run: async () => { tw('qaP', 0, 0.3); tw('qaY', 0, 0.3); tw('qaB', 0, 0.3); tw('d0', 0, 0.3); tw('d1', 0, 0.3); await tw('d2', 0, 0.3); PS.order2 = 1; tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
+  { n: '29g', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
+  { n: '29h', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
   // built for what follows: the objects go, the screen grows (a pixel needs room for its list) and the 3D view makes
   // way, and an empty list comes into every pixel of the screen
   { n: '30', name: 'a list for each pixel', run: () => { tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('pic', 0, 0.5); tw('wide', 1, 1.1, { delay: 0.2 }); return tw('lists', 1, 0.8, { delay: 1.0 }); } },
@@ -128,6 +130,8 @@ const BEATS = [
   { n: '33', name: 'pink shows up', run: () => { tw('qaP', 1, 0.7); return tw('iPs', 1, 1.2, { ease: linear }); } },
   { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  // "blend and turn the array into final image": every pixel is itself again, and its list merges, the farthest entry first, into its colour
+  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.8, { ease: linear }); } },
 ];
 
 // ---- drawing ----
@@ -272,7 +276,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.

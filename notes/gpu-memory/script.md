@@ -81,11 +81,14 @@ Suggested: And if you didn't sort every frame, you'd get these weird looks again
 **28.–28f.** [The ray moves forward step by step as I name the colors, similar to 2C, but the steps controlled by me.]
 > A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink.
 
-**29.–29b.** [At 29b: each object fades in, synced in both views, the screen and the 3D view.]
-> So what do we do when every pixel needs to blend the colors in a different order? The solution is simple: [29b] instead of blending objects as they come in,
+**29.** [Animation: to fill in.]
+> So what do we do when every pixel needs to blend the colors in a different order?
 
-**30.** [Animation: to fill in. Built: the objects go, the screen grows and the 3D view makes way, and an empty list comes into every pixel of the screen.]
-> for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend.
+**29b.–29h.** [I navigate as they come in: each object fades in on its own press, synced in both views, the screen and the 3D view. Above the image on the right, written small: "output image". Built: 29b clears the rays and the objects away first.]
+> If you blend them as they come in, they'll look wrong no matter the order they come in: [29c] blue, [29d] yellow, [29e] pink, or [29f] pink, [29g] yellow, [29h] blue.
+
+**30.** [When the image transforms into the array thing, the small writing above it says "color arrays". Built: the objects go, the screen grows and the 3D view makes way, and an empty list comes into every pixel of the screen.]
+> The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend.
 
 **31.** [Animation of what is said.]
 > Blue pixels show up and insert to their position in the list,
@@ -95,6 +98,10 @@ Suggested: And if you didn't sort every frame, you'd get these weird looks again
 
 **33.–33c.** [For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying.]
 > and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else.
+
+**34.** [Blend, and turn the array into the final image.]
+> Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image.
+Suggested: Once we have the sorted list, there is nothing left but to merge it together and blend in order, to get the final output image. (I read "nothing left to" as "nothing left but to")
 
 ## Not in the script: the flow
 
@@ -108,11 +115,10 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 33c; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 34; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
-   - So what do we do when every pixel needs its own order? Instead of blending objects as they come in, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. (beats 29 to 33c)
-   - To write, from the plan of 23 Dec: skip outputting to the hardware; the list is then blended.
+   - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

@@ -204,3 +204,14 @@ and also 27/45
 ```text
 in 29/45 I was thinking coming from top to bottom (because legos faded away to the top)
 ```
+
+## Blended as they come in, the labels, and the final blend (24 Dec)
+
+```text
+39 I need to navigate as the come in. 
+I need to say:
+"if you blend them as they come in they'll look wrong no matter the order they come in, blue, yellow, pink or pink yellow bluw. (above the image on the right, write in small: output image and when it transforms into the array thing write, color arrays)
+
+
+Once we have the sorted list, there is nothing left to merge it togehter and blend in order to get the final output image. (blend and turn the array into final image)
+```
