@@ -366,3 +366,10 @@ let's go with this
 ```text
 in 30 when they appear you highlight them, they should also fade in and appear in the camera view
 ```
+
+## The order of the crossing part, and the rays into the lists (24 Dec, with a screenshot of 38 / 63: the two rays and their hits)
+
+```text
+continue the rays here and show the order and then move them to their place in the array once the array shows up
+AND 39 TO 45  SHOULD COME BEFORE 32 and the rays, just to show the audience that no  matter the order of blending, this will look wrong
+```

@@ -76,17 +76,19 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **27.** [The 3 quads go into each other and form a cross shape thing.]
 > but as soon as your objects start intersecting, or going inside each other, there is no one correct order.
 
+**27b.–27h.** [These come before the rays, just to show the audience that no matter the order of blending, this will look wrong. I navigate as they come in: each object fades in on its own press, synced in both views, the screen and the 3D view. Above the image on the right, written small: "output image". Built: 27b clears the objects away first.]
+> If you blend them as they come in, they'll look wrong no matter the order they come in: [27c] blue, [27d] yellow, [27e] pink, or [27f] pink, [27g] yellow, [27h] blue.
+
 **28.–28f.** [The ray moves forward step by step as I name the colors, similar to 2C, but the steps controlled by me.]
 > A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink.
 
-**29.** [Animation: to fill in.]
+**29.** [Continue the rays here, and show the order.]
 > So what do we do when every pixel needs to blend the colors in a different order?
 
-**29b.–29h.** [I navigate as they come in: each object fades in on its own press, synced in both views, the screen and the 3D view. Above the image on the right, written small: "output image". Built: 29b clears the rays and the objects away first.]
-> If you blend them as they come in, they'll look wrong no matter the order they come in: [29c] blue, [29d] yellow, [29e] pink, or [29f] pink, [29g] yellow, [29h] blue.
-
-**30.** [When the image transforms into the array thing, the small writing above it says "color arrays". Built: the objects go, the screen grows and the 3D view makes way, and an empty list comes into every pixel of the screen.]
+**30.** [Then move them to their place in the array, once the array shows up. When the image transforms into the array thing, the small writing above it says "color arrays". Built: the screen grows and the 3D view makes way, an empty list comes into every pixel, the rays' numbered dots go into their two pixels' lists, and then the objects and the rays go.]
 > The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend.
+
+(Beats 29b to 29h became 27b to 27h; their old numbers are not used again.)
 
 **31.** [Animation of what is said.]
 > Blue pixels show up and insert to their position in the list,
@@ -131,7 +133,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
 4. **That's not the only problem with sorting objects.** (beats 25 to 37e; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
-   - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
+   - Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue): this comes right after the crossing, before the rays (beats 27b to 27h). Then the two rays (28 to 28f). So what do we do when every pixel needs its own order? The rays' hits are numbered in their order (29), and move to their places in the array once it shows up (30). Each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 27b to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
    - But we have missed something important here: the GPU issues threads for every pixel each quad covers. The blue quad covers 28 pixels, so 28 threads; yellow covers 40, so 40; 28 more for the pink one; and all 96 could potentially run at the same time. Then one pixel location and its three threads; every thread reads its array, inserts itself to the right position, and stores it back into memory. (beats 36 to 37e; the words at 37 and 37b are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.

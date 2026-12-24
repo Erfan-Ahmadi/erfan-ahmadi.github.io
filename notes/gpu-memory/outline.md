@@ -11,6 +11,7 @@ Status words:
 
 ## Decisions
 
+- **24 Dec, the crossing part reordered.** The two blending orders (blue, yellow, pink; pink, yellow, blue) come right after the quads cross and before the rays, "just to show the audience that no matter the order of blending, this will look wrong" (beats 27b to 27h; they were 29b to 29h). Then the rays (28 to 28f). At "so what do we do" (29) the rays continue and the order of what each meets is shown; when the array shows up (30) those dots move to their places in it. The draw loop at 26 fades the quads in the camera view as well.
 - **24 Dec, the pseudo code on the cards** (Erfan's choice): `list = load(x, y)`, `insert(list, me)`, `store(x, y, list)`.
 - **24 Dec, after the count.** At the focus the camera view only comes down to the middle of the stage's height ("minimal movement"); the ray appears and the points and threads are highlighted and tied together. Then it gets smaller and goes to the left while the three threads grow into their cards, placed properly; the list sits in a larger "GPU memory" block like the one at the video's start, in place of the name `lists[x][y]`. This replaces the camera at the bottom centre.
 - **24 Dec, Erfan's own start for the threads part** (his pushed edit): "But we have missed something important here: the GPU issues threads for every pixel each quad covers." Then the count, with "yellow covers 40, so it issues 40 threads for it". The openers offered below are not taken.

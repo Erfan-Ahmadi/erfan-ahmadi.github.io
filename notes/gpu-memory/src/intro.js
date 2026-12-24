@@ -49,6 +49,8 @@ const PS_DEFAULTS = () => ({
   // outA: the image beside the camera view (the color arrays), which goes when one pixel location is picked out;
   // thFirst: the first of the three threads followed; thStep: how far it is (1 read, 2 inserted, 3 stored)
   outA: 1, thFirst: 0, thStep: 0,
+  // ordL, ordR: the numbering of what each ray meets; fly: those dots on their way into their pixels' lists; pre: there
+  ordL: 0, ordR: 0, fly: 0, pre: 0,
   // low: the camera view down at the middle of the stage's height (at the focus); side: smaller and to the left (its threads grow)
   low: 0, side: 0,
 });
@@ -112,25 +114,33 @@ const BEATS = [
   // "The 3 quads go into each other and form a cross shape thing"
   { n: '27', name: 'no one correct order', run: () => { tw('drawLoop', 0, 0.3); loopStart('rock'); tw('rock', 1, 0.6, { delay: 2.1 }); return tw('cross', 1, 2.0); } },
   // "The ray moves forward step by step as I name the colors"
+  // "39 to 45 should come before 32 and the rays, just to show the audience that no matter the order of blending, this
+  // will look wrong": the crossed objects go (27b); then blue, yellow, pink come in, a press each ("I need to navigate
+  // as they come in"), blended as they come, in the 3D view and on the screen; then the same with pink first, blue last
+  { n: '27b', name: 'blend them as they come in', run: () => { tw('rock', 0, 0.3); tw('qaP', 0, 0.45); tw('qaY', 0, 0.45); tw('qaB', 0, 0.45); tw('d0', 0, 0.45); tw('d1', 0, 0.45); return tw('d2', 0, 0.45); } },
+  { n: '27c', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
+  { n: '27d', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
+  { n: '27e', name: 'pink', run: () => { tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
+  { n: '27f', name: 'or pink', run: async () => { tw('qaP', 0, 0.3); tw('qaY', 0, 0.3); tw('qaB', 0, 0.3); tw('d0', 0, 0.3); tw('d1', 0, 0.3); await tw('d2', 0, 0.3); PS.order2 = 1; tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
+  { n: '27g', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
+  { n: '27h', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
+  // the rays: a pixel here, and a pixel here, each stepped from one object to the next
   { n: '28', name: 'a pixel here: pink', run: () => { tw('rock', 0, 0.3); tw('rayL', 1, 0.4); return tw('stepL', 1, 0.6, { delay: 0.35 }); } },
   { n: '28b', name: 'then yellow', run: () => tw('stepL', 2, 0.6) },
   { n: '28c', name: 'then blue', run: () => tw('stepL', 3, 0.6) },
   { n: '28d', name: 'a pixel here: blue', run: () => { tw('rayR', 1, 0.4); return tw('stepR', 1, 0.6, { delay: 0.35 }); } },
   { n: '28e', name: 'then yellow', run: () => tw('stepR', 2, 0.6) },
   { n: '28f', name: 'then pink', run: () => tw('stepR', 3, 0.6) },
-  { n: '29', name: 'so what do we do', run: still },
-  // "I need to navigate as they come in": the rays and the objects go (29b); then blue, yellow, pink come in, a press
-  // each, blended as they come, in the 3D view and on the screen; then the same with pink first and blue last
-  { n: '29b', name: 'blend them as they come in', run: () => { tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('rock', 0, 0.3); tw('qaP', 0, 0.45); tw('qaY', 0, 0.45); tw('qaB', 0, 0.45); tw('d0', 0, 0.45); tw('d1', 0, 0.45); return tw('d2', 0, 0.45).then(() => { PS.stepL = 0; PS.stepR = 0; }); } },
-  { n: '29c', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
-  { n: '29d', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
-  { n: '29e', name: 'pink', run: () => { tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
-  { n: '29f', name: 'or pink', run: async () => { tw('qaP', 0, 0.3); tw('qaY', 0, 0.3); tw('qaB', 0, 0.3); tw('d0', 0, 0.3); tw('d1', 0, 0.3); await tw('d2', 0, 0.3); PS.order2 = 1; tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
-  { n: '29g', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
-  { n: '29h', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
-  // built for what follows: the objects go, the screen grows (a pixel needs room for its list) and the 3D view makes
-  // way, and an empty list comes into every pixel of the screen
-  { n: '30', name: 'a list for each pixel', run: () => { tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('pic', 0, 0.5); tw('wide', 1, 1.1, { delay: 0.2 }); return tw('lists', 1, 0.8, { delay: 1.0 }); } },
+  // "continue the rays here and show the order": the rays stay, and what each meets is numbered, nearest first
+  { n: '29', name: 'so what do we do', run: () => { tw('ordL', 1, 1.0, { ease: linear }); return tw('ordR', 1, 1.0, { ease: linear, delay: 0.8 }); } },
+  // "and then move them to their place in the array once the array shows up": the screen grows (a pixel needs room for
+  // its list) and the 3D view makes way, an empty list comes into every pixel, and the rays' dots go to their places in
+  // their two pixels' lists; then the objects and the rays go
+  { n: '30', name: 'a list for each pixel', run: async () => {
+    tw('pic', 0, 0.5); tw('wide', 1, 1.1, { delay: 0.2 }); await tw('lists', 1, 0.8, { delay: 1.0 });
+    await tw('fly', 1, 1.4, { ease: linear }); PS.pre = 1;
+    tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('rayL', 0, 0.5); await tw('rayR', 0, 0.5);
+    PS.fly = 0; PS.ordL = 0; PS.ordR = 0; } },
   // "Blue pixels show up and insert to their position in the list"
   { n: '31', name: 'blue goes in', run: () => { tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
   { n: '32', name: 'yellow goes in', run: () => { tw('qaY', 1, 0.7); return tw('iY', 1, 2.0, { ease: linear }); } },
@@ -320,9 +330,9 @@ function drawLinks(ctx) {
 const GIF_T = 10.0;
 function listsGif(t) {
   const u = t % GIF_T, s = (a, b, ease) => seg(u, a, b, ease);
-  if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1 }; }
+  if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1, pre: 0 }; }
   const pink = s(3.9, 5.1, linear);
-  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(5.5, 7.5, linear), focus: [0, 0],
+  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(5.5, 7.5, linear), focus: [0, 0], pre: 0,
     ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: pink, pinkL: pink, pinkR: pink } };
 }
 function quadsNow() {
@@ -331,7 +341,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre,
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];

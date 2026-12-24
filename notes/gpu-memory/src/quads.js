@@ -95,7 +95,7 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // 1); drawn (how far each quad is into the image: blue, yellow, pink, the order they are drawn in); cross (how far
 // the quads are into each other); rays ([{ on, step }] for the two pixels: on, the pixel and its ray showing; step,
 // how many of the quads the ray has got to, 0 to 3, a part of a step being a ray on its way); exact (the image with
-// every pixel in its own order, not as drawn). And for the lists (beats 29b to 33c): quadA (how far each quad itself
+// every pixel in its own order, not as drawn). And for blending as they come and the lists (beats 27b to 33c): quadA (how far each quad itself
 // is in, in the 3D view: pink, yellow, blue); pic (how much of the blended picture shows); lists (a list in every pixel
 // of the image beside, in place of the picture); ins (how far each object's pixels are into their lists: blue,
 // yellow, and for pink first only showing up, then going in for the pixels where it is in front, then for those where
@@ -104,6 +104,8 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
 // order (the order the objects are blended in, as they come: quad indices, the last one on top); blend (the lists
 // merged into the pixels' colours, 0 to 1); label (the small writing above the image beside, 0 to 1 in);
+// ord (for each ray, how far the numbering of what it meets has gone); fly (those dots on their way to their places
+// in their pixel's list); pre (1: the two ray pixels' lists hold them);
 // arrays (what the small writing says, if not what the lists say: 1 the color arrays); outA (how much of the image
 // beside is there: it can go on its own); low (how far the picture has moved to where it sits with one pixel
 // location picked out); side (how far it has made room for that pixel's threads); work (how far the picture has moved to the threads' layout);
@@ -172,9 +174,16 @@ function tqDrawNow(ctx, q) {
     const p1 = P(...ray.at(1)), ps = P(...ray.at(s));
     ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
     if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
+    // what the ray meets: a dot each. They can be numbered, nearest first (ord), and can leave for their places in
+    // their pixel's list in the image beside (fly), each turning into a list entry on the way
+    const ord = (q.ord || [0, 0])[n], fly = clamp(q.fly || 0, 0, 1), [ox0, oy0, ow, oh] = TQ.out, [gx, gy] = TQ.grid, cw = ow / gx, ch = oh / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, lx0 = (cw - (3 * sw + 2 * gap)) / 2;
     ray.hits.forEach((hit, j) => {
-      const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01) return;
-      const h = P(...ray.at(hit.s)); ctx.beginPath(); ctx.arc(h[0], h[1], 12 * pop, 0, TAU); ctx.fillStyle = hexA(OIT.cols[TQ.cols[hit.i]], on); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
+      const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01 || fly >= 1) return;
+      const h = P(...ray.at(hit.s)), col = OIT.cols[TQ.cols[hit.i]], num = seg(ord, j * 0.3, j * 0.3 + 0.3), t = fly > 0 ? smooth(clamp((fly - j * 0.1) / 0.8, 0, 1)) : 0, r = (12 + 3 * num) * pop;
+      const E = [ox0 + at[0] * cw + lx0 + j * (sw + gap) + sw / 2, oy0 + (at[1] + 0.5) * ch], p = t > 0 ? quad(h, [(h[0] + E[0]) / 2, Math.min(h[1], E[1]) - 90], E, t) : h, w2 = lerp(2 * r, sw - 5, t), h2 = lerp(2 * r, sh - 5, t);
+      rr(ctx, p[0] - w2 / 2, p[1] - h2 / 2, w2, h2, lerp(r, 4, t)); ctx.fillStyle = hexA(col, t > 0 ? 1 : on); ctx.fill();
+      if (t < 0.5) { ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, (t > 0 ? 1 : on) * (1 - 2 * t)); ctx.stroke(); }
+      if (num * (1 - 2 * t) > 0.03) wText(ctx, String(j + 1), p[0], p[1] + 1, { px: 19, weight: 700, color: C.bg, a: num * (1 - 2 * t) * (t > 0 ? 1 : on), align: 'center' });
     });
     for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }   // not on an image that is going
   });
@@ -198,7 +207,8 @@ function tqLists(ctx, G, q) {
     ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - seg(B, 0, 0.26)));
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
     // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
-    const prog = hits.map((i) => (i === 2 ? wave(I.blue, c, r) : i === 1 ? wave(I.yellow, c, r) : 0.45 * wave(I.pinkShow, c, r) + 0.55 * wave(left ? I.pinkL : I.pinkR, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    const ahead = (q.pre || 0) >= 1 && TQ.pix.some(([pc, pr]) => pc === c && pr === r);   // the two ray pixels' lists were filled from their rays
+    const prog = hits.map((i) => (ahead ? 1 : i === 2 ? wave(I.blue, c, r) : i === 1 ? wave(I.yellow, c, r) : 0.45 * wave(I.pinkShow, c, r) + 0.55 * wave(left ? I.pinkL : I.pinkR, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
     const meet = [px + x0 + sw + gap + 2.5, py + y0 + 2.5, sw - 5, sh - 5];   // where the entries go together: the middle of the pixel
     for (let n = hits.length - 1; n >= 0 && chips > 0.003; n--) {   // the farthest first, the nearest on top
       if (prog[n] <= 0.003) continue;
