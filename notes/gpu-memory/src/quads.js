@@ -99,7 +99,8 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // is in, in the 3D view: pink, yellow, blue); pic (how much of the blended picture shows); lists (a list in every pixel
 // of the image beside, in place of the picture); ins (how far each object's pixels are into their lists: blue;
 // yellow, which where blue is in the list already first only shows up, then goes in for the pixels where it is in
-// front of blue, then for those where it is behind it; pink; or, mixed, every entry at a time of its own); focus (those two groups of pixels picked out, the rest
+// front of blue, then for those where it is behind it; pink the same way, in front of the others or behind everything;
+// or, mixed, every entry at a time of its own); focus and focusP (those two groups of pixels picked out, the rest
 // greyed). And for coming to it from the castle
 // (beat 25): view (0: seen through the camera, the image filling the stage and nothing else; 1: from outside, the camera
 // in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
@@ -201,17 +202,20 @@ function tqBlendRgb(hits) { let c = hexRgb(C.panel); for (let n = hits.length - 
 function tqLists(ctx, G, q) {
   const [x, y, w, h] = TQ.out, [gx, gy] = TQ.grid, cw = w / gx, ch = h / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, x0 = (cw - (3 * sw + 2 * gap)) / 2, y0 = (ch - sh) / 2;
   const lag = 0.0233, wave = (p, c, r) => clamp(p * (1 + lag * (gx + gy - 2)) - (c + r) * lag, 0, 1);   // a pixel starts later the further right and down it is; all are done when p is 1
-  const I = q.ins, [fL, fR] = q.focus || [0, 0], B = q.blend || 0;
+  const I = q.ins, [fL, fR] = q.focus || [0, 0], [gL, gR] = q.focusP || [0, 0], B = q.blend || 0;
+  const pinkShow = I.pinkShow ?? I.pink, pinkL = I.pinkL ?? I.pink, pinkR = I.pinkR ?? I.pink;   // pink in one go where only `pink` is given
   const together = seg(B, 0, 0.3), shown = seg(B, 0.26, 0.38), grown = seg(B, 0.26, 0.48), chips = 1 - seg(B, 0.29, 0.42), over = seg(B, 0.38, 0.5);
   const exact = seg(B, 0.6, 0.86), gridA = 1 - exact;   // the colours, a pixel each, fade to the picture itself; the grid goes with them
   for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) {
     const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5;
     const both = hits.includes(1) && hits.includes(2);   // yellow comes to a list that blue is in already: it goes before it, or after it
-    const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = both ? (left ? fL : fR) : 0;
+    const hasP = hits.includes(0);                        // pink comes to a list that yellow is in already: it goes before everything, or after everything
+    const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1), gL * (hasP && left ? 0 : 1), gR * (hasP && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim);
+    const lit = Math.min(1, (both ? (left ? fL : fR) : 0) + (hasP ? (left ? gL : gR) : 0));
     const ahead = TQ.pix.some(([pc, pr]) => pc === c && pr === r) ? clamp(q.pre || 0, 0, 1) : 0;   // how much of the list that came from this pixel's ray is there (the two ray pixels; it is cleared before the objects go in)
     // mixed (I.mixOn): every entry of every list goes in at a time of its own, whatever its object, I.mix of the way through
     const mixed = (i) => { const v = Math.sin(c * 12.9898 + r * 78.233 + i * 37.719) * 43758.5453; return clamp((I.mix - (v - Math.floor(v)) * 0.7) / 0.3, 0, 1); };
-    const prog = hits.map((i) => (I.mixOn ? mixed(i) : i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    const prog = hits.map((i) => (I.mixOn ? mixed(i) : i === 2 ? wave(I.blue, c, r) : i === 0 ? 0.45 * wave(pinkShow, c, r) + 0.55 * wave(left ? pinkL : pinkR, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
     const slots = al * (1 - seg(B, 0, 0.26));   // the three slots
     ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, slots);
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);

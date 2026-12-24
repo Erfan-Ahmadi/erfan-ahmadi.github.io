@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 43) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 45) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -42,7 +42,7 @@ const PS_DEFAULTS = () => ({
   // the lists: each quad itself in the 3D view, the blended picture (order2: blended pink first, blue last), a list in
   // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
-  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, gif: 0,
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, gL: 0, gR: 0, blend: 0, gif: 0,
   // a thread for every pixel a quad covers: the picture in, in its layout, the GPU's threads in, blue's, yellow's and
   // pink's pixels getting their threads, the total, one pixel location picked out, its three threads turned into cards
   thA: 0, thIn: 0, thPool: 0, thB: 0, thY: 0, thP: 0, thAll: 0, thF: 0, thC: 0,
@@ -52,8 +52,11 @@ const PS_DEFAULTS = () => ({
   // the three threads' cards after the blue one's walk: memFade (what memory holds, fading before a fresh start), raceOn
   // and race (all three at once: 1 read, 2 inserted, 3 stored), raceLoop (that again and again), runA (everything the
   // threads are doing, for a clean hand-over), lockOn and lock (the lock's two lines), lk0 to lk2 (blue, yellow, pink
-  // going through it in turn)
+  // pink, yellow going through it in turn, from the left)
   memFade: 1, raceOn: 0, race: 0, raceLoop: 0, runA: 1, lockOn: 0, lock: 0, lk0: 0, lk1: 0, lk2: 0,
+  // lockIcons (the lock's two icons), lockFlick (the list flickering although the lock is there: the second aside),
+  // why (the thought is "But why?!")
+  lockIcons: 0, lockFlick: 0, why: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -161,13 +164,17 @@ const BEATS = [
   { n: '32', name: 'yellow shows up', run: () => { tw('qaY', 1, 0.7); return tw('iYs', 1, 1.4, { ease: linear }); } },
   { n: '32b', name: 'in front of blue: at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iYL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   { n: '32c', name: 'behind blue: at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iYR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
-  // "keep pink simple (something like: similarly for pink ...)": it shows up and goes in, every pixel at its own place
-  { n: '33', name: 'similarly for pink', run: () => { tw('fL', 0, 0.4); tw('fR', 0, 0.4); tw('qaP', 1, 0.7); return tw('iP', 1, 2.0, { ease: linear, delay: 0.3 }); } },
+  // "in 51 the pink one should also say something and show something similar to specializing for yellow" (it had been
+  // kept simple): pink shows up; then the pixels where it is in front of the others are picked out and it goes to the
+  // beginning; then those where it is behind everything else, and it goes to the end. (33b and 33c are not used again.)
+  { n: '33', name: 'pink shows up', run: () => { tw('fL', 0, 0.4); tw('fR', 0, 0.4); tw('qaP', 1, 0.7); return tw('iPs', 1, 1.4, { ease: linear, delay: 0.3 }); } },
+  { n: '33d', name: 'in front of the others: at the beginning', run: () => { tw('gL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  { n: '33e', name: 'behind everything else: at the end', run: () => { tw('gL', 0, 0.5); tw('gR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
   // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
   // step increasing resolution, I want it to fade to highest resolution quickly"
-  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.0, { ease: linear }); } },
+  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.0, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
   // "something in this animation is a lie, I show all of the blue pixels inserting first, then all the yellow and then
@@ -175,11 +182,11 @@ const BEATS = [
   // come back empty, then blue goes in; yellow and pink on their own presses, each a plain insert
   { n: '35b', name: 'the lie: all of blue first', run: async () => {
     tw('qMul', 0, 0.3); await tw('outA', 0, 0.3);
-    Object.assign(PS, { gif: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, qaP: 0, qaY: 0, qaB: 0, lists: 1, pre: 0, qMul: 1 });
+    Object.assign(PS, { gif: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, gL: 0, gR: 0, blend: 0, qaP: 0, qaY: 0, qaB: 0, lists: 1, pre: 0, qMul: 1 });
     await tw('outA', 1, 0.35);
     tw('qaB', 1, 0.6); return tw('iB', 1, 1.8, { ease: linear }); } },
   { n: '35c', name: 'then all the yellow', run: () => { tw('qaY', 1, 0.6); tw('iYs', 1, 1.8, { ease: linear }); tw('iYL', 1, 1.8, { ease: linear }); return tw('iYR', 1, 1.8, { ease: linear }); } },
-  { n: '35d', name: 'then all the pink', run: () => { tw('qaP', 1, 0.6); return tw('iP', 1, 1.8, { ease: linear }); } },
+  { n: '35d', name: 'then all the pink', run: () => { tw('qaP', 1, 0.6); tw('iPs', 1, 1.8, { ease: linear }); tw('iPL', 1, 1.8, { ease: linear }); return tw('iPR', 1, 1.8, { ease: linear }); } },
   // "this is rarely what happens in the gpu": the three inserts once more, blue, yellow and pink going in mixed, all at
   // the same time (Claude's idea, taken by Erfan); it plays again and again until the next press
   { n: '35e', name: 'rarely what happens: mixed, all at once', run: () => { loopStart('mix'); PS.mixLoop = 1; } },
@@ -190,7 +197,7 @@ const BEATS = [
   // output": no lists in them, no title)
   { n: '36b', name: 'the camera, the pixels, the GPU threads', run: async () => {
     await tw('quadsA', 0, 0.35);
-    Object.assign(PS, { gif: 0, mixLoop: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
+    Object.assign(PS, { gif: 0, mixLoop: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, gL: 0, gR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
     tw('thA', 1, 0.55); return tw('quadsA', 1, 0.55); } },
   // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D): "the blue quad
   // covers 28 pixels, so the gpu issues 28 threads for it", then yellow's 40, then pink's 28
@@ -223,11 +230,11 @@ const BEATS = [
   // "Aside -> the sticky with cloud thought appears. 'This is nothing new', here you might say"; "I need the thought to
   // be 'this is nothing new' not the whole card": the stage goes into the card on the left and keeps running; the stick
   // figure stands on the right with those words in a thought cloud over its head
-  { n: '40', name: 'aside: this is nothing new', run: () => { Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1 }); tw('aside', 1, 1.1); tw('me', 1, 1.1, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.7, { ease: linear, delay: 1.3 }); } },
-  // "the camera setup on the left turns into the castle flickering inside the aside and the animation of different race
-  // condition accessing the data unprotected and inserting as if a gif": the castle turns and flickers where the camera
-  // view was, and the race plays again and again. "do one where one of them has read the other inserts but ends up with
-  // 2 in the end": that turn comes first (RACE_TURNS), then the three-at-once race with a different one left each time
+  { n: '40', name: 'aside: this is nothing new', run: () => { Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1 }); tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.7, { ease: linear, delay: 0.65 }); } },
+  // "the camera setup on the left turns into the castle flickering inside the aside". And, his mind changed about the
+  // rest: "instead of walking through the code step by step, light the connection to memory in random order and make
+  // the list inside the gpu memory flicker. like 1, 2, sometimes 3 objects (the order is going to be always ordered in
+  // that flickering but which items are in there is random, make it look genuine)": flickerRun
   { n: '40b', name: 'why it flickers', run: () => { PS.orbit = 1; loopStart('race'); PS.raceLoop = 1; return tw('asCastle', 1, 1.3, { ease: linear }); } },
   // "Yea you're correct, but we fixed that and still had the flickering. how we fixed that?": nothing changes yet
   { n: '41', name: 'we fixed that', run: still },
@@ -237,12 +244,30 @@ const BEATS = [
     tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); await tw('runA', 0, 0.35);
     Object.assign(PS, { raceLoop: 0, raceOn: 0, race: 0, lockOn: 1, lk0: 0, lk1: 0, lk2: 0, runA: 1, orbit: 0 });
     return tw('lock', 1, 1.0, { delay: 0.4 }); } },
-  // "so blue reads, inserts, writes ... yellow reads inserts, writes, and pink reads inserts writes (show these happening)"
+  // "so blue reads, inserts, writes ... yellow reads inserts, writes, and pink reads inserts writes (show these
+  // happening)"; with yellow's card at the far right they go from the left: blue, pink, then yellow, into the middle
   { n: '42b', name: 'blue reads, inserts, writes', run: () => tw('lk0', 3, 3.6, { ease: linear }) },
-  { n: '42c', name: 'yellow reads, inserts, writes', run: () => tw('lk1', 3, 3.6, { ease: linear }) },
-  { n: '42d', name: 'pink reads, inserts, writes', run: () => tw('lk2', 3, 3.6, { ease: linear }) },
-  // "This is where things get interesting and gpu specific....": nothing changes yet
-  { n: '43', name: 'interesting, and GPU specific', run: still },
+  { n: '42c', name: 'pink reads, inserts, writes', run: () => tw('lk1', 3, 3.6, { ease: linear }) },
+  { n: '42d', name: 'yellow reads, inserts in the middle, writes', run: () => tw('lk2', 3, 3.6, { ease: linear }) },
+  // "This is where things get interesting and gpu specific...."; "add a lock and unlock icon in 79, and write: in theory
+  // this should've fixed our flickering, because access to the list is limited to only 1 thread at a time"
+  { n: '43', name: 'interesting, and GPU specific; in theory, fixed', run: () => tw('lockIcons', 1, 0.8) },
+  // "blue would read ... (continue what we did before but make step navigatable)": through the lock once more, a press
+  // a step; memory is emptied again first
+  { n: '44', name: 'blue would read', run: async () => { await tw('memFade', 0, 0.4); Object.assign(PS, { lk0: 0, lk1: 0, lk2: 0, memFade: 1 }); return tw('lk0', 1, 1.4, { ease: linear }); } },
+  { n: '44b', name: 'insert', run: () => tw('lk0', 2, 1.5, { ease: linear }) },
+  { n: '44c', name: 'write', run: () => tw('lk0', 3, 1.7, { ease: linear }) },
+  { n: '44d', name: 'pink would read', run: () => tw('lk1', 1, 1.4, { ease: linear }) },
+  { n: '44e', name: 'insert', run: () => tw('lk1', 2, 1.5, { ease: linear }) },
+  { n: '44f', name: 'write', run: () => tw('lk1', 3, 1.7, { ease: linear }) },
+  { n: '44g', name: 'yellow would read', run: () => tw('lk2', 1, 1.4, { ease: linear }) },
+  { n: '44h', name: 'insert, in the middle', run: () => tw('lk2', 2, 1.5, { ease: linear }) },
+  { n: '44i', name: 'write', run: () => tw('lk2', 3, 1.7, { ease: linear }) },
+  // "but we still get the flickering. (aside, the sticky is thinking 'But why?!') and the threads this time are having
+  // a lock and the memory is still flickering and the camera setup once again turns into the flickering castle"
+  { n: '45', name: 'but we still get the flickering: but why?!', run: () => {
+    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, why: 1, orbit: 1, lockFlick: 1 }); loopStart('race');
+    tw('aside', 1, 1.1); tw('asCastle', 1, 1.3, { ease: linear, delay: 0.3 }); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
 ];
 
 // ---- drawing ----
@@ -392,43 +417,64 @@ function listsGif(t) {
   return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(5.5, 7.5, linear), focus: [0, 0], pre: 0,
     ins: { blue: s(1.3, 2.5, linear), yellowShow: yellow, yellowL: yellow, yellowR: yellow, pink: s(3.9, 5.1, linear) } };
 }
-const MIX_T = 6.2;   // a turn of the mixed insert: out, in empty, fill, hold
-// What the three picked threads are doing on their cards (bands 0 blue, 1 yellow, 2 pink; at this pixel that is also the
-// order they belong in): how far each is (0 to 3: read, inserted, stored), what each read, what memory holds, how
-// present each card is. A store has landed in memory from 2.9 on.
-// The race again and again (inside the aside): a cycle of turns. A turn says when each thread starts (s, seconds after
-// the turn's own start) and how long it holds its copy before it stores (d), so that the stores land one after
-// another. A thread reads what memory holds when it starts; its store puts that, with itself in its place, over
-// whatever is there. Each turn opens with what the turn before left, which stays a moment and goes.
-const RACE_TURNS = [
-  { s: [0, 0, 3.7], d: [0.23, 0, 0], T: 9.2 },    // blue and yellow read the empty list together; yellow stores, blue stores over it; pink reads what blue stored and adds itself: two in the end
-  { s: [0, 0, 0], d: [0, 0.46, 0.23], T: 5.2 },   // all three read the empty list; blue, pink, yellow store: yellow is left
-  { s: [0, 0, 0], d: [0, 0.23, 0.46], T: 5.2 },   // the same with pink last: what beat 38c left, so the first turn follows it
-];
-function raceTurn(turn, u) {
-  const ev = [];   // [when, thread, 0 it reads | 1 its store lands]
-  for (let b = 0; b < 3; b++) ev.push([1.33 + turn.s[b], b, 0], [1.3 + turn.s[b] + 2.4 + turn.d[b] + 0.747, b, 1]);
-  ev.sort((x, y) => x[0] - y[0]);
-  let mem = [], now = []; const snap = [[], [], []];
-  for (const [when, b, lands] of ev) { if (!lands) snap[b] = mem; else { mem = [...snap[b], b].sort((x, y) => x - y); if (when <= u) now = mem; } }
-  const prog = [0, 1, 2].map((b) => { const w = u - 1.3 - turn.s[b], d = turn.d[b]; return w < 1.2 ? seg(w, 0, 1.0, linear) : w < 2.4 ? 1 + seg(w, 1.2, 2.2, linear) : 2 + seg(w, 2.4 + d, 3.23 + d, linear); });
-  return { prog, snap, mem: now, end: mem };
+// A turn of the mixed insert: the lists go, come back empty, and fill. "The loop should go to next iteration much
+// faster, doesn't need to wait for pixels to settle in the array locations": the lists go while the last entries are
+// still on their way (the fill is MIX_END of the way through then).
+const MIX_END = 0.8, MIX_T = 0.55 + MIX_END * 3.55;
+// What the three picked threads are doing on their cards. Bands: 0 blue, 1 yellow, 2 pink, which at this pixel is also
+// the order they belong in. Their cards stand blue, pink, yellow (TH.slot), and where they go one after another it is in
+// that order (TH_ORDER): yellow comes last and goes into the middle of the list. For each: how far it is (0 to 3: read,
+// inserted, stored), what it read, what memory holds, how present its card is. A store has landed in memory from 2.9 on.
+const TH_ORDER = [0, 2, 1];
+// The race as it looks from outside (in the asides): frame after frame the three threads get to the list in a random
+// order, each lighting its line to memory as its store lands, and the list flickers: one entry, two, sometimes all
+// three, always in order. It is a real race played fast: a thread reads at some moment before its store, and its store
+// puts what it read, with itself in its place, over whatever is there. With the lock (locked) they go strictly one
+// after another, and it still goes wrong: what a thread reads is not always what the one before it stored.
+function flickerRun(locked) {
+  const rnd = (k, i) => { const v = Math.sin(k * 127.1 + i * 311.7 + (locked ? 91.3 : 5.3)) * 43758.5453; return v - Math.floor(v); };
+  const stores = []; let t = 0;
+  for (let k = 0; k < 64; k++) {
+    const T = (locked ? 0.62 : 0.42) + 0.36 * rnd(k, 0), order = [0, 1, 2].sort((a, b) => rnd(k, 1 + a) - rnd(k, 1 + b));
+    if (locked) {
+      const hist = [[]];   // memory at this frame's start, and after each of its stores
+      order.forEach((b, i) => { const r = rnd(k, 7 + b), read = i === 0 || r < 0.5 ? hist[i] : r < 0.8 ? hist[i - 1] : hist[0], mem = [...read, b].sort((x, y) => x - y); hist.push(mem); stores.push({ at: t + T * (0.1 + 0.27 * i) + 0.04 * rnd(k, 10 + i), b, mem }); });
+    } else {
+      const cuts = [rnd(k, 4), rnd(k, 5), rnd(k, 6)].sort((a, b) => a - b).map((u, i) => T * (0.08 + 0.56 * u) + i * 0.05), ev = [];
+      order.forEach((b, i) => ev.push([cuts[i] * rnd(k, 7 + b), b, 0], [cuts[i], b, 1]));   // its read, somewhere before its store
+      ev.sort((x, y) => x[0] - y[0] || x[2] - y[2]);
+      let mem = []; const snap = [[], [], []];
+      for (const [when, b, lands] of ev) { if (!lands) snap[b] = mem; else { mem = [...snap[b], b].sort((x, y) => x - y); stores.push({ at: t + when, b, mem }); } }
+    }
+    t += T;
+  }
+  return { stores, total: t, decay: locked ? 0.2 : 0.3 };
+}
+const FLICK = [flickerRun(false), flickerRun(true)];
+// what memory holds now, and how lit each thread's line to it is; `first` is what is there until the first store lands
+function flickerNow(F, first) {
+  const raw = loopT('race'), tt = raw % F.total, link = [0, 0, 0]; let cur = null;
+  for (const st of F.stores) { if (st.at > tt) break; cur = st; const d = tt - st.at; if (d < F.decay) link[st.b] = Math.max(link[st.b], 1 - d / F.decay); }
+  return { mem: cur ? cur.mem : raw < F.total ? first : F.stores[F.stores.length - 1].mem, link, flash: Math.max(...link) };
 }
 function threadsRun() {
-  const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, last = (prog, ord) => { let e = []; for (const b of ord) if (landed(prog[b])) e = [b]; return e; };
-  if (PS.lockOn > 0.5) {   // through the lock, one at a time: each reads what the one before stored
-    const prog = [PS.lk0, PS.lk1, PS.lk2];
+  const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
+  if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
+    const f = flickerNow(FLICK[1], [0, 1, 2]);
+    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.link, link: f.link, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
+  }
+  if (PS.lockOn > 0.5) {   // through the lock, one at a time, from the left: each reads what the ones before it stored
+    const steps = [PS.lk0, PS.lk1, PS.lk2], prog = [0, 0, 0], snap = [[], [], []]; let full = [], mem = [];
+    TH_ORDER.forEach((b, i) => { prog[b] = steps[i]; snap[b] = full; full = sorted([...full, b]); if (landed(steps[i])) mem = full; });
     const inside = prog.map((p) => seg(p, 0, 0.12) * (1 - seg(p, 2.88, 3))), any = Math.max(...inside);   // while one is inside, the other two step back
-    return { prog, snap: [[], [0], [0, 1]], mem: landed(prog[2]) ? [0, 1, 2] : landed(prog[1]) ? [0, 1] : landed(prog[0]) ? [0] : [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, lock: PS.lock, a: PS.runA };
+    return { prog, snap, mem, memA: PS.memFade, dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
   }
-  if (PS.raceLoop > 0.5) {
-    const n = RACE_TURNS.length, total = RACE_TURNS.reduce((a, turn) => a + turn.T, 0); let u = loopT('race') % total, i = 0;
-    while (u >= RACE_TURNS[i].T) { u -= RACE_TURNS[i].T; i++; }
-    if (u < 1.2) return { prog: [3, 3, 3], snap: [[], [], []], mem: raceTurn(RACE_TURNS[(i + n - 1) % n], Infinity).end, memA: 1 - seg(u, 0.8, 1.2), dim: [1, 1, 1], a: PS.runA };
-    const r = raceTurn(RACE_TURNS[i], u);
-    return { prog: r.prog, snap: r.snap, mem: r.mem, dim: [1, 1, 1], a: PS.runA };
+  if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
+  if (PS.raceOn > 0.5) {   // all three at once, a press a step; they store from the left, one over the other, so yellow's is what is left
+    const prog = [0, 1, 2].map((b) => store(PS.race, TH.slot[b])); let mem = [];
+    TH_ORDER.forEach((b) => { if (landed(prog[b])) mem = [b]; });
+    return { prog, snap: [[], [], []], mem, dim: [1, 1, 1], a: PS.runA };
   }
-  if (PS.raceOn > 0.5) { const prog = [0, 1, 2].map((b) => store(PS.race, b)); return { prog, snap: [[], [], []], mem: last(prog, [0, 1, 2]), dim: [1, 1, 1], a: PS.runA }; }   // all three at once, a press a step
   const d = 1 - 0.62 * PS.thFirst;   // the blue one alone, a press a line
   return { prog: [PS.thStep, 0, 0], snap: [[], [], []], mem: landed(PS.thStep) ? [0] : [], memA: PS.memFade, dim: [1, d, d], a: PS.runA };
 }
@@ -438,10 +484,14 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pink: PS.iP }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre, idx: 'both',   // the lists' slots are numbered 0, 1, 2: Erfan's pick of the bench's four designs (B)
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], focusP: [PS.gL, PS.gR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre, idx: 'both',   // the lists' slots are numbered 0, 1, 2: Erfan's pick of the bench's four designs (B)
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // the mixed insert, again and again: the full lists go, come back empty, and fill with every entry at its own time
-  if (PS.mixLoop > 0.5) { const m = loopT('mix') % MIX_T; S.ins = { ...S.ins, mixOn: true, mix: m < 0.35 ? 1 : seg(m, 0.75, 4.3, linear) }; S.lists *= m < 0.35 ? 1 - seg(m, 0, 0.35) : seg(m, 0.35, 0.7); S.arrays = 1; }
+  if (PS.mixLoop > 0.5) {   // the first turn starts from the full lists of the press before; the later ones from a fill that is still going
+    const tm = loopT('mix'), m = tm % MIX_T, out = m < 0.3;
+    S.ins = { ...S.ins, mixOn: true, mix: out ? (tm < MIX_T ? 1 : MIX_END + 0.08 * (m / 0.3)) : MIX_END * seg(m, 0.55, MIX_T, linear) };
+    S.lists *= out ? 1 - seg(m, 0, 0.3) : seg(m, 0.3, 0.55); S.arrays = 1;
+  }
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
   if (threads) S.label = 0;
@@ -495,7 +545,7 @@ function drawPresent(ctx) {
     const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = PS.you > 0.5 ? LAY.you : LAY.meOut;
     const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
     drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
-    // in the aside of beat 40 it thinks "this is nothing new": a thought in a cloud over its head
-    if (PS.think > 0.003) drawThought(ctx, figHead(fx, fy, fs), LAY.thought, ['This is', 'nothing new'], PS.think);
+    // in the asides it thinks: "this is nothing new" (beat 40), "but why?!" (beat 45), in a cloud over its head
+    if (PS.think > 0.003) drawThought(ctx, figHead(fx, fy, fs), LAY.thought, PS.why > 0.5 ? ['But why?!'] : ['This is', 'nothing new'], PS.think, PS.why > 0.5 ? 46 : 38);
   }
 }

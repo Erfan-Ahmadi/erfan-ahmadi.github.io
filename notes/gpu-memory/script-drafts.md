@@ -468,3 +468,36 @@ yes please
 ```text
 push again once edits are done
 ```
+
+```text
+the sticky animation in 72 should be drawn 2.5x the current speed
+also I changed my mind about the animations in 73,  instead of walking through the code step by step, light the connection to memory in random order and make the list inside the gpu memory flicker. like 1, 2, sometimes 3 objects (the order is going to be always ordered in that flickering but which items are in there is random, make it look genuine)
+```
+
+```text
+add a lock and unlock icon in 79, and write:
+in theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
+blue would read ... (continue what we did before but make step navigatable)
+```
+
+```text
+also for all the threads visualizations can we move yellow from the middle to the far right, I want them to see the threads aren't necessarily in the order of front to back in this pixel location and yellow will insert in the middle
+```
+
+```text
+after 79.
+but we still get the flickering. (aside, the sticky is thinking "But why?!") and the threads this time are having a lock and the memory is still flickering and the camera setup once again turns into the flickering castle
+```
+
+```text
+in 51 the pink one should also say something and show something similar to specializing for yellow
+```
+
+```text
+in 57 the loop should go to next iteration much faster, doesn't need to wait for pixels to settle in the array locations
+```
+
+```text
+(with a screenshot of the focus on one pixel: the lines from the ray's three points to the three threads)
+the lines look weirdly placed, make them curve a bit and have an arrow head. one seems to go along the ray when it doesn't have anything to do with it. maybe dash them too
+```

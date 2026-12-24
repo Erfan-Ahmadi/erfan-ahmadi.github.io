@@ -13,6 +13,7 @@
 const TH = {
   pool: { x: 980, y: 244, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers
   band: [2, 1, 0],                                         // the quads in the order they get their threads: blue, yellow, pink
+  slot: [0, 2, 1],                                         // where each of the three picked threads' cards stands, from the left: blue, pink, yellow (not the order they belong in: yellow goes into the middle of the list)
   card: { w: 410, h: 335, gap: 28, top: 180, cx: 1217, rule: 527 },   // the three threads' cards, right of the camera view once it is small; a faint upright line between the two, at `rule`
   mem: { x: 837, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
@@ -39,6 +40,16 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // are doing on their cards: see there),
 // low, side (where the camera view is: the lines to the picked threads start at its ray's points),
 // time (what the running threads go by).
+// A padlock, closed or open (its shackle lifted out on one side): what the lock's two lines do. (x, y) is its middle.
+function thPadlock(ctx, x, y, s, open, col, a) {
+  if (a <= 0.003) return;
+  const bw = s * 0.84, bh = s * 0.56, top = y - s * 0.06, r = s * 0.25, lift = open ? s * 0.17 : 0, sy = top - s * 0.14 - lift;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.13; ctx.strokeStyle = hexA(col, a);
+  ctx.beginPath(); ctx.moveTo(x - r, top + 2); ctx.lineTo(x - r, sy); ctx.arc(x, sy, r, Math.PI, 0); ctx.lineTo(x + r, open ? sy + s * 0.07 : top + 2); ctx.stroke();
+  rr(ctx, x - bw / 2, top, bw, bh, s * 0.12); ctx.fillStyle = hexA(col, a); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, top + bh * 0.48, s * 0.075, 0, TAU); ctx.fillStyle = hexA(C.panel, a); ctx.fill();
+  ctx.restore();
+}
 function thDraw(ctx, q) {
   if (q.a <= 0.003) return;
   const F = thFrags(), [gx, gy] = TQ.grid, [x, y, w, h] = lerpRect(TQ.wide.out, TQ.work.out, smooth(clamp(q.in, 0, 1))), cw = w / gx, ch = h / gy;
@@ -65,10 +76,11 @@ function thDraw(ctx, q) {
 
   // the three cards, in the middle of the stage, under the threads that have moved to them. What the threads do on
   // them is q.run: how far each is (prog, 0 to 3: read, inserted, stored), what each read (snap: the list as it was
-  // then), what memory holds (mem), how present each card is (dim), and whether the lock's two lines are there (lock)
-  const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (b - 1) * (K.w + K.gap);
+  // then), what memory holds (mem), how present each card is (dim), whether the lock's two lines are there (lock) and
+  // their icons (icons), and how lit each thread's line to memory is (link)
+  const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
-  const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + b * 0.05, 0.86 + b * 0.05, linear));
+  const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, cardH]));
   // where the picked pixel's ray meets each quad, in the camera view: its threads are tied to those points
@@ -86,7 +98,12 @@ function thDraw(ctx, q) {
     }
     if (me && ring > 0.003) {   // picked out: a ring, and a line from where the ray meets its quad
       const D = hitAt[f.qi];
-      if (D) { ctx.strokeStyle = hexA(col, 0.6 * ring); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(D[0] + 14, D[1]); ctx.lineTo(at[0] - size / 2 - 9, at[1]); ctx.stroke(); }
+      if (D) {   // it leaves its point across the ray (up if its thread is higher, down if lower), bends, and comes to its thread from the left, with an arrowhead; dashed, the dashes moving towards the thread
+        const up = at[1] < D[1], x1 = at[0] - size / 2 - 12, y1 = at[1], k1 = clamp(Math.abs(y1 - D[1]) * 0.5, 60, 220) * (up ? -1 : 1), k2 = (x1 - D[0]) * 0.45;
+        ctx.save(); ctx.strokeStyle = hexA(col, 0.8 * ring); ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -q.time * 26;
+        ctx.beginPath(); ctx.moveTo(D[0], D[1] + (up ? -15 : 15)); ctx.bezierCurveTo(D[0], D[1] + k1, x1 - 9 - k2, y1, x1 - 9, y1); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = hexA(col, ring); ctx.beginPath(); ctx.moveTo(x1 + 3, y1); ctx.lineTo(x1 - 11, y1 - 7); ctx.lineTo(x1 - 11, y1 + 7); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
       rr(ctx, at[0] - size / 2 - 7, at[1] - size / 2 - 7, size + 14, size + 14, size * 0.19 + 6); ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, ring); ctx.stroke();
     }
   });
@@ -131,11 +148,22 @@ function thDraw(ctx, q) {
           wText(ctx, 'beginPixelLock()', cx - K.w / 2 + 26, line0 - pitch, { px: 22, family: MONO, color: C.accent, a: la });
           wText(ctx, 'endPixelLock()', cx - K.w / 2 + 26, line0 + 3 * pitch, { px: 22, family: MONO, color: C.accent, a: la });
           ctx.strokeStyle = hexA(C.accent, la); ctx.lineWidth = 3 + 2 * inside; ctx.beginPath(); ctx.moveTo(bx, line0 - pitch + 20); ctx.lineTo(bx, line0 + 3 * pitch - 20); ctx.stroke();
+          // what the two lines do, as icons: a closed padlock after the first, brighter while this thread holds the lock; an open one after the last, brighter once it has let go
+          const ic = (R.icons || 0) * la;
+          if (ic > 0.003) {
+            font(ctx, 22, 500, MONO); const x0 = cx - K.w / 2 + 26, done = seg(p, 2.88, 3);
+            thPadlock(ctx, x0 + ctx.measureText('beginPixelLock()').width + 28, line0 - pitch, 24 * (1 + 0.14 * inside), false, C.accent, ic * lerp(0.6, 1, inside));
+            thPadlock(ctx, x0 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 24 * (1 + 0.14 * done), true, C.accent, ic * lerp(0.6, 1, done));
+          }
         }
       });
-      ctx.strokeStyle = hexA(col, 0.35 * memA * held(b)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + cardH); ctx.lineTo(ax + (b - 1) * 60, my - M.ch / 2 - 14); ctx.stroke();
+      const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
+      ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b)); ctx.lineWidth = 2.5 + 5.5 * lk;
+      if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
+      ctx.beginPath(); ctx.moveTo(cx, top + cardH); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
       lit = Math.max(lit, bump(p, 0.03, 0.5), bump(p, 2.5, 0.5));
     });
+    lit = Math.max(lit, 0.6 * (R.flash || 0));
     // the pixel's list, in memory
     wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: memA, lit: lit * runA, outline: 1, time: q.time });
     // each thread's own copy of the list: read out of memory to its first line (as the list was then), moved down a
