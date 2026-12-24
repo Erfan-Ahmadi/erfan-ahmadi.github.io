@@ -35,6 +35,25 @@ function drawTrail(ctx, from, to, p, a = 1) {
     ctx.fillStyle = hexA(C.paper, a); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.fg2, a); ctx.stroke();
   });
 }
+// A thought in a cloud over a head: the trail of small circles, then the cloud, then its words writing themselves in,
+// as p goes from 0 to 1 (and the other way round when it leaves). box is the cloud's [centre x, centre y, half width,
+// half height].
+function drawThought(ctx, head, box, lines, p, px = 38) {
+  if (p <= 0) return;
+  const [cx, cy, rx, ry] = box, pop = backOut(seg(p, 0.3, 0.62, linear));
+  drawTrail(ctx, head, [cx - rx * 0.28, cy + ry * 1.08], seg(p, 0, 0.42, linear));
+  if (pop <= 0.01) return;
+  const bumps = [];   // the cloud is circles along an oval: all their outlines first, then all their insides, so that only the outer edge is left
+  for (let i = 0; i < 9; i++) { const th = (i / 9) * TAU + 0.35; bumps.push([cx + rx * 0.7 * Math.cos(th), cy + ry * 0.58 * Math.sin(th), ry * (0.5 + 0.08 * Math.sin(i * 2.4 + 1))]); }
+  ctx.save(); ctx.translate(cx, cy + ry); ctx.scale(pop, pop); ctx.translate(-cx, -(cy + ry));
+  ctx.lineWidth = 6; ctx.strokeStyle = C.fg2; ctx.fillStyle = C.paper;
+  bumps.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); });
+  bumps.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); });
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.74, ry * 0.62, 0, 0, TAU); ctx.fill();
+  const w = seg(p, 0.6, 1, linear) * lines.length;
+  lines.forEach((line, i) => writeText(ctx, line, cx, cy + (i - (lines.length - 1) / 2) * px * 1.22 + px * 0.34, clamp(w - i, 0, 1), { px, weight: 600, family: SERIF, align: 'center' }));
+  ctx.restore();
+}
 // A speech bubble with a scribble that writes itself in, over and over; dir says which side the speaker is on
 // (1: to the right). The scribble depends only on t, so two bubbles given the same t say the same thing, line for line.
 const SCRIBBLE = { lines: [0.9, 0.62, 0.78], write: 0.7, hold: 1.2, out: 0.4 };

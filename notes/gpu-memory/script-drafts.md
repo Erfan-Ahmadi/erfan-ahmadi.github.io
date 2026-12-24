@@ -453,3 +453,18 @@ ok I got it let's go with this:
 * We basically added a lock around this process, so that only one thread accesses the array at a time. so blue reads, inserts, writes ... yellow reads inserts, writes, and pink  reads inserts writes (show these happening) and the pseudo code adds a different color thing around the code beginPixelLock() and endPixelLock().
 * This is where things get interesting and gpu specific....
 ```
+
+```text
+in 74 do one where one of them has read the other inserts but ends up with 2 in the end.
+also I need the thought to be "this is nothing new" not the whole card
+push after edits
+```
+
+```text
+> Should "But we have missed something important here:" stay at 58, or go now that the lie comes first?
+yes please
+```
+
+```text
+push again once edits are done
+```
