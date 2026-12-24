@@ -104,12 +104,11 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 **35.** [A looped animation of things from 46 up to 52 (beats 30 to 34), but playing like a gif or something.]
 > This is the idea behind most order-independent transparency algorithms.
 
-**36.** [Animation: to fill in.]
-> But we have missed something important. Who fills in those lists?
+**36.** [Animation: to fill in. Built: the loop's picture goes and comes back as the camera view with the color arrays, empty, under it.]
+> But we have missed something important here: who fills in these lists?
 
-**36b.–36c.** [Maybe show them how they will all map to GPU threads running at the same time (I like 4D). I need to explain and show this better. In 55 it won't be the output image anymore, because the threads are working. I also need the camera view as well.]
-> The pixel shader doesn't run once: the GPU issues a thread for every pixel a quad covers. [36c] So when the blue quad gets one thread for each pixel it covers, then (to be written) and the (to be written), all could potentially run at the same time.
-Suggested: The pixel shader doesn't run once: the GPU issues a thread for every pixel a quad covers. [36c] So the blue quad gets one thread for each pixel it covers, then the yellow quad does, and the pink quad, and all of them could potentially run at the same time.
+**36b.–36e.** [Synced with animation. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working. I also need the camera view as well.]
+> The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] 40 for the yellow quad, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
 
 **37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. When we say we want to focus on a single pixel, I also want to see it in the camera view as well: the intersection of the ray and the quads around that point gets highlighted, and other stuff fades away a bit. From 57 to 58, when the threads are picked, it should run slower: every other thread fades away, and those three move in place.]
 > (to be written) [37b] (to be written)
@@ -131,7 +130,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
-   - But we have missed something important: who fills in those lists? The pixel shader doesn't run once; the GPU issues a thread for every pixel a quad covers, and all of them could potentially run at the same time. Then one pixel location, and its threads. (beats 36 to 37b; Erfan is still trying ways to say this, and the words at 37 are to write)
+   - But we have missed something important here: who fills in these lists? The blue quad covers 28 pixels, so the GPU issues 28 threads for it, 40 for the yellow quad, 28 more for the pink one, and all 96 could potentially run at the same time. Then one pixel location, and its threads. (beats 36 to 37b; a better start for this part is being looked for, and the words at 37 are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

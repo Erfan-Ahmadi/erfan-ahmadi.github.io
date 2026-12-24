@@ -27,14 +27,15 @@ const thRand = (i, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43
 // How much each quad's pixels are the ones getting their threads right now (pink, yellow, blue): for the camera view,
 // which holds the other two quads back meanwhile.
 const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(p, 0.85, 1))); return [act[2], act[1], act[0]]; };
-// q: a (how far it is in), in (the picture moved to the threads' layout, and the threads in), frag (blue's, yellow's,
-// pink's pixels getting their threads, each 0 to 1), focus (one pixel location picked out: the second ray pixel),
+// q: a (how far it is in), in (the picture moved to the threads' layout), pool (the GPU's threads in), frag (blue's,
+// yellow's, pink's pixels getting their threads, each 0 to 1), all (the total written out, and all the threads lit
+// together once: 0 to 1), focus (one pixel location picked out: the second ray pixel),
 // cards (every other thread gone, its three moved into place, a card for each), time (what the running threads go
 // by), code (what the cards' lines go by).
 function thDraw(ctx, q) {
   if (q.a <= 0.003) return;
   const F = thFrags(), [gx, gy] = TQ.grid, [x, y, w, h] = lerpRect(TQ.wide.out, TQ.work.out, smooth(clamp(q.in, 0, 1))), cw = w / gx, ch = h / gy;
-  const foc = q.focus, cards = q.cards, dim = 1 - 0.78 * foc, [fc, fr] = TQ.pix[1], poolA = seg(q.in, 0.45, 1), { s, cols, g } = TH.pool;
+  const foc = q.focus, cards = q.cards, dim = 1 - 0.78 * foc, [fc, fr] = TQ.pix[1], poolA = clamp(q.pool ?? 1, 0, 1), { s, cols, g } = TH.pool;
   const others = 1 - seg(cards, 0, 0.3), moved = seg(cards, 0.3, 0.66), ring = foc * (1 - seg(cards, 0.28, 0.45));   // 37b: every other thread fades away, then the three move into place
   const colOf = (f) => OIT.cols[TQ.cols[f.qi]], cellAt = (f) => [x + (f.c + 0.5) * cw, y + (f.r + 0.5) * ch], mine = (f) => f.c === fc && f.r === fr;
   // how far a pixel's dot is on its way to its thread: they set off one after another
@@ -44,6 +45,16 @@ function thDraw(ctx, q) {
   // a quad tints the pixels it covers while their dots set off
   for (const f of F) { const p = q.frag[f.b], stamp = 0.42 * seg(p, 0, 0.1) * (1 - seg(p, 0.55, 0.95)); if (stamp > 0.003) { ctx.fillStyle = hexA(colOf(f), stamp); ctx.fillRect(x + f.c * cw + 1, y + f.r * ch + 1, cw - 2, ch - 2); } }
   wText(ctx, 'GPU threads', TH.pool.x + 2, TH.pool.y - 20, { px: 26, color: C.fg2, a: poolA });
+  // how many there are: each quad's number goes up as its dots land (28, 40, 28), then the total
+  const landed = [0, 0, 0]; for (const f of F) if (goOf(f) >= 0.96) landed[f.b]++;
+  const all = clamp(q.all || 0, 0, 1), pulse = Math.sin(Math.PI * all), right = TH.pool.x + cols * (s + g) - g, ty = TH.pool.y - 20;
+  const countA = poolA * (1 - 0.6 * foc) * (1 - seg(cards, 0, 0.3)), num = (text, x, color, a, weight = 500) => wText(ctx, text, x, ty, { px: 26, family: MONO, color, a: countA * a, align: 'right', weight });
+  [0, 1, 2].forEach((b) => {
+    const a = seg(q.frag[b], 0.12, 0.25); if (a <= 0.003) return;
+    num(String(landed[b]), right - 213 + b * 71, OIT.cols[TQ.cols[TH.band[b]]], a);
+    if (b) num('+', right - 256 + b * 71, C.muted, a);
+  });
+  num('=', right - 43, C.muted, seg(all, 0, 0.3)); num(String(F.length), right, C.fg, seg(all, 0, 0.3), 650);
 
   const top = TH.pool.y + 14, chipY = top + 62, cardX = (b) => TH.pool.x + TH.card.w / 2 + b * (TH.card.w + TH.card.gap);
   const popOf = (b) => backOut(seg(cards, 0.62 + b * 0.05, 0.86 + b * 0.05, linear));
@@ -54,7 +65,7 @@ function thDraw(ctx, q) {
   F.forEach((f, i) => {
     const me = mine(f), a = poolA * (me ? 1 : dim * others); if (a <= 0.003) return;
     const S = thSlot(i), busy = seg(goOf(f), 0.92, 1), col = colOf(f), at = me ? [lerp(S[0], cardX(f.b), moved), lerp(S[1], chipY, moved)] : S, size = me ? lerp(s, 68, moved) : s;
-    rr(ctx, at[0] - size / 2, at[1] - size / 2, size, size, size * 0.19); ctx.fillStyle = mixHex(C.paper, col, (me ? lerp(0.34, 1, moved) : 0.34) * busy, a); ctx.fill();
+    rr(ctx, at[0] - size / 2, at[1] - size / 2, size, size, size * 0.19); ctx.fillStyle = mixHex(C.paper, col, (me ? lerp(0.34 + 0.5 * pulse, 1, moved) : 0.34 + 0.5 * pulse) * busy, a); ctx.fill();
     ctx.lineWidth = 2; ctx.setLineDash(busy > 0.02 ? [] : [6, 6]); ctx.strokeStyle = busy > 0.02 ? hexA(col, a) : hexA(C.muted, 0.6 * a); ctx.stroke(); ctx.setLineDash([]);
     const bars = busy * a * (me ? 1 - seg(moved, 0.5, 1) : 1);
     if (bars > 0.003) {

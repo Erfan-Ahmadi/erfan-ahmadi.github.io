@@ -43,9 +43,9 @@ const PS_DEFAULTS = () => ({
   // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
   qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, gif: 0,
-  // a thread for each quad's pixel: the picture in, the grid moved to the left, blue's, yellow's and pink's pixels
-  // getting their threads, one pixel location picked out, its three threads turned into cards
-  thA: 0, thIn: 0, thB: 0, thY: 0, thP: 0, thF: 0, thC: 0,
+  // a thread for every pixel a quad covers: the picture in, in its layout, the GPU's threads in, blue's, yellow's and
+  // pink's pixels getting their threads, the total, one pixel location picked out, its three threads turned into cards
+  thA: 0, thIn: 0, thPool: 0, thB: 0, thY: 0, thP: 0, thAll: 0, thF: 0, thC: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -139,19 +139,20 @@ const BEATS = [
   { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 3.0, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
-  // "but we have missed something important. who fills in those lists?": nothing changes yet, the loop carries on
-  { n: '36', name: 'we have missed something', run: still },
-  // "the gpu issues a thread for every pixel a quad covers ... show them how they will all map to GPU threads running at
-  // the same time" (the bench's 4D), with "the camera view as well", and the pixels no output image "because the threads
-  // are working": the loop's picture goes, and comes back as the camera view with the empty color arrays under it and
-  // the GPU's threads on the right; then every pixel the blue quad covers gets a thread
-  { n: '36b', name: 'a thread for every pixel a quad covers', run: async () => {
+  // "but we have missed something important here, who fills in these lists?": built for what follows, the loop's
+  // picture goes and comes back as the camera view with the empty color arrays under it (no output image "because the
+  // threads are working", and "the camera view as well")
+  { n: '36', name: 'who fills in these lists', run: async () => {
     await tw('quadsA', 0, 0.4);
     Object.assign(PS, { gif: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 1, thIn: 1, thA: 0.001 });
-    tw('thA', 1, 0.6); await tw('quadsA', 1, 0.6);
-    loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear, delay: 0.2 }); } },
-  // "then [yellow] and the [pink], all could potentially run at the same time"
-  { n: '36c', name: "yellow's and pink's, all at the same time", run: () => { tw('thY', 1, 2.6, { ease: linear }); return tw('thP', 1, 2.4, { ease: linear, delay: 1.5 }); } },
+    tw('thA', 1, 0.6); return tw('quadsA', 1, 0.6); } },
+  // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D): "the blue quad
+  // covers 28 pixels, so the gpu issues 28 threads for it", the GPU's threads coming in with them
+  { n: '36b', name: 'the blue quad: 28 threads', run: () => { loopStart('threads'); tw('thPool', 1, 0.5); return tw('thB', 1, 2.4, { ease: linear }); } },
+  { n: '36c', name: '40 for the yellow quad', run: () => tw('thY', 1, 2.6, { ease: linear }) },
+  { n: '36d', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
+  // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
+  { n: '36e', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },
   // "focus on a single pixel location", "in that view as well when the intersection of the ray and the quads around that
   // point gets highlighted and other stuff fades away a bit": the pixel, its ray and where it meets the quads, its three
   // threads (no rectangles around the hits: "the rect highlights here not needed")
@@ -340,7 +341,7 @@ function drawBase(ctx) {
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
   tqDraw(ctx, quadsNow());
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, frag: [PS.thB, PS.thY, PS.thP], focus: PS.thF, cards: PS.thC, time: loopT('threads'), code: loopT('code') });
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, time: loopT('threads'), code: loopT('code') });
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

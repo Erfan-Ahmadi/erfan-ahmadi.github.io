@@ -11,6 +11,7 @@ Status words:
 
 ## Decisions
 
+- **24 Dec, threads, third round.** Erfan takes approach B (by counting): "But we have missed something important here, who fills in these lists? The blue quad covers 28 pixels, so the GPU issues 28 threads for it, 40 for the yellow quad, and 28 more for the pink one, and all 96 of them could potentially run at the same time", synced with the animation, each quad's addition on its own press (beats 36b to 36e, with the numbers beside "GPU threads"). He does not want the quick question and answer ("who fills? the pixel shader": no curiosity, too quick to make sense), and is looking for a better start for this part (openers offered below).
 - **24 Dec, threads, second round.** Erfan's second try at the lines: "But we have missed something important. Who fills in those lists? The pixel shader doesn't run once, the GPU issues a thread for every pixel a quad covers. So when the blue quad gets one thread for each pixel it covers, then ... and the ..., all could potentially run at the same time." He doesn't like the word "copy", and still doesn't feel good about it: other ways to approach it are wanted (see the ideas). On the picture: beat 34 ends at the highest resolution, correct and not blocky, the grid grown finer and faded away. From 36b the pixels are no output image (the threads are working: they are the color arrays), the camera view is in the picture, and the picked pixel shows there too: its ray and the three points where it meets the quads, the rest held back (no rectangles around those points: "the rect highlights here not needed"). From 37 to 37b it runs slower: every other thread fades away, then the three move into place.
 - **24 Dec, threads.** After the loop: "But we have missed something important. The pixel shader runs a thread for each quad's pixel, so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels." Of the bench's tab 4, Erfan likes 4B (the same code on each thread) and 4D (pixels to a pool of GPU threads), not 4A or 4C. His tentative direction: show how they all map to GPU threads running at the same time, then focus on a single pixel location and show something like 4B. Built that way as beats 36 to 37b. Still open, in his words: "I need to explain and show this better", and what to say exactly.
 - **24 Dec, the blend and the loop.** On beat 34 the lists don't merge layer by layer: in every pixel at once the entries go together and the pixel's final colour appears in one go, and in the same move the image turns higher res (5 times: 80 by 45 pixels) with its grid. Beat 35: beats 30 to 34 again and again by themselves, like a gif, under "This is the idea behind most order-independent transparency algorithms."
@@ -154,6 +155,19 @@ But we have missed something important. Who fills in those lists? The pixel shad
 
 C. Against the loop you would write (first one pixel at a time, then all at once)
 But we have missed something important. On a CPU, I'd fill those lists with a loop: one quad at a time, one pixel at a time. The GPU has no such loop. It issues a thread for every pixel a quad covers, and all of them could potentially run at the same time.
+```
+
+Ways to start this part, offered 24 Dec after Erfan took B (each leads into "The blue quad covers 28 pixels, so the GPU issues 28 threads for it..."):
+
+```text
+1. Bring back the flicker (it pays off the cold open; the castle is on the screen again for a moment)
+So that's order-independent transparency. Except, run it on a real GPU, and you get this. The lists are right. What's wrong is who is filling them.
+
+2. Admit the animation lied (it turns the loop he has just shown into the setup)
+One thing in that animation was a lie. I showed blue going in, then yellow, then pink, one after the other. The GPU doesn't wait like that.
+
+3. Ask for a guess
+Quick question: to draw these three quads, how many threads does the GPU run? Not one. Not three.
 ```
 
 Other ways to show it:

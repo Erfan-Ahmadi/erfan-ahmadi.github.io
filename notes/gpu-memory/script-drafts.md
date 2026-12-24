@@ -266,3 +266,13 @@ no like 52 should render as highest resolution and the increased grid will fade 
 ```text
 the rect highlights here not needed
 ```
+
+## The threads lines, third round: B, a press for each quad (24 Dec)
+
+```text
+ok 56,  I need to navigate each quads addition to gpu threads.
+about the text lets go with B. but I don't like, who fills? the pixel shader.. the question doesn't cause any curiousity and the question + answer is too quick that it doesn't even make sense
+But we have missed something important here, who fills in these lists?
+The blue quad covers 28 pixel, so the gpu issues 28 threads for it, 40 for the yellow quad, and 28 more for thhe pink one, and all 96 of them could potentially run at the same time. (synced with animation)
+do you have better idea to start this section?
+```
