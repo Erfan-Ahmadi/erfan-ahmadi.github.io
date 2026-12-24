@@ -104,6 +104,16 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 **35.** [A looped animation of things from 46 up to 52 (beats 30 to 34), but playing like a gif or something.]
 > This is the idea behind most order-independent transparency algorithms.
 
+**36.** [Animation: to fill in.]
+> But we have missed something important.
+
+**36b.–36c.** [Maybe show them how they will all map to GPU threads running at the same time (I like 4D). I need to explain and show this better.]
+> The pixel shader runs a thread for each quad's pixel, [36c] so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels.
+Suggested: The pixel shader runs on a thread of its own for every pixel of every quad, [36c] so all of the blue quad's pixels run in parallel with all of the yellow quad's pixels and all of the pink quad's.
+
+**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads.]
+> (to be written) [37b] (to be written)
+
 ## Not in the script: the flow
 
 The video's outline, from Erfan's outlines. Reorder, cut or add lines here; nothing below is read into the notes.
@@ -116,11 +126,12 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 35; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 37b; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
+   - But we have missed something important: the pixel shader runs a thread for each quad's pixel, so all the blue quad's pixels run in parallel to the yellow quad's and the pink quad's. Then one pixel location, and its threads. (beats 36 to 37b; the words at 37 are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 35) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 37b) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -43,6 +43,9 @@ const PS_DEFAULTS = () => ({
   // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
   qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, gif: 0,
+  // a thread for each quad's pixel: the picture in, the grid moved to the left, blue's, yellow's and pink's pixels
+  // getting their threads, one pixel location picked out, its three threads turned into cards
+  thA: 0, thIn: 0, thB: 0, thY: 0, thP: 0, thF: 0, thC: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -135,6 +138,16 @@ const BEATS = [
   { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 1.9, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
+  // "but we have missed something important": nothing changes yet, the loop carries on
+  { n: '36', name: 'we have missed something', run: still },
+  // "pixel shader runs a thread for each quad's pixel ... show them how they will all map to GPU threads running at the
+  // same time" (the bench's 4D): the image's pixels move over, the GPU's threads come in, each of blue's pixels gets one
+  { n: '36b', name: "a thread for each quad's pixel", run: async () => { tw('quadsA', 0, 0.5); await tw('thA', 1, 0.5); await tw('thIn', 1, 1.0); loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
+  // "so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels"
+  { n: '36c', name: "yellow's and pink's, all in parallel", run: () => { tw('thY', 1, 2.6, { ease: linear }); return tw('thP', 1, 2.4, { ease: linear, delay: 1.5 }); } },
+  // "focus on a single pixel location and show something like 4B": the pixel and its three threads, then the same code on each
+  { n: '37', name: 'one pixel location', run: () => tw('thF', 1, 0.7) },
+  { n: '37b', name: 'the same code on each thread', run: () => { loopStart('code'); return tw('thC', 1, 1.2); } },
 ];
 
 // ---- drawing ----
@@ -312,6 +325,7 @@ function drawBase(ctx) {
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
   tqDraw(ctx, quadsNow());
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, frag: [PS.thB, PS.thY, PS.thP], focus: PS.thF, cards: PS.thC, time: loopT('threads'), code: loopT('code') });
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

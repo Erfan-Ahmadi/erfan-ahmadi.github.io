@@ -11,6 +11,7 @@ Status words:
 
 ## Decisions
 
+- **24 Dec, threads.** After the loop: "But we have missed something important. The pixel shader runs a thread for each quad's pixel, so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels." Of the bench's tab 4, Erfan likes 4B (the same code on each thread) and 4D (pixels to a pool of GPU threads), not 4A or 4C. His tentative direction: show how they all map to GPU threads running at the same time, then focus on a single pixel location and show something like 4B. Built that way as beats 36 to 37b. Still open, in his words: "I need to explain and show this better", and what to say exactly.
 - **24 Dec, the blend and the loop.** On beat 34 the lists don't merge layer by layer: in every pixel at once the entries go together and the pixel's final colour appears in one go, and in the same move the image turns higher res (5 times: 80 by 45 pixels) with its grid. Beat 35: beats 30 to 34 again and again by themselves, like a gif, under "This is the idea behind most order-independent transparency algorithms."
 - **24 Dec, evening.** Blended as they come in, the objects look wrong in either order: blue, yellow, pink, then pink, yellow, blue, each arrival on its own press (beats 29b to 29h). The image beside the 3D view is labelled, small: "output image", and "color arrays" while it holds the lists. Beat 34: the sorted lists are merged and blended in order into the final output image. On beat 25 the quads come down from the top, since the Lego pieces left upwards; on 22 and 23 the pieces come in at 3 times the artifact's speed.
 - **24 Dec, later still.** A list for every pixel (script beats 29 to 33c, in the video): the objects blended as they come in, in both views; then a list in every pixel of the screen; blue and yellow insert; pink goes to the beginning for the pixels where it is in front and to the end for those where it is behind, each group picked out in turn. Notes on what was built: on beats 22 and 23 the pieces appear at 1.5x with the orbit held until they are in; on 25 the pieces leave twice as fast, the quads come in one by one through the camera's own view, the pixel grid comes over the whole stage, and the view moves away to show the camera. The video has a beat counter in the lower left corner (I).
@@ -138,6 +139,24 @@ Claude's picks, for Erfan to overrule:
 Parts 4 and 5 each have a timeline (4A, 5B) and a code view (4B, 5C): picking the same one in both carries one picture from "four threads" into the race. Threads, pixels and arrays look the same in every way, so ways can be mixed.
 
 Not built: anything with the Lego model itself (Erfan's own artifact has it), and the flicker on these pictures.
+
+### A thread for each quad's pixel (offered 24 Dec; not in the script)
+
+Ways to show it better than the pool alone:
+
+- **From the shader.** Show the pixel shader once, as its three lines; then a copy of it lands on every pixel of the blue quad, and those copies are what fly to the threads. The shader is written once and runs many times.
+- **A count.** Beside "GPU threads", a number that goes up as the dots land: 28, then 68, then 96. A thread for each quad's pixel, not for each pixel of the screen: the pixels in the middle have three.
+- **One pixel first.** Before the pool, one pixel under all three quads lights up with its three dots; the pool then comes as "and the same for every pixel".
+
+Wording offered for the lines (Claude's, for Erfan to take, change or drop):
+
+```text
+36   But we have missed something important.
+36b  Who fills in those lists? The pixel shader. And it doesn't run once: the GPU runs a copy of it for every pixel a quad covers, each copy on its own thread.
+36c  So all of the blue quad's pixels run in parallel with all of the yellow quad's pixels, and all of the pink quad's.
+37   Now look at a single pixel location. All three quads cover it, so three threads are working on it,
+37b  each running the same three lines: load this pixel's list, insert my color, store the list back. All three, at the same time, on the same list.
+```
 
 ### The whole video
 
