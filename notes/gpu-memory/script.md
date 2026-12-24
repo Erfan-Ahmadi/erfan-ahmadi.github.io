@@ -91,14 +91,15 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 (Beats 29b to 29h became 27b to 27h; their old numbers are not used again.)
 
 **31.** [Animation of what is said.]
-> Blue pixels show up and insert to themselves to the first position in the list,
+> Blue pixels show up and insert themselves into the first position in the list,
 
-**32.** [Animation: to fill in. Built: as for blue.]
-Request for claude: let's describe yellow like we did for pink and explain it and highlight the ones that insert differently and everything. remove this comment, update the animations and text and keep pink simple (something like: similarly for pink ...).
-> yellow shows up and inserts its color to the correct position in the list,
+**32.–32c.** [Describe yellow like we did for pink, and explain it: highlight the ones that insert differently, and everything. For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying. Built: at 32, where a pixel's list is still empty, yellow goes straight in.]
+> and when yellow shows up... [32b] for some pixels it inserts in the beginning, where it's sitting in front of blue, [32c] and for others it inserts itself at the end, where it's sitting behind blue.
 
-**33.–33c.** [For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying.]
-> and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else.
+**33.** [Keep pink simple.]
+> Similarly for pink.
+
+(Beats 33b and 33c were pink's two scenarios, which are yellow's now; their numbers are not used again.)
 
 **34.** [Blend, and turn the array into the final image. It should just go together, and the final color appear at once, rather than incremental merging. It should render as highest resolution: not step by step increasing resolution, it fades to the highest resolution quickly, and the grid fades away. I don't want it to look blocky, I want it to look correct.]
 > Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image.
@@ -108,10 +109,10 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 > This is the idea behind most order-independent transparency algorithms.
 
 **36.** [Animation: to fill in.]
-> But we have missed something important here: the GPU issues threads for every pixel each quad covers.
+> But we have missed something important here:
 
-**36b.–36e.** [Synced with animation. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working, and we shouldn't even have a color array thing here: it's showing the rasterizer's output, so no array inside the pixels and no "color arrays" title. I also need the camera view as well. Built: at 36b the loop's picture first goes and comes back as the camera view, the pixels and the GPU's threads.]
-> The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] yellow covers 40, so it issues 40 threads for it, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
+**36b.–36f.** [Synced with animation. 36b is a beat that shows nothing and is frozen; then blue things appear. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working, and we shouldn't even have a color array thing here: it's showing the rasterizer's output, so no array inside the pixels and no "color arrays" title. I also need the camera view as well. Built: at 36b the loop's picture goes and comes back as the camera view, the pixels and the GPU's threads, empty and still.]
+> the GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time.
 
 **37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. After the count, the camera gets centered vertically (minimal movement), the ray appears, and the stuff gets highlighted and annotated: I want to see the pixel in the camera view, the intersection of the ray and the quads, and other stuff fades away a bit. The pixels just take up space here, so they fade away altogether. At 37b the camera gets smaller and goes to the left, and the threads become larger, placed properly; it runs slower: every other thread fades away, and those three move in place. Instead of lists[x][y] we write GPU Memory, or show something larger like one of those GPU memory things at the beginning, with the list in it.]
 > (to be written) [37b] (to be written)
@@ -134,7 +135,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
 4. **That's not the only problem with sorting objects.** (beats 25 to 37e; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
-   - Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue): this comes right after the crossing, before the rays (beats 27b to 27h). Then the two rays (28 to 28f). So what do we do when every pixel needs its own order? The rays' hits are numbered in their order (29), and move to their places in the array once it shows up (30). Each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 27b to 34)
+   - Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue): this comes right after the crossing, before the rays (beats 27b to 27h). Then the two rays (28 to 28f). So what do we do when every pixel needs its own order? The rays' hits are numbered in their order (29), and move to their places in the array once it shows up (30). Each pixel keeps a list, sorted in the order to blend. Blue goes into the first position; yellow goes to the beginning for the pixels where it is in front of blue and to the end where it is behind; similarly for pink. Then the list is merged and blended in order into the final output image. (beats 27b to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
    - But we have missed something important here: the GPU issues threads for every pixel each quad covers. The blue quad covers 28 pixels, so 28 threads; yellow covers 40, so 40; 28 more for the pink one; and all 96 could potentially run at the same time. Then one pixel location and its three threads; every thread reads its array, inserts itself to the right position, and stores it back into memory. (beats 36 to 37e; the words at 37 and 37b are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.

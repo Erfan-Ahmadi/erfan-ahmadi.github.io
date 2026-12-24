@@ -13,8 +13,8 @@
 const TH = {
   pool: { x: 980, y: 244, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers
   band: [2, 1, 0],                                         // the quads in the order they get their threads: blue, yellow, pink
-  card: { w: 430, h: 335, gap: 30, top: 180, cx: 1185 },   // the three threads' cards, right of the camera view once it is small
-  mem: { x: 805, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
+  card: { w: 410, h: 335, gap: 28, top: 180, cx: 1217, rule: 527 },   // the three threads' cards, right of the camera view once it is small; a faint upright line between the two, at `rule`
+  mem: { x: 837, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
@@ -84,7 +84,7 @@ function thDraw(ctx, q) {
     }
     if (me && ring > 0.003) {   // picked out: a ring, and a line from where the ray meets its quad
       const D = hitAt[f.qi];
-      if (D) { ctx.strokeStyle = hexA(col, 0.6 * ring); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(D[0] + 15, D[1]); ctx.lineTo(at[0] - size / 2 - 9, at[1]); ctx.stroke(); }
+      if (D) { ctx.strokeStyle = hexA(col, 0.6 * ring); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(D[0] + 14, D[1]); ctx.lineTo(at[0] - size / 2 - 9, at[1]); ctx.stroke(); }
       rr(ctx, at[0] - size / 2 - 7, at[1] - size / 2 - 7, size + 14, size + 14, size * 0.19 + 6); ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, ring); ctx.stroke();
     }
   });
@@ -97,6 +97,8 @@ function thDraw(ctx, q) {
 
   // one pixel location: its three threads on three cards, the same three lines on each, over GPU memory with that pixel's list in it
   if (cards > 0.003) {
+    // the camera view on one side, the threads on the other: a faint line between them
+    ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, TH.mem.y + TH.mem.h); ctx.stroke();
     const M = TH.mem, memA = seg(cards, 0.78, 1), mc = TH.mini, lineY = (i) => top + 150 + i * 70;
     const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, ax = mx0 + (M.at + 1.5) * M.cw;   // the cells' left end, their middle height, the middle of the list
     const lit = step > 0 && step < 3 ? clamp(Math.ceil(step) - 1, 0, 2) : step >= 3 ? 2 : -1;   // the line the first thread is at

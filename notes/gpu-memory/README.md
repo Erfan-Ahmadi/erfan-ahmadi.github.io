@@ -130,7 +130,7 @@ The page has been stepped frame by frame through these hooks, at 1920 × 1080. E
 
 ## Not built yet
 
-- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21, 29 and 36 are presses that change nothing yet. Where the page does something at a press because the next animation needs it (beats 27b, 30 and 36b), the script says so after `Built:`.
+- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21, 29 and 36 are presses that change nothing yet. Where the page does something at a press because the next animation needs it (beats 27b, 30, 32 and 36b), the script says so after `Built:`.
 - Beats 3b, 8b and 8c were drawn for the transparency picture's array. With the castle in the card, what hung off that array hangs off the middle of the card's lower edge.
 
 - Everything after beat 37e.

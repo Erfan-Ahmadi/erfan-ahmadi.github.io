@@ -373,3 +373,31 @@ in 30 when they appear you highlight them, they should also fade in and appear i
 continue the rays here and show the order and then move them to their place in the array once the array shows up
 AND 39 TO 45  SHOULD COME BEFORE 32 and the rays, just to show the audience that no  matter the order of blending, this will look wrong
 ```
+
+## Erfan's pushed edit: "edits" (24 Dec, commit b225330), with a request
+
+```text
+pull my edits and resolve my request
+```
+
+The lines at beats 30 and 31, as he left them, and the request he wrote into the script at 32:
+
+```text
+The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend and not in the order they get drawn. Let me show you what I mean.
+
+Blue pixels show up and insert to themselves to the first position in the list,
+
+Request for claude: let's describe yellow like we did for pink and explain it and highlight the ones that insert differently and everything. remove this comment, update the animations and text and keep pink simple (something like: similarly for pink ...).
+```
+
+## Note on 55 (24 Dec)
+
+```text
+55 needs a beat that shows nothing and is frozen, and then  blue things appear
+```
+
+## Note on the cards with the small camera view (24 Dec, with a screenshot)
+
+```text
+maybe a minor seperator line or better margings for camera and the threads here. also some sizes don't appear to have shrunk with the camera, for example outlines and those circle points
+```

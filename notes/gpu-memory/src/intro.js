@@ -42,7 +42,7 @@ const PS_DEFAULTS = () => ({
   // the lists: each quad itself in the 3D view, the blended picture (order2: blended pink first, blue last), a list in
   // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
-  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, gif: 0,
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, gif: 0,
   // a thread for every pixel a quad covers: the picture in, in its layout, the GPU's threads in, blue's, yellow's and
   // pink's pixels getting their threads, the total, one pixel location picked out, its three threads turned into cards
   thA: 0, thIn: 0, thPool: 0, thB: 0, thY: 0, thP: 0, thAll: 0, thF: 0, thC: 0,
@@ -141,13 +141,16 @@ const BEATS = [
     await tw('fly', 1, 1.4, { ease: linear }); PS.pre = 1;
     tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('rayL', 0, 0.5); await tw('rayR', 0, 0.5);
     PS.fly = 0; PS.ordL = 0; PS.ordR = 0; } },
-  // "Blue pixels show up and insert to their position in the list"
+  // "Blue pixels show up and insert themselves to the first position in the list"
   { n: '31', name: 'blue goes in', run: () => { tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
-  { n: '32', name: 'yellow goes in', run: () => { tw('qaY', 1, 0.7); return tw('iY', 1, 2.0, { ease: linear }); } },
-  // "highlight the pixels I'm talking about and grey out the rest": pink shows up; then where it is in front; then where it is behind
-  { n: '33', name: 'pink shows up', run: () => { tw('qaP', 1, 0.7); return tw('iPs', 1, 1.2, { ease: linear }); } },
-  { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
-  { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  // "let's describe yellow like we did for pink and explain it and highlight the ones that insert differently": yellow
+  // shows up (where a list is still empty it goes straight in); then the pixels where it is in front of blue are picked
+  // out and it goes to the beginning; then those where it is behind blue, and it goes to the end
+  { n: '32', name: 'yellow shows up', run: () => { tw('qaY', 1, 0.7); return tw('iYs', 1, 1.4, { ease: linear }); } },
+  { n: '32b', name: 'in front of blue: at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iYL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  { n: '32c', name: 'behind blue: at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iYR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  // "keep pink simple (something like: similarly for pink ...)": it shows up and goes in, every pixel at its own place
+  { n: '33', name: 'similarly for pink', run: () => { tw('fL', 0, 0.4); tw('fR', 0, 0.4); tw('qaP', 1, 0.7); return tw('iP', 1, 2.0, { ease: linear, delay: 0.3 }); } },
   // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
   // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
@@ -158,19 +161,21 @@ const BEATS = [
   // "but we have missed something important here, gpu issues threads for every pixel each quad covers": nothing changes
   // yet, the loop carries on
   { n: '36', name: 'we have missed something', run: still },
-  // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D). First the loop's
-  // picture goes and comes back as the camera view with the image's pixels under it and the GPU's threads on the right;
-  // the pixels are plain ("we shouldn't even have a color array thing, it's showing rasterizer output": no lists in
-  // them, no title). Then "the blue quad covers 28 pixels, so the gpu issues 28 threads for it"
-  { n: '36b', name: 'the blue quad: 28 threads', run: async () => {
-    await tw('quadsA', 0, 0.3);
-    Object.assign(PS, { gif: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
-    tw('thA', 1, 0.45); await tw('quadsA', 1, 0.45);
-    loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
-  { n: '36c', name: 'yellow covers 40: 40 threads', run: () => tw('thY', 1, 2.6, { ease: linear }) },
-  { n: '36d', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
+  // "55 needs a beat that shows nothing and is frozen, and then blue things appear": the loop's picture goes and comes
+  // back as the camera view with the image's pixels under it and the GPU's threads on the right, nothing in them yet
+  // and nothing moving; the pixels are plain ("we shouldn't even have a color array thing, it's showing rasterizer
+  // output": no lists in them, no title)
+  { n: '36b', name: 'the camera, the pixels, the GPU threads', run: async () => {
+    await tw('quadsA', 0, 0.35);
+    Object.assign(PS, { gif: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
+    tw('thA', 1, 0.55); return tw('quadsA', 1, 0.55); } },
+  // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D): "the blue quad
+  // covers 28 pixels, so the gpu issues 28 threads for it", then yellow's 40, then pink's 28
+  { n: '36c', name: 'the blue quad: 28 threads', run: () => { loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
+  { n: '36d', name: 'yellow covers 40: 40 threads', run: () => tw('thY', 1, 2.6, { ease: linear }) },
+  { n: '36e', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
   // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
-  { n: '36e', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },
+  { n: '36f', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },
   // "after 58, the camera gets centered vertically (minimal movement) the ray appears and the stuff gets highlighted and
   // annotated": the pixels under it go (as one thing), it comes straight down, and the pixel's ray, the points where it
   // meets the quads and its three threads show, each point tied to its thread; the quads step back a bit
@@ -325,15 +330,14 @@ function drawLinks(ctx) {
 }
 // The three quads, as the beats have them now: for tqDraw.
 // Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
-// it goes and the empty lists come; blue, yellow, pink go in, each the same way (no picking out of pink's two groups
-// here); the lists blend into the image; it stays a while.
+// it goes and the empty lists come; blue, yellow, pink go in, each the same way (no picking out of groups here); the lists blend into the image; it stays a while.
 const GIF_T = 10.0;
 function listsGif(t) {
   const u = t % GIF_T, s = (a, b, ease) => seg(u, a, b, ease);
-  if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1, pre: 0 }; }
-  const pink = s(3.9, 5.1, linear);
+  if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellowShow: 1, yellowL: 1, yellowR: 1, pink: 1 }, focus: [0, 0], blend: 1, pre: 0 }; }
+  const yellow = s(2.6, 3.8, linear);
   return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(5.5, 7.5, linear), focus: [0, 0], pre: 0,
-    ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: pink, pinkL: pink, pinkR: pink } };
+    ins: { blue: s(1.3, 2.5, linear), yellowShow: yellow, yellowL: yellow, yellowR: yellow, pink: s(3.9, 5.1, linear) } };
 }
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink
@@ -341,7 +345,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pink: PS.iP }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre,
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];

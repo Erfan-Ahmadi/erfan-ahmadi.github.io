@@ -57,7 +57,7 @@ const tqPath = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, n) => (n ? ctx.l
 // The image, in a frame: the quads as the camera sees them, each as far in as a[i] says. Drawn object by object, back
 // to front (blue, yellow, pink), the way they were sorted while they stood apart, or in the order given; or exact,
 // every pixel in its own order.
-function tqImage(ctx, F, G, a, exact, { alpha = 1, grid = 1, back = 1, edge = 1, order = [2, 1, 0] } = {}) {
+function tqImage(ctx, F, G, a, exact, { alpha = 1, grid = 1, back = 1, edge = 1, order = [2, 1, 0], lw = 1 } = {}) {
   if (alpha <= 0.003) return;
   tqPath(ctx, F); ctx.fillStyle = hexA(C.panel, alpha * back); ctx.fill();
   const polys = G.map((q) => tqCorners(q).map(tqUV)), sAt = (q, z0) => q.K / (TQ.E - q.m * z0);
@@ -76,17 +76,17 @@ function tqImage(ctx, F, G, a, exact, { alpha = 1, grid = 1, back = 1, edge = 1,
   const [gx, gy] = TQ.grid; ctx.beginPath();
   for (let i = 1; i < gx; i++) { const a0 = tqMap(F, i / gx, 0), a1 = tqMap(F, i / gx, 1); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); }
   for (let j = 1; j < gy; j++) { const a0 = tqMap(F, 0, j / gy), a1 = tqMap(F, 1, j / gy); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); }
-  ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg, 0.2 * alpha * grid); ctx.stroke();
-  tqPath(ctx, F); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg2, 0.8 * alpha * edge); ctx.stroke();
+  ctx.lineWidth = 1.5 * lw; ctx.strokeStyle = hexA(C.fg, 0.2 * alpha * grid); ctx.stroke();
+  tqPath(ctx, F); ctx.lineWidth = 2.5 * lw; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg2, 0.8 * alpha * edge); ctx.stroke();
 }
 // The camera, as the picture's viewer sees it: a body and, in front of it, a lens barrel that widens towards the scene.
 // Every face is drawn, the far ones first.
-function tqCamera(ctx) {
+function tqCamera(ctx, lw = 2.5) {
   const box = (x0, x1, a0, b0, a1, b1) => { const P = [[x0, -a0, -b0], [x1, -a1, -b1], [x1, a1, -b1], [x0, a0, -b0], [x0, -a0, b0], [x1, -a1, b1], [x1, a1, b1], [x0, a0, b0]]; return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]].map((f) => f.map((n) => P[n])); };
   const far = (f) => f.reduce((n, p) => n + tqFar(p), 0) / f.length;
   // a narrow body with a viewfinder on top, so the lens shows past it from where the picture is seen
   [...box(-TQ.E - 156, -TQ.E - 66, 30, 23, 30, 23), ...box(-TQ.E - 136, -TQ.E - 100, 9, 11, 9, 11).map((f) => f.map(([x, y, z]) => [x, y + 39, z])), ...box(-TQ.E - 66, -TQ.E - 4, 12, 12, 29, 29)].sort((f, g) => far(g) - far(f)).forEach((f) => {
-    tqPath(ctx, f.map((p) => tqP(...p))); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
+    tqPath(ctx, f.map((p) => tqP(...p))); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
   });
 }
 // A pixel of the image, by column and row: its middle, and its corners.
@@ -97,9 +97,10 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // how many of the quads the ray has got to, 0 to 3, a part of a step being a ray on its way); exact (the image with
 // every pixel in its own order, not as drawn). And for blending as they come and the lists (beats 27b to 33c): quadA (how far each quad itself
 // is in, in the 3D view: pink, yellow, blue); pic (how much of the blended picture shows); lists (a list in every pixel
-// of the image beside, in place of the picture); ins (how far each object's pixels are into their lists: blue,
-// yellow, and for pink first only showing up, then going in for the pixels where it is in front, then for those where
-// it is behind); focus (those two groups of pixels picked out, the rest greyed). And for coming to it from the castle
+// of the image beside, in place of the picture); ins (how far each object's pixels are into their lists: blue;
+// yellow, which where blue is in the list already first only shows up, then goes in for the pixels where it is in
+// front of blue, then for those where it is behind it; pink); focus (those two groups of pixels picked out, the rest
+// greyed). And for coming to it from the castle
 // (beat 25): view (0: seen through the camera, the image filling the stage and nothing else; 1: from outside, the camera
 // in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
 // order (the order the objects are blended in, as they come: quad indices, the last one on top); blend (the lists
@@ -137,24 +138,25 @@ function tqInLayout(L, fn) { const usual = { ox: TQ.ox, oy: TQ.oy, s: TQ.s, out:
 function tqDrawNow(ctx, q) {
   const QA = q.quadA || [1, 1, 1], pic = q.pic ?? 1, view = q.view ?? 1, P = tqProj(view), out3 = seg(view, 0.05, 0.6), grid = q.grid ?? 1;   // out3: how far the things in space are in, as we move away
   const G = tqGeo(q.cross, q.fall), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
+  const ls = clamp(TQ.s / 1.06, 0.4, 1.3);   // lines and dots in the 3D view are as thick and as large as the view is: small when it is small
   ctx.save(); ctx.globalAlpha *= q.a; ctx.lineCap = 'round';
   // the camera, and the edges of what it sees, to its image plane
   const eye = P(...E), camA = seg(view, 0.3, 0.95);
-  ctx.strokeStyle = hexA(C.fg, 0.2 * camA); ctx.lineWidth = 1.5; ctx.beginPath(); for (const c of plane) { ctx.moveTo(eye[0], eye[1]); ctx.lineTo(c[0], c[1]); } ctx.stroke();
+  ctx.strokeStyle = hexA(C.fg, 0.2 * camA); ctx.lineWidth = 1.5 * ls; ctx.beginPath(); for (const c of plane) { ctx.moveTo(eye[0], eye[1]); ctx.lineTo(c[0], c[1]); } ctx.stroke();
   if (camA > 0.003) {   // the camera comes into the picture from where we were: large and low on the left, to its place
     const at = tqP(-TQ.E - 80, 0, 0), k = 1 + 1.8 * (1 - smooth(view));
-    ctx.save(); ctx.globalAlpha *= camA; ctx.translate(at[0] - 380 * (1 - smooth(view)), at[1] + 300 * (1 - smooth(view))); ctx.scale(k, k); ctx.translate(-at[0], -at[1]); tqCamera(ctx); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= camA; ctx.translate(at[0] - 380 * (1 - smooth(view)), at[1] + 300 * (1 - smooth(view))); ctx.scale(k, k); ctx.translate(-at[0], -at[1]); tqCamera(ctx, 2.5 * ls); ctx.restore();
   }
   // the image plane, with the image on it
-  tqImage(ctx, plane, G, inImage, q.exact, { grid, back: seg(view, 0, 0.4), edge: seg(view, 0, 0.3), order: q.order });
+  tqImage(ctx, plane, G, inImage, q.exact, { grid, back: seg(view, 0, 0.4), edge: seg(view, 0, 0.3), order: q.order, lw: lerp(1, ls, seg(view, 0.3, 1)) });
   // the quads: each in two halves, the far halves first, so they show how they go through each other
   const halves = G.flatMap((quad) => [-1, 1].map((half) => ({ quad, pts: tqCorners(quad, half) })));
   halves.sort((f, g) => g.pts.reduce((n, p) => n + tqFar(p), 0) - f.pts.reduce((n, p) => n + tqFar(p), 0)).forEach(({ quad, pts }) => { tqPath(ctx, pts.map((p) => P(...p))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[quad.i]], 0.34 * QA[quad.i] * out3); ctx.fill(); });
   G.forEach((quad) => {
     const p = q.drawn[2 - quad.i], now = p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0;   // lit while it is the one being drawn
-    tqPath(ctx, tqCorners(quad).map((pt) => P(...pt))); ctx.lineWidth = 2.5 + 3.5 * now; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[quad.i]], C.fg, 0.55 * now, 0.95 * QA[quad.i] * out3); ctx.stroke();
+    tqPath(ctx, tqCorners(quad).map((pt) => P(...pt))); ctx.lineWidth = (2.5 + 3.5 * now) * lerp(1, ls, seg(view, 0.3, 1)); ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[quad.i]], C.fg, 0.55 * now, 0.95 * QA[quad.i] * out3); ctx.stroke();
   });
-  if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
+  if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2 * ls; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
   const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);
   // the image beside, with what it holds and the small writing above it: the output image, or, while it holds the
@@ -172,20 +174,20 @@ function tqDrawNow(ctx, q) {
     const { on, step } = q.rays[n]; if (on <= 0.003) return;
     const px = tqPixel(at), ray = tqRay(G, px.mid), stops = [1, ...ray.hits.map((hit) => hit.s)], i = Math.min(Math.floor(step), stops.length - 2), s = lerp(stops[i], stops[i + 1], clamp(step - i, 0, 1));
     const p1 = P(...ray.at(1)), ps = P(...ray.at(s));
-    ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
-    if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
+    ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2 * ls; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on); ctx.lineWidth = 10 * ls; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on); ctx.lineWidth = 3 * ls; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
     // what the ray meets: a dot each. They can be numbered, nearest first (ord), and can leave for their places in
     // their pixel's list in the image beside (fly), each turning into a list entry on the way
     const ord = (q.ord || [0, 0])[n], fly = clamp(q.fly || 0, 0, 1), [ox0, oy0, ow, oh] = TQ.out, [gx, gy] = TQ.grid, cw = ow / gx, ch = oh / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, lx0 = (cw - (3 * sw + 2 * gap)) / 2;
     ray.hits.forEach((hit, j) => {
       const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01 || fly >= 1) return;
-      const h = P(...ray.at(hit.s)), col = OIT.cols[TQ.cols[hit.i]], num = seg(ord, j * 0.3, j * 0.3 + 0.3), t = fly > 0 ? smooth(clamp((fly - j * 0.1) / 0.8, 0, 1)) : 0, r = (12 + 3 * num) * pop;
+      const h = P(...ray.at(hit.s)), col = OIT.cols[TQ.cols[hit.i]], num = seg(ord, j * 0.3, j * 0.3 + 0.3), t = fly > 0 ? smooth(clamp((fly - j * 0.1) / 0.8, 0, 1)) : 0, r = (12 + 3 * num) * pop * ls;
       const E = [ox0 + at[0] * cw + lx0 + j * (sw + gap) + sw / 2, oy0 + (at[1] + 0.5) * ch], p = t > 0 ? quad(h, [(h[0] + E[0]) / 2, Math.min(h[1], E[1]) - 90], E, t) : h, w2 = lerp(2 * r, sw - 5, t), h2 = lerp(2 * r, sh - 5, t);
       rr(ctx, p[0] - w2 / 2, p[1] - h2 / 2, w2, h2, lerp(r, 4, t)); ctx.fillStyle = hexA(col, t > 0 ? 1 : on); ctx.fill();
-      if (t < 0.5) { ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, (t > 0 ? 1 : on) * (1 - 2 * t)); ctx.stroke(); }
-      if (num * (1 - 2 * t) > 0.03) wText(ctx, String(j + 1), p[0], p[1] + 1, { px: 19, weight: 700, color: C.bg, a: num * (1 - 2 * t) * (t > 0 ? 1 : on), align: 'center' });
+      if (t < 0.5) { ctx.lineWidth = 2.5 * ls; ctx.strokeStyle = hexA(C.fg, (t > 0 ? 1 : on) * (1 - 2 * t)); ctx.stroke(); }
+      if (num * (1 - 2 * t) > 0.03) wText(ctx, String(j + 1), p[0], p[1] + 1, { px: 19 * ls, weight: 700, color: C.bg, a: num * (1 - 2 * t) * (t > 0 ? 1 : on), align: 'center' });
     });
-    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }   // not on an image that is going
+    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 * ls : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }   // not on an image that is going
   });
   ctx.restore();
 }
@@ -202,13 +204,14 @@ function tqLists(ctx, G, q) {
   const together = seg(B, 0, 0.3), shown = seg(B, 0.26, 0.38), grown = seg(B, 0.26, 0.48), chips = 1 - seg(B, 0.29, 0.42), over = seg(B, 0.38, 0.5);
   const exact = seg(B, 0.6, 0.86), gridA = 1 - exact;   // the colours, a pixel each, fade to the picture itself; the grid goes with them
   for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) {
-    const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5, pink = hits.includes(0);
-    const dim = Math.max(fL * (pink && left ? 0 : 1), fR * (pink && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = pink ? (left ? fL : fR) : 0;
+    const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5;
+    const both = hits.includes(1) && hits.includes(2);   // yellow comes to a list that blue is in already: it goes before it, or after it
+    const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = both ? (left ? fL : fR) : 0;
     ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - seg(B, 0, 0.26)));
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
     // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
     const ahead = (q.pre || 0) >= 1 && TQ.pix.some(([pc, pr]) => pc === c && pr === r);   // the two ray pixels' lists were filled from their rays
-    const prog = hits.map((i) => (ahead ? 1 : i === 2 ? wave(I.blue, c, r) : i === 1 ? wave(I.yellow, c, r) : 0.45 * wave(I.pinkShow, c, r) + 0.55 * wave(left ? I.pinkL : I.pinkR, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    const prog = hits.map((i) => (ahead ? 1 : i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
     const meet = [px + x0 + sw + gap + 2.5, py + y0 + 2.5, sw - 5, sh - 5];   // where the entries go together: the middle of the pixel
     for (let n = hits.length - 1; n >= 0 && chips > 0.003; n--) {   // the farthest first, the nearest on top
       if (prog[n] <= 0.003) continue;
