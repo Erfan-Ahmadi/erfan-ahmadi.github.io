@@ -34,10 +34,11 @@ const PS_DEFAULTS = () => ({
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
-  // the three quads: in, seen through the camera (view 0) or from outside (1), the image's pixel grid, the image's copy
+  // the three quads: in, seen through the camera (view 0) or from outside (1), the image's pixel grid, each quad come
+  // down to its place from above, the image's copy
   // on its way, the quads drawn into it (and that playing over and over), the quads into each other (and rocking in and
   // out a little), the two rays
-  quadsA: 0, view: 0, grid: 0, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
+  quadsA: 0, view: 0, grid: 0, fallB: 1, fallY: 1, fallP: 1, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
   // the lists: each quad itself in the 3D view, the blended picture, a list in every pixel, each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
   qaP: 1, qaY: 1, qaB: 1, pic: 1, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0,
@@ -88,8 +89,11 @@ const BEATS = [
   // the farthest first; the image's pixel grid comes over the whole stage; then the view moves away from the camera.
   { n: '25', name: 'a simpler scenario', run: async () => {
     tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 0.5, { delay: PRES_LEGO.leave - 0.5 }); await sleep(PRES_LEGO.leave - 0.35);
-    PS.quadsA = 1;
-    await tw('d0', 1, 0.6, { ease: linear }); await tw('d1', 1, 0.6, { ease: linear, delay: 0.25 }); await tw('d2', 1, 0.6, { ease: linear, delay: 0.25 });
+    // "coming from top to bottom (because legos faded away to the top)": each comes down into the picture from above it
+    PS.quadsA = 1; PS.fallB = 0; PS.fallY = 0; PS.fallP = 0;
+    tw('d0', 1, 0.25, { ease: linear }); await tw('fallB', 1, 0.8, { ease: easeOut });
+    tw('d1', 1, 0.25, { ease: linear, delay: 0.12 }); await tw('fallY', 1, 0.8, { ease: easeOut, delay: 0.12 });
+    tw('d2', 1, 0.25, { ease: linear, delay: 0.12 }); await tw('fallP', 1, 0.8, { ease: easeOut, delay: 0.12 });
     await tw('grid', 1, 0.6, { delay: 0.35 });
     return tw('view', 1, 2.0, { delay: 0.35 });
   } },
@@ -268,7 +272,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.

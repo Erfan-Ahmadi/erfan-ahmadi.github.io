@@ -198,3 +198,9 @@ legos coming in needs to happen 2x faster inn 26/45
 ```text
 and also 27/45
 ```
+
+## Animation note on beat 25, counter 29 / 45 (24 Dec)
+
+```text
+in 29/45 I was thinking coming from top to bottom (because legos faded away to the top)
+```

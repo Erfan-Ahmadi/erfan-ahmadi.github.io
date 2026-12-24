@@ -9,7 +9,7 @@
 // The image has the stage's shape, 16 to 9: seen through the camera, it is the whole stage. It is cut into pixels, 16
 // across and 9 down (large enough, in the image beside the 3D view, for each to hold a list of three), and the two
 // pixels the rays go through are two of those.
-const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6,
+const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6, above: 340,
   ox: 368, oy: 592, s: 1.06, out: [1030, 301, 850, 478], grid: [16, 9], pix: [[5, 4], [10, 4]],
   wide: { ox: 212, oy: 560, s: 0.6, out: [600, 177, 1290, 725.625] } };   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
 // when things happen in the loop; the ray's steps are what a key press will do in the video
@@ -22,9 +22,10 @@ const tqP1 = (X, Y, Z) => { const f = TQ.E / Math.max(X + TQ.E, 70); return [W /
 const tqProj = (view) => (view >= 1 ? tqP : (X, Y, Z) => { const a = tqP1(X, Y, Z), b = tqP(X, Y, Z), m = smooth(clamp(view, 0, 1)); return [lerp(a[0], b[0], m), lerp(a[1], b[1], m)]; });
 const tqFar = (p) => 0.78 * p[0] - 0.23 * p[1] + 0.6 * p[2];   // how far a point is from whoever looks at the picture
 // The quads when they are k of the way into each other: each one's centre, the direction along it, its slope dX/dZ.
-function tqGeo(k) {
+// fall: how far each has come down to its place from above (pink, yellow, blue; 1: there), for when they come in.
+function tqGeo(k, fall = [1, 1, 1]) {
   return [0, 1, 2].map((i) => {
-    const phi = (i - 1) * TQ.theta * k, c = [lerp(TQ.depth[i], TQ.Xc, k), TQ.yoff[i] * (1 - k), TQ.zoff[i] * (1 - k)], hx = Math.sin(phi), hz = Math.cos(phi), m = hx / hz;
+    const phi = (i - 1) * TQ.theta * k, c = [lerp(TQ.depth[i], TQ.Xc, k), TQ.yoff[i] * (1 - k) + TQ.above * (1 - fall[i]), TQ.zoff[i] * (1 - k)], hx = Math.sin(phi), hz = Math.cos(phi), m = hx / hz;
     return { i, c, hx, hz, m, K: c[0] + TQ.E - m * c[2] };
   });
 }
@@ -96,7 +97,8 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // yellow, and for pink first only showing up, then going in for the pixels where it is in front, then for those where
 // it is behind); focus (those two groups of pixels picked out, the rest greyed). And for coming to it from the castle
 // (beat 25): view (0: seen through the camera, the image filling the stage and nothing else; 1: from outside, the camera
-// in the picture); grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
+// in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
+// grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
 // layout: the 3D view small, the image large).
 function tqDraw(ctx, q) {
   if (q.a <= 0.003) return;
@@ -106,7 +108,7 @@ function tqDraw(ctx, q) {
 }
 function tqDrawNow(ctx, q) {
   const QA = q.quadA || [1, 1, 1], pic = q.pic ?? 1, view = q.view ?? 1, P = tqProj(view), out3 = seg(view, 0.05, 0.6), grid = q.grid ?? 1;   // out3: how far the things in space are in, as we move away
-  const G = tqGeo(q.cross), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
+  const G = tqGeo(q.cross, q.fall), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
   ctx.save(); ctx.globalAlpha *= q.a; ctx.lineCap = 'round';
   // the camera, and the edges of what it sees, to its image plane
   const eye = P(...E), camA = seg(view, 0.3, 0.95);

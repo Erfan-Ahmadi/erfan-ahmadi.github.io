@@ -2998,7 +2998,7 @@ defWay('w-threads', 'from the pixels to a pool of threads (as built)', PT.T, (ct
 // The image has the stage's shape, 16 to 9: seen through the camera, it is the whole stage. It is cut into pixels, 16
 // across and 9 down (large enough, in the image beside the 3D view, for each to hold a list of three), and the two
 // pixels the rays go through are two of those.
-const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6,
+const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6, above: 340,
   ox: 368, oy: 592, s: 1.06, out: [1030, 301, 850, 478], grid: [16, 9], pix: [[5, 4], [10, 4]],
   wide: { ox: 212, oy: 560, s: 0.6, out: [600, 177, 1290, 725.625] } };   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
 // when things happen in the loop; the ray's steps are what a key press will do in the video
@@ -3011,9 +3011,10 @@ const tqP1 = (X, Y, Z) => { const f = TQ.E / Math.max(X + TQ.E, 70); return [W /
 const tqProj = (view) => (view >= 1 ? tqP : (X, Y, Z) => { const a = tqP1(X, Y, Z), b = tqP(X, Y, Z), m = smooth(clamp(view, 0, 1)); return [lerp(a[0], b[0], m), lerp(a[1], b[1], m)]; });
 const tqFar = (p) => 0.78 * p[0] - 0.23 * p[1] + 0.6 * p[2];   // how far a point is from whoever looks at the picture
 // The quads when they are k of the way into each other: each one's centre, the direction along it, its slope dX/dZ.
-function tqGeo(k) {
+// fall: how far each has come down to its place from above (pink, yellow, blue; 1: there), for when they come in.
+function tqGeo(k, fall = [1, 1, 1]) {
   return [0, 1, 2].map((i) => {
-    const phi = (i - 1) * TQ.theta * k, c = [lerp(TQ.depth[i], TQ.Xc, k), TQ.yoff[i] * (1 - k), TQ.zoff[i] * (1 - k)], hx = Math.sin(phi), hz = Math.cos(phi), m = hx / hz;
+    const phi = (i - 1) * TQ.theta * k, c = [lerp(TQ.depth[i], TQ.Xc, k), TQ.yoff[i] * (1 - k) + TQ.above * (1 - fall[i]), TQ.zoff[i] * (1 - k)], hx = Math.sin(phi), hz = Math.cos(phi), m = hx / hz;
     return { i, c, hx, hz, m, K: c[0] + TQ.E - m * c[2] };
   });
 }
@@ -3085,7 +3086,8 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // yellow, and for pink first only showing up, then going in for the pixels where it is in front, then for those where
 // it is behind); focus (those two groups of pixels picked out, the rest greyed). And for coming to it from the castle
 // (beat 25): view (0: seen through the camera, the image filling the stage and nothing else; 1: from outside, the camera
-// in the picture); grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
+// in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
+// grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
 // layout: the 3D view small, the image large).
 function tqDraw(ctx, q) {
   if (q.a <= 0.003) return;
@@ -3095,7 +3097,7 @@ function tqDraw(ctx, q) {
 }
 function tqDrawNow(ctx, q) {
   const QA = q.quadA || [1, 1, 1], pic = q.pic ?? 1, view = q.view ?? 1, P = tqProj(view), out3 = seg(view, 0.05, 0.6), grid = q.grid ?? 1;   // out3: how far the things in space are in, as we move away
-  const G = tqGeo(q.cross), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
+  const G = tqGeo(q.cross, q.fall), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
   ctx.save(); ctx.globalAlpha *= q.a; ctx.lineCap = 'round';
   // the camera, and the edges of what it sees, to its image plane
   const eye = P(...E), camA = seg(view, 0.3, 0.95);
@@ -3630,10 +3632,11 @@ const PS_DEFAULTS = () => ({
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
-  // the three quads: in, seen through the camera (view 0) or from outside (1), the image's pixel grid, the image's copy
+  // the three quads: in, seen through the camera (view 0) or from outside (1), the image's pixel grid, each quad come
+  // down to its place from above, the image's copy
   // on its way, the quads drawn into it (and that playing over and over), the quads into each other (and rocking in and
   // out a little), the two rays
-  quadsA: 0, view: 0, grid: 0, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
+  quadsA: 0, view: 0, grid: 0, fallB: 1, fallY: 1, fallP: 1, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
   // the lists: each quad itself in the 3D view, the blended picture, a list in every pixel, each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
   qaP: 1, qaY: 1, qaB: 1, pic: 1, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0,
@@ -3684,8 +3687,11 @@ const BEATS = [
   // the farthest first; the image's pixel grid comes over the whole stage; then the view moves away from the camera.
   { n: '25', name: 'a simpler scenario', run: async () => {
     tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 0.5, { delay: PRES_LEGO.leave - 0.5 }); await sleep(PRES_LEGO.leave - 0.35);
-    PS.quadsA = 1;
-    await tw('d0', 1, 0.6, { ease: linear }); await tw('d1', 1, 0.6, { ease: linear, delay: 0.25 }); await tw('d2', 1, 0.6, { ease: linear, delay: 0.25 });
+    // "coming from top to bottom (because legos faded away to the top)": each comes down into the picture from above it
+    PS.quadsA = 1; PS.fallB = 0; PS.fallY = 0; PS.fallP = 0;
+    tw('d0', 1, 0.25, { ease: linear }); await tw('fallB', 1, 0.8, { ease: easeOut });
+    tw('d1', 1, 0.25, { ease: linear, delay: 0.12 }); await tw('fallY', 1, 0.8, { ease: easeOut, delay: 0.12 });
+    tw('d2', 1, 0.25, { ease: linear, delay: 0.12 }); await tw('fallP', 1, 0.8, { ease: easeOut, delay: 0.12 });
     await tw('grid', 1, 0.6, { delay: 0.35 });
     return tw('view', 1, 2.0, { delay: 0.35 });
   } },
@@ -3864,7 +3870,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.
