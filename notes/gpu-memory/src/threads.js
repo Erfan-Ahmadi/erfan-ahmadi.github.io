@@ -201,7 +201,8 @@ function thDraw(ctx, q) {
     // (the bench's lock ideas) one key: it lies by the square of the thread whose turn it is, and goes from card to card
     if (R.style === 'key' && L > 0.003) { const at = R.keyAt || 0; thKey(ctx, K.cx + (at - 1) * (K.w + K.gap) + K.w / 2 - 70, chipY + 2 - 52 * Math.sin(Math.PI * (at % 1)), 74, C.accent, (R.keyA ?? 1) * L); }   // it hops over to the next card
     // each thread's own copy of the list: read out of memory to its first line (as the list was then), moved down a
-    // line where the thread's own colour goes in at its place, and written back to memory from its third
+    // line where the thread's own colour goes in at its place (pushing along what stands there), and written back to
+    // memory from its third
     F.filter(mine).forEach((f) => {
       const b = f.b, p = R.prog[b]; if (p <= 0.003 || p >= 3 || runA <= 0.003) return;
       const cx = cardX(b), big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => [cx + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
@@ -209,13 +210,16 @@ function thDraw(ctx, q) {
       if (p <= 1) { rect = lerpRect(big, small(0), smooth(seg(p, 0.1, 0.9, linear))); a *= seg(p, 0.03, 0.2); }
       else if (p <= 2) rect = lerpRect(small(0), small(1), smooth(seg(p, 1.05, 1.45, linear)));
       else { rect = lerpRect(lerpRect(small(1), small(2), smooth(seg(p, 2.05, 2.35, linear))), big, smooth(seg(p, 2.4, 2.9, linear))); a *= 1 - seg(p, 2.85, 3); }
-      const cell = rect[2] / 3, ins = smooth(seg(p, 1.5, 1.95, linear)), snap = R.snap[b], after = [...snap, b].sort((u, v) => u - v);
+      const cell = rect[2] / 3, snap = R.snap[b], after = [...snap, b].sort((u, v) => u - v), mid = rect[1] + rect[3] / 2;
+      // the insert, in two moves: the thread's own colour comes from its square to just over its place in the copy; then
+      // it goes down into the row, and as it gets there it pushes whatever stands in its place one slot along
+      const fly = smooth(seg(p, 1.46, 1.68, linear)), drop = seg(p, 1.68, 1.96, linear), push = backOut(clamp((drop - 0.42) / 0.58, 0, 1));   // the push starts when the two touch
       const entry = (e, cxy, w2, h2) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); };
       for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); }
-      snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), ins) + 0.5) * cell, rect[1] + rect[3] / 2], cell * 0.72, rect[3] * 0.66));   // what it read moves along to make room
-      if (ins > 0.003) {   // the thread's own colour: from the thread itself, at the top of the card, into its place in the copy
-        const to = [rect[0] + (after.indexOf(b) + 0.5) * cell, rect[1] + rect[3] / 2];
-        entry(b, [lerp(cx, to[0], ins), lerp(chipY, to[1], ins)], lerp(30, cell * 0.72, ins), lerp(30, rect[3] * 0.66, ins));
+      snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66));   // what it read: pushed along where the new one comes in before it
+      if (fly > 0.003) {
+        const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chipY, over, fly);
+        entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly));
       }
     });
   }

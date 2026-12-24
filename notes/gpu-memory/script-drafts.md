@@ -536,3 +536,7 @@ just make sure the icons are same sized and don't have these weird overlap secti
 ```text
 in 88 code will be traced but in order, first the blue one then the pink then the yellow and then all the way back
 ```
+
+```text
+in 86 when yellow is inserting it should have an animation to push pink the other slot
+```

@@ -140,7 +140,7 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 **43.** [Add a lock and unlock icon: the original lock thing, with the icons the same size.]
 > This is where things get interesting, and GPU specific... In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
 
-**44.–44i.** [Continue what we did before, but make each step navigable; no repeat of what happens. Built: with yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]
+**44.–44i.** [Continue what we did before, but make each step navigable; no repeat of what happens. When yellow is inserting, an animation pushes pink to the other slot. Built: with yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]
 > Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write.
 
 **45.** [Aside: the sticky is thinking "But why?!". The threads this time have a lock, the memory is still flickering, and the camera setup once again turns into the flickering castle. The code is traced, but in order: first the blue one, then the pink, then the yellow, and then all the way back.]
