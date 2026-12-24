@@ -16,7 +16,7 @@ const TH = {
   card: { w: 430, h: 335, gap: 30, top: 180, cx: 1185 },   // the three threads' cards, right of the camera view once it is small
   mem: { x: 805, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
-  lines: ['list = lists[x][y]', 'insert(list, my_color)', 'lists[x][y] = list'],
+  lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
 let TH_FRAGS = null;
@@ -116,7 +116,7 @@ function thDraw(ctx, q) {
       inCard(b, () => TH.lines.forEach((line, i) => {
         const on = b === 0 && i === lit, ly = lineY(i);
         if (on) { rr(ctx, cx - K.w / 2 + 12, ly - 27, K.w - 24, 54, 8); ctx.fillStyle = hexA(col, 0.3); ctx.fill(); }
-        wText(ctx, line, cx - K.w / 2 + 26, ly, { px: 20, family: MONO, color: on ? C.fg : C.muted });
+        wText(ctx, line, cx - K.w / 2 + 26, ly, { px: 22, family: MONO, color: on ? C.fg : C.muted });
       }));
       ctx.strokeStyle = hexA(col, 0.35 * memA * held(b)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + K.h); ctx.lineTo(ax + (b - 1) * 60, my - M.ch / 2 - 14); ctx.stroke();
     });

@@ -346,3 +346,17 @@ The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] yello
 after 58, the camera gets centered vertically (minimal movement) the ray appears and the stuff gets highlightyed and annotated.
 then it gets smaller and to the left and the threads will become larger, like they do now. placed properly, and instead of lists[x][y] we write GPU Memory or show something larger like one of those gpu memory things at the beginning and the list in it
 ```
+
+## The pseudo code on the cards (24 Dec)
+
+```text
+any better suggestions for the pseudo code?
+```
+
+```text
+list = load(x, y)
+insert(list, me)
+store(x, y, list)
+
+let's go with this
+```
