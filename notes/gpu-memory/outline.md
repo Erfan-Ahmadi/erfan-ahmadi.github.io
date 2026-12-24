@@ -11,6 +11,8 @@ Status words:
 
 ## Decisions
 
+- **24 Dec.** The transparency section's direction, as narration and animation guides (drafts; script beats 9b and 20 to 28f). The left card enlarges and the castle remains. The camera orbits the castle, with no flicker and no MLAB: those are for the cold open only. Then the Lego artifact's own animations: random order, sorted back to front, the sort frozen and seen from the other side. Then the pieces move up, each on its own, and three quads (pink, yellow, blue) come in, evenly spaced: drawn back to front, with the image on the right; they go into each other and form a cross; a ray from one pixel and then another, stepped by hand. On the bench: Three quads (tab 13) and the Lego artifact, live (tab 14).
+- **23 Dec.** The transparency section is thought out (dictation in the drafts; steps in the flow at the end of script.md): a see-through Lego structure, also in the cold open; sorted back to front and why that isn't enough; four pieces of glass going through each other; a synced view of the screen with an array per pixel. Erfan's own artifact has the Lego scenes: "MLAB without an interlock", slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8 (live WebGPU; brick models; MLAB with and without the interlock, sorted, frozen sort, random order, exact per-pixel sort; a loupe and a flicker map).
 - **23 Dec.** "I'm not going to teach you these two algorithms in too much detail" opens Part 2, in Erfan's words. It needs a good bridge into the first example (three are offered under beat 9).
 - **23 Dec.** Beat 5 keeps Erfan's wording (see the facts below).
 - **23 Dec.** The examples of beat 6b: Erfan will find them and fill them in later. Not a priority.
@@ -64,6 +66,9 @@ Things the video has already promised or shown. Each needs a place after L, or a
 
 ## Open questions for Erfan
 
+- **The castle in the video.** Beats 9b and 20 to 25 need the castle on the video's stage, driven by the presses. The live embed can't do that. Either the Lego renderer is copied into this page (then the card, the orbit, the orders and the pieces moving up are beats like any other), or those beats are recorded in the Lego artifact and cut into the video. Claude's pick: copy it in.
+- **The image beside the three quads, once they cross.** As drawn object by object (pink on top everywhere, wrong on one side), or as it should look (a seam down the middle)? The bench has both; it opens on the first.
+
 1. **The interlock's name.** Which one goes on screen? Direct3D calls it rasterizer ordered views, Metal raster order groups, Intel shipped it first as PixelSync, AMD's hardware name is primitive ordered pixel shading, and OpenGL and Vulkan say fragment shader interlock.
 2. **How literal is the cache picture?** Levels, groups and where copies sit differ between GPUs. The specifications only say an implementation *may* keep copies and need not keep them coherent. Is the picture a model, said to be one, or a diagram of a real GPU?
 3. **One flicker or two?** Is the flicker shown at F, before the interlock, the same picture as the one that remains at H?
@@ -107,6 +112,28 @@ Erfan took some of these into the script on 23 Dec; the rest stay here as ideas.
 - Give the trick a picture people know: a waiting list at the pixel. Nobody paints; each object signs the list, which is kept sorted near to far. When everyone has signed, the pixel paints the list from far to near, once. Two phases, collect and then resolve, each with its own pause.
 - Play one whole walk-through slowly, objects one at a time with no threads, right up to the resolve, and stop on the finished pixel. Only then ask: "but on a GPU, these objects aren't drawn one at a time, are they?" That is where the threads come in, and coherency becomes the next question instead of a rush.
 - A short recap before moving on: "don't draw, take notes; keep them sorted; draw once at the end".
+
+### Ways of showing the transparency section (built 23 Dec, on the bench's first five tabs)
+
+Erfan asked for really different ways of sending each message of sections 3 to 7 of the flow, to find the best one. Twenty are on the bench, lettered; the README lists them. None is in the script. What each tab is for, in Erfan's words:
+
+- **Why order matters** (flow 3): the motivation for sorting at all.
+- **Order per pixel** (flow 4): "how the order in those pixels are different".
+- **An array per pixel** (flow 4): "for each screen pixel, you hold an array", with "a synced view of the screen".
+- **Fragments are threads** (flow 5): "the 4 drawn objects on a single location map to 4 different threads"; it doesn't run once.
+- **Race and lock** (flow 6 and 7): "they might read the same empty array, insert their own, and then try to write it back".
+
+Claude's picks, for Erfan to overrule:
+
+- Part 1: A to state it; C beside the Lego demo, because it shows why the model looks inside out once the camera has moved.
+- Part 2: A, the shortest proof that no draw order works, then D for four sheets.
+- Part 3: C for the idea (keep, then blend), then A, the synced view Erfan asked for.
+- Part 4: C to get from the screen to four threads on one pixel, then B.
+- Part 5: A; D is the same with people in it.
+
+Parts 4 and 5 each have a timeline (4A, 5B) and a code view (4B, 5C): picking the same one in both carries one picture from "four threads" into the race. Threads, pixels and arrays look the same in every way, so ways can be mixed.
+
+Not built: anything with the Lego model itself (Erfan's own artifact has it), and the flicker on these pictures.
 
 ### The whole video
 

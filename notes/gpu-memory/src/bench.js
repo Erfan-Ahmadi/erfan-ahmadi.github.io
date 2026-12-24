@@ -33,7 +33,25 @@ const otherOrder = (order) => { const now = order.join(), pick = PERMS.filter((p
 function setOrder(st, order) { st.order = order; st.sel = -1; st.t = 0; }
 const btween = (st, key, to, dur) => tween(st, key, to, dur, { tag: 'bench' });
 
-// ---- 1. blending order: the same scene drawn in other orders, with traditional blending and without ----
+// ---- the parts of the transparency section, each with its ways of showing it (ways*.js) ----
+// A part's scene shows all its ways as tiles, or one of them alone: click a tile, pick it under the stage, or press its letter.
+function defWaysScene(id, tab) {
+  const ways = WAYS[id], one = (st) => (st.way === 'all' ? null : ways[+st.way]);
+  defScene({
+    id, tab, ways,
+    defaults: () => ({ way: 'all' }),
+    period: (st) => (one(st) ? one(st).T : Infinity),
+    moments: (st) => (one(st) && one(st).moments ? one(st).moments() : null),
+    draw: (ctx, st) => drawWays(ctx, st, id),
+    click: (st, x, y) => waysClick(st, id, x, y),
+    actions: [RESTART, { id: 'all', label: 'All side by side', run: (st) => { st.way = 'all'; st.t = 0; } },
+      { id: 'next', label: 'Next way', run: (st) => { st.way = String(st.way === 'all' ? 0 : (+st.way + 1) % ways.length); st.t = 0; } }],
+    params: [{ type: 'select', key: 'way', label: 'Showing · click a tile, or press its letter', options: [['all', 'all of them, side by side'], ...ways.map((w, i) => [String(i), `${wayLetter(i)} · ${w.name}`])], restart: true }],
+  });
+}
+for (const [id, tab] of WAY_PARTS) defWaysScene(id, tab);
+
+// ---- blending order: the same scene drawn in other orders, with traditional blending and without ----
 defScene({
   id: 'blend', tab: 'Blending order',
   defaults: () => ({ ...BL_CFG() }),
@@ -163,6 +181,57 @@ defScene({
   ],
 });
 
+// ---- three quads: sorting objects is not enough (script beats 25 to 28f) ----
+defScene({
+  id: 'quads', tab: 'Three quads',
+  defaults: () => ({ image: 'drawn' }),
+  period: () => TQT.T,
+  moments: () => tqMoments(),
+  draw: (ctx, st) => drawQuads(ctx, st.t, st),
+  actions: [RESTART],
+  params: [
+    { type: 'select', key: 'image', label: 'The image on the right', options: [['drawn', 'as drawn: back to front, object by object'], ['exact', 'as it should look: every pixel in its own order']] },
+  ],
+});
+
+// ---- the castle, drawn here with WebGPU (lego.js): what the video's castle beats are made of ----
+const CASTLE_CFG = () => ({ mode: 'racy', orbit: true, yaw: LEGO.VIEW0.yaw, frozen: null, reveal: 1, lift: 0, pixel: 2, k: 4, spin: 0, opacity: 20 });
+defScene({
+  id: 'castle', tab: 'Castle',
+  defaults: CASTLE_CFG,
+  draw: (ctx, st) => {
+    if (st.orbit && !BENCH.paused) st.yaw = LEGO.VIEW0.yaw + 0.22 * (st.clock || 0);
+    const ok = drawLego(ctx, [0, 0, W, H], { mode: st.mode, yaw: st.yaw, sortYaw: st.frozen ?? undefined, reveal: st.reveal, lift: st.lift, pixel: +st.pixel, k: +st.k, spin: st.spin, opacity: st.opacity });
+    if (!ok) wText(ctx, LEGO.state === 'failed' ? `The castle can\u2019t be drawn here: ${LEGO.why}.` : 'Loading the castle\u2026', W / 2, H / 2, { px: 34, align: 'center' });
+  },
+  actions: [
+    { id: 'replay', label: 'Pieces appear in drawing order', primary: true, run: (st) => { st.lift = 0; st.reveal = 0; btween(st, 'reveal', 1, 8.5).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'freeze', label: 'Freeze the sort', run: (st) => { st.frozen = st.frozen == null ? st.yaw : null; } },
+    { id: 'other', label: 'Go to the other side', run: (st) => { st.orbit = false; btween(st, 'yaw', st.yaw + Math.PI, 2.6); } },
+    { id: 'lift', label: 'Pieces leave upwards', run: (st) => { st.reveal = 1; st.lift = 0; btween(st, 'lift', 1, 3.4).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'back', label: 'Bring it back', run: (st) => { st.lift = 0; st.reveal = 1; } },
+  ],
+  params: [
+    { type: 'select', key: 'mode', label: 'Drawn with', options: [['racy', 'MLAB, no interlock (the flicker)'], ['sorted', 'ordinary blending, pieces sorted back to front'], ['random', 'ordinary blending, pieces in a random order']] },
+    { type: 'check', key: 'orbit', label: 'The camera goes round' },
+    { type: 'select', key: 'pixel', label: 'Resolution', options: [['1', 'full'], ['2', '1/2'], ['3', '1/3'], ['4', '1/4']] },
+    { type: 'select', key: 'k', label: 'MLAB layers', options: [['2', '2'], ['4', '4'], ['8', '8']] },
+    { type: 'range', key: 'spin', label: 'MLAB race window', min: 0, max: 256, step: 8, fmt: (v) => '+' + v },
+    { type: 'range', key: 'opacity', label: 'Opacity', min: 5, max: 60, step: 1, fmt: (v) => v + '%' },
+  ],
+});
+
+// ---- Erfan's Lego artifact, live ----
+// Not drawn here: the app shows the artifact itself in place of the stage (embedShow). Where that can't run, such as the
+// built page opened from disk, a link to it shows instead.
+defScene({
+  id: 'lego', tab: 'Lego (live)', embed: { link: 'https://claude.ai/artifact/Q9YCBmNM7JR2mPQV1FpUF9', title: 'MLAB without an interlock' },
+  defaults: () => ({}),
+  draw: () => {},
+  actions: [],
+  params: [],
+});
+
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame
 const mk = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -240,8 +309,30 @@ function buildTabs() {
 function setScene(id, quiet = false) {
   cur = scenes[id] || scenes[ORDER[0]];
   for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.scene === cur.id));
+  cv.style.cursor = cur.click ? 'pointer' : '';
   buildDock();
+  embedShow(PRES.on ? null : cur.embed);
   try { if (!quiet && location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ }
+}
+// A scene can be another artifact, shown live in place of the stage: the app's embed draws it into the element. Its
+// children, a line and a link, are what shows where embeds don't run. Leaving the scene takes the embed away again.
+let embedLive = null, embedEl = null;
+async function embedShow(spec) {
+  const host = $('embedHost');
+  if (embedLive) { try { embedLive.remove(); } catch (err) { /* already gone */ } embedLive = null; }
+  host.textContent = ''; host.hidden = !spec; embedEl = null;
+  if (!spec) return;
+  const el = mk('div', 'embed'), note = mk('p'), a = mk('a'); el.title = spec.title;
+  note.textContent = 'This tab shows the artifact itself, live, when the page is open in the Claude app.';
+  a.href = spec.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `Open \u201c${spec.title}\u201d`;
+  el.append(note, a); host.appendChild(el); embedEl = el;
+  try {
+    const embed = await globalThis.claude?.use?.('embed');
+    if (!embed?.render || embedEl !== el) return;
+    const live = await embed.render(el, { server: 'Artifacts', tool: 'render_artifact', input: { slug: spec.link }, theme: 'dark' });
+    if (embedEl !== el) { live?.remove?.(); return; }   // the scene was left while it loaded
+    embedLive = live;
+  } catch (err) { console.error(err); }
 }
 let infoSig = '';
 function benchLive() {
@@ -263,6 +354,10 @@ function benchInit() {
   $('notesBtn').addEventListener('click', () => notesToggle());
   $('hideBtn').addEventListener('click', () => setClean(true));
   $('fsBtn').addEventListener('click', () => toggleFull());
+  cv.addEventListener('click', (e) => {
+    if (PRES.on || !cur.click) return;
+    const r = cv.getBoundingClientRect(); cur.click(cur.st, ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H);
+  });
 }
 let digitT = 0, digitBuf = null;
 function benchKey(e) {
@@ -281,6 +376,7 @@ function benchKey(e) {
   else if (k === 'r' || k === 'R') { cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'ArrowRight') benchMoment(1);
   else if (k === 'ArrowLeft') benchMoment(-1);
+  else if (cur.ways && /^[a-e]$/i.test(k) && cur.ways[k.toLowerCase().charCodeAt(0) - 97]) { const i = String(k.toLowerCase().charCodeAt(0) - 97); cur.st.way = cur.st.way === i ? 'all' : i; cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'v' || k === 'V') setPresent(true);
   else if (k === 'n' || k === 'N') notesToggle();
   else if (k === 'h' || k === 'H') setClean(!document.body.classList.contains('clean'));

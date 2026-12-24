@@ -28,7 +28,7 @@ const SCRIPT_NOTES = [];
   if (!SCRIPT_NOTES.length) throw new Error('script.md: no beats found');
 }
 
-const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'blend.js', 'memory.js', 'intro.js', 'bench.js', 'notes.js', 'main.js'];
+const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'blend.js', 'memory.js', 'pixels.js', 'ways.js', 'ways-order.js', 'ways-pixel.js', 'ways-buffer.js', 'ways-threads.js', 'ways-race.js', 'ways-end.js', 'quads.js', 'lego-wgsl.js', 'lego.js', 'intro.js', 'bench.js', 'notes.js', 'main.js'];
 const app = order.map((f) => fs.readFileSync(path.join(here, 'src', f), 'utf8')).join('\n').replace("'use strict';\n", () => `'use strict';\nconst SCRIPT_NOTES = ${JSON.stringify(SCRIPT_NOTES)};\n`);
 
 // every beat the page plays has to be in the script, and every press the script marks has to be a beat
@@ -40,8 +40,11 @@ if (missing.length) console.warn('beats with no press in script.md: ' + missing.
 if (extra.length) console.warn('presses in script.md with no beat on the page: ' + extra.join(', '));
 
 const shell = fs.readFileSync(path.join(here, 'src/shell.html'), 'utf8');
-for (const t of ['/*FONTS*/', '/*APP_JS*/']) if (!shell.includes(t)) throw new Error(`shell.html is missing ${t}`);
+for (const t of ['/*FONTS*/', '/*APP_JS*/', '/*LEGO_DATA*/']) if (!shell.includes(t)) throw new Error(`shell.html is missing ${t}`);
+// The castle: Erfan's model and the LDraw parts it is built from, as they are in his artifact. Parsed when the page starts.
+const lego = `{"castle":${fs.readFileSync(path.join(here, 'lego/castle.json'), 'utf8').trim()},"parts":${fs.readFileSync(path.join(here, 'lego/parts.json'), 'utf8').trim()}}`;
+if (lego.includes('</')) throw new Error('lego data would end its script element');
 // Function replacements, so a `$&` inside the inlined code is never read as a replacement pattern.
-const out = shell.replace('/*FONTS*/', () => fonts).replace('/*APP_JS*/', () => app);
+const out = shell.replace('/*FONTS*/', () => fonts).replace('/*LEGO_DATA*/', () => lego).replace('/*APP_JS*/', () => app);
 fs.writeFileSync(path.join(here, 'gpu-memory-video.html'), out);
 console.log(`gpu-memory-video.html: ${Math.round(out.length / 1024)} KB, ${beats.length} beats`);

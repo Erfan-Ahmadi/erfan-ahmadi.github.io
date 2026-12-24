@@ -36,6 +36,12 @@ kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line2
 #stageWrap { min-height: 0; display: flex; align-items: center; justify-content: center; }
 #stage { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
 #cv { display: block; width: 100%; height: 100%; }
+/* Another artifact shown live in place of the stage (bench.js, embedShow). The embed draws its own frame; the children show where it can't run. */
+#stage { position: relative; }
+#embedHost { position: absolute; inset: 0; background: var(--bg); }
+#embedHost .embed { width: 100%; height: 100%; text-align: center; color: var(--fg2); font-size: 15px; }
+#embedHost .embed p { margin: 23% 0 10px; }
+#embedHost .embed a { color: var(--accent); }
 .ctl { display: grid; gap: 8px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .row1 { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .anims { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -100,10 +106,10 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 <div id="app">
   <header class="bar">
     <h1>GPU memory video</h1>
-    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">7</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
+    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
   </header>
-  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas></div></main>
+  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div></div></main>
   <footer class="ctl">
     <div class="row1">
       <div class="anims" id="anims" role="group" aria-label="This animation"></div>
@@ -122,6 +128,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
   <aside id="notesPanel" aria-label="Notes" hidden></aside>
 </div>
 <button class="btn" id="showBtn" type="button" hidden>Show controls</button>
+<script type="application/json" id="legoData">/*LEGO_DATA*/</script>
 <script>
 /*APP_JS*/
 </script>
