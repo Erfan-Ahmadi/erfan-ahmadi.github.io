@@ -433,3 +433,23 @@ I think this a good thing to say and add before 36. you got ideas/suggestions to
 > One idea for the picture: at "rarely what happens", play the three inserts once more with blue, yellow and pink going in mixed, all at the same time.
 yea that's good idea let's try that
 ```
+
+## The race, the aside, the lock (24 Dec)
+
+```text
+what's "> (to be written) [37b] (to be written)" I think we covered that?
+```
+
+```text
+ok I got it let's go with this:
+
+* Let's focus on the three threads that map to a single pixel
+* These three threads want to insert their color to the same array, because the map to the same pixel.
+* Here the blue thread reads the list, inserts and writes it back.
+* But there is nothing that stops these threads from reading the empty list, inserting themselves to the first position and storing the result, and what you get left with is a list with a single element inside. (animations playing for these)
+*  This is a classic race conidition when data shared between multiple threads is not protected and the accesses aren't ordered.
+* Aside -> the sticky with cloud thought appears. "This is nothing new", here you might say. here this is the exact reason the flickering appears (the camera setup on the left turns into the castle flickering inside the aside and the animation of different race condition accessing the data unprotected and inserting as if a gif), this is exactly why you're getting flickering. the race condition, and it's nothing new, we have the same thing with cpu threads and the memory there. 
+* Yea you're correct, but we fixed that and still had the flickering. how we fixed that?
+* We basically added a lock around this process, so that only one thread accesses the array at a time. so blue reads, inserts, writes ... yellow reads inserts, writes, and pink  reads inserts writes (show these happening) and the pseudo code adds a different color thing around the code beginPixelLock() and endPixelLock().
+* This is where things get interesting and gpu specific....
+```

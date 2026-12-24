@@ -35,8 +35,8 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // q: a (how far it is in), in (the picture moved to the threads' layout), pool (the GPU's threads in), frag (blue's,
 // yellow's, pink's pixels getting their threads, each 0 to 1), all (the total written out, and all the threads lit
 // together once: 0 to 1), focus (one pixel location picked out: the second ray pixel), cards (every other thing gone,
-// its three threads moved to the middle, a card for each, the pixel's list under them), first (the first of the three
-// followed, the other two held back), step (how far the first is: up to 1 it reads, to 2 it inserts, to 3 it stores),
+// its three threads moved to the middle, a card for each, the pixel's list under them), run (what the three threads
+// are doing on their cards: see there),
 // low, side (where the camera view is: the lines to the picked threads start at its ray's points),
 // time (what the running threads go by).
 function thDraw(ctx, q) {
@@ -63,12 +63,14 @@ function thDraw(ctx, q) {
   });
   num('=', right - 43, C.muted, seg(all, 0, 0.3)); num(String(F.length), right, C.fg, seg(all, 0, 0.3), 650);
 
-  // the three cards, in the middle of the stage, under the threads that have moved to them; while the first thread is
-  // followed, the other two are held back
-  const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (b - 1) * (K.w + K.gap), first = clamp(q.first || 0, 0, 1), step = q.step || 0;
-  const held = (b) => (b === 0 ? 1 : 1 - 0.62 * first), popOf = (b) => backOut(seg(cards, 0.62 + b * 0.05, 0.86 + b * 0.05, linear));
+  // the three cards, in the middle of the stage, under the threads that have moved to them. What the threads do on
+  // them is q.run: how far each is (prog, 0 to 3: read, inserted, stored), what each read (snap: the list as it was
+  // then), what memory holds (mem), how present each card is (dim), and whether the lock's two lines are there (lock)
+  const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (b - 1) * (K.w + K.gap);
+  const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
+  const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + b * 0.05, 0.86 + b * 0.05, linear));
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
-  if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, K.h]));
+  if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, cardH]));
   // where the picked pixel's ray meets each quad, in the camera view: its threads are tied to those points
   const hitAt = ring > 0.003 ? tqInLayout(tqLayout({ wide: 1, work: 1, low: q.low, side: q.side }), () => { const ray = tqRay(tqGeo(1), tqPixel(TQ.pix[1]).mid); return Object.fromEntries(ray.hits.map((hit) => [hit.i, tqP(...ray.at(hit.s))])); }) : {};
   // the GPU's threads: empty slots, and the ones a pixel has reached, which run (three lines, one of them lit, each at its own pace)
@@ -97,11 +99,11 @@ function thDraw(ctx, q) {
 
   // one pixel location: its three threads on three cards, the same three lines on each, over GPU memory with that pixel's list in it
   if (cards > 0.003) {
-    // the camera view on one side, the threads on the other: a faint line between them
-    ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, TH.mem.y + TH.mem.h); ctx.stroke();
-    const M = TH.mem, memA = seg(cards, 0.78, 1), mc = TH.mini, lineY = (i) => top + 150 + i * 70;
+    const M = TH.mem, memA = seg(cards, 0.78, 1), mc = TH.mini, pitch = lerp(70, 56, L), line0 = top + lerp(150, 196, L), lineY = (i) => line0 + i * pitch;
     const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, ax = mx0 + (M.at + 1.5) * M.cw;   // the cells' left end, their middle height, the middle of the list
-    const lit = step > 0 && step < 3 ? clamp(Math.ceil(step) - 1, 0, 2) : step >= 3 ? 2 : -1;   // the line the first thread is at
+    const bandCol = (e) => OIT.cols[TQ.cols[TH.band[e]]];
+    // the camera view on one side, the threads on the other: a faint line between them
+    ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke();
     // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
     if (memA > 0.003) {
       ctx.save(); ctx.globalAlpha *= memA; ctx.translate(0, 26 * (1 - memA));
@@ -113,33 +115,47 @@ function thDraw(ctx, q) {
       for (let i = 0; i < M.n; i++) if (i < M.at || i >= M.at + 3) drawCell(ctx, mx0 + (i + 0.5) * M.cw, my, M.cw, M.ch, { a: 0.55 });
       ctx.restore();
     }
+    let lit = 0;
     F.filter(mine).forEach((f) => {
-      const b = f.b, cx = cardX(b), col = colOf(f); if (popOf(b) <= 0.01) return;
-      inCard(b, () => TH.lines.forEach((line, i) => {
-        const on = b === 0 && i === lit, ly = lineY(i);
-        if (on) { rr(ctx, cx - K.w / 2 + 12, ly - 27, K.w - 24, 54, 8); ctx.fillStyle = hexA(col, 0.3); ctx.fill(); }
-        wText(ctx, line, cx - K.w / 2 + 26, ly, { px: 22, family: MONO, color: on ? C.fg : C.muted });
-      }));
-      ctx.strokeStyle = hexA(col, 0.35 * memA * held(b)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + K.h); ctx.lineTo(ax + (b - 1) * 60, my - M.ch / 2 - 14); ctx.stroke();
+      const b = f.b, cx = cardX(b), col = colOf(f), p = R.prog[b]; if (popOf(b) <= 0.01) return;
+      const at = p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1, tx = cx - K.w / 2 + 26 + 14 * L;   // the line it is at
+      inCard(b, () => {
+        TH.lines.forEach((line, i) => {
+          const on = i === at, ly = lineY(i);
+          if (on && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, 0.3 * runA); ctx.fill(); }
+          wText(ctx, line, tx, ly, { px: 22, family: MONO, color: on && runA > 0.5 ? C.fg : C.muted });
+        });
+        // the lock: two lines in another colour around the three, and a bar down their side, heavier while this thread is inside it
+        if (L > 0.003) {
+          const la = L, bx = cx - K.w / 2 + 18, inside = R.inside ? R.inside[b] : 0;
+          wText(ctx, 'beginPixelLock()', cx - K.w / 2 + 26, line0 - pitch, { px: 22, family: MONO, color: C.accent, a: la });
+          wText(ctx, 'endPixelLock()', cx - K.w / 2 + 26, line0 + 3 * pitch, { px: 22, family: MONO, color: C.accent, a: la });
+          ctx.strokeStyle = hexA(C.accent, la); ctx.lineWidth = 3 + 2 * inside; ctx.beginPath(); ctx.moveTo(bx, line0 - pitch + 20); ctx.lineTo(bx, line0 + 3 * pitch - 20); ctx.stroke();
+        }
+      });
+      ctx.strokeStyle = hexA(col, 0.35 * memA * held(b)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + cardH); ctx.lineTo(ax + (b - 1) * 60, my - M.ch / 2 - 14); ctx.stroke();
+      lit = Math.max(lit, bump(p, 0.03, 0.5), bump(p, 2.5, 0.5));
     });
-    // the pixel's list, in memory: empty, until the first thread has stored its own back
-    const stored = seg(step, 2.8, 3), mine0 = TQ.cols[TH.band[0]];
-    wArray(ctx, ax, my, M.cw, M.ch, 3, stored > 0.003 ? [{ q: mine0, at: 0, a: stored }] : [], { a: memA, lit: Math.max(bump(step, 0.03, 0.5), bump(step, 2.5, 0.5)), outline: 1, time: q.time });
-    // the first thread's own copy of the list: read out of memory to its first line, moved down a line and added to,
-    // written back to memory from its third
-    if (step > 0.003 && step < 3) {
-      const cx = cardX(0), big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => [cx + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
-      let R, a = 1;
-      if (step <= 1) { R = lerpRect(big, small(0), smooth(seg(step, 0.1, 0.9, linear))); a = seg(step, 0.03, 0.2); }
-      else if (step <= 2) R = lerpRect(small(0), small(1), smooth(seg(step, 1.05, 1.45, linear)));
-      else { R = lerpRect(lerpRect(small(1), small(2), smooth(seg(step, 2.05, 2.35, linear))), big, smooth(seg(step, 2.4, 2.9, linear))); a = 1 - seg(step, 2.85, 3); }
-      const cell = R[2] / 3, ins = smooth(seg(step, 1.5, 1.95, linear));
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(R[0] + i * cell, R[1], cell, R[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(R[0] + i * cell, R[1], cell, R[3]); }
+    // the pixel's list, in memory
+    wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: memA, lit: lit * runA, outline: 1, time: q.time });
+    // each thread's own copy of the list: read out of memory to its first line (as the list was then), moved down a
+    // line where the thread's own colour goes in at its place, and written back to memory from its third
+    F.filter(mine).forEach((f) => {
+      const b = f.b, p = R.prog[b]; if (p <= 0.003 || p >= 3 || runA <= 0.003) return;
+      const cx = cardX(b), big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => [cx + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
+      let rect, a = runA * held(b);
+      if (p <= 1) { rect = lerpRect(big, small(0), smooth(seg(p, 0.1, 0.9, linear))); a *= seg(p, 0.03, 0.2); }
+      else if (p <= 2) rect = lerpRect(small(0), small(1), smooth(seg(p, 1.05, 1.45, linear)));
+      else { rect = lerpRect(lerpRect(small(1), small(2), smooth(seg(p, 2.05, 2.35, linear))), big, smooth(seg(p, 2.4, 2.9, linear))); a *= 1 - seg(p, 2.85, 3); }
+      const cell = rect[2] / 3, ins = smooth(seg(p, 1.5, 1.95, linear)), snap = R.snap[b], after = [...snap, b].sort((u, v) => u - v);
+      const entry = (e, cxy, w2, h2) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); };
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); }
+      snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), ins) + 0.5) * cell, rect[1] + rect[3] / 2], cell * 0.72, rect[3] * 0.66));   // what it read moves along to make room
       if (ins > 0.003) {   // the thread's own colour: from the thread itself, at the top of the card, into its place in the copy
-        const to = [R[0] + cell / 2, R[1] + R[3] / 2], p = [lerp(cx, to[0], ins), lerp(chipY, to[1], ins)], ew = lerp(30, cell * 0.72, ins), eh = lerp(30, R[3] * 0.66, ins);
-        rr(ctx, p[0] - ew / 2, p[1] - eh / 2, ew, eh, Math.min(12, eh * 0.24)); ctx.fillStyle = hexA(OIT.cols[mine0], a); ctx.fill();
+        const to = [rect[0] + (after.indexOf(b) + 0.5) * cell, rect[1] + rect[3] / 2];
+        entry(b, [lerp(cx, to[0], ins), lerp(chipY, to[1], ins)], lerp(30, cell * 0.72, ins), lerp(30, rect[3] * 0.66, ins));
       }
-    }
+    });
   }
   ctx.restore();
 }

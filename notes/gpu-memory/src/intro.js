@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 37e) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 43) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -21,7 +21,7 @@ const LAY = {
   feet: 1046, figS: 1.1, me: 960, cw: [330, 1590],              // the figures' feet, size, and where each stands
   bub: [[645, 884], [1275, 884]], bubW: 230, bubH: 124,
   label: [960, 738],
-  aside: [40, 259, 1000, 562], meOut: [1520, 1016, 1.5],
+  aside: [40, 259, 1000, 562], meOut: [1520, 1016, 1.5], aside2: [40, 110, 1498, 842], you: [1730, 898, 1.4], asCastle: [30, 150, 880, 740], asThreads: [1850, 518, 0.68],   // asCastle: the castle's place in it; asThreads: what the threads shrink towards to make room, and by how much   // you: where the figure stands in the aside of beat 40 (above the strip YouTube covers)
   chip: [510, 852, 900, 164], words: [960, 748, 64],
   flick: [20, 44, 200, 200],                                    // what he saw, in the transparency picture's own box
 };
@@ -49,6 +49,14 @@ const PS_DEFAULTS = () => ({
   // outA: the image beside the camera view (the color arrays), which goes when one pixel location is picked out;
   // thFirst: the first of the three threads followed; thStep: how far it is (1 read, 2 inserted, 3 stored)
   outA: 1, thFirst: 0, thStep: 0,
+  // the three threads' cards after the blue one's walk: memFade (what memory holds, fading before a fresh start), raceOn
+  // and race (all three at once: 1 read, 2 inserted, 3 stored), raceLoop (that again and again), runA (everything the
+  // threads are doing, for a clean hand-over), lockOn and lock (the lock's two lines), lk0 to lk2 (blue, yellow, pink
+  // going through it in turn)
+  memFade: 1, raceOn: 0, race: 0, raceLoop: 0, runA: 1, lockOn: 0, lock: 0, lk0: 0, lk1: 0, lk2: 0,
+  // the aside of beat 40: you (the figure stands at its own place), think (its thought's trail to the card), asCastle
+  // (the camera view turned into the flickering castle)
+  you: 0, think: 0, asCastle: 0,
   // ordL, ordR: the numbering of what each ray meets; fly: those dots on their way into their pixels' lists; pre: there
   ordL: 0, ordR: 0, fly: 0, pre: 0,
   // qMul: what the quads in the camera view are multiplied by (down for a moment where the loop hands over)
@@ -200,12 +208,40 @@ const BEATS = [
   // other thread fades away, those three move into place and get their cards, over "GPU Memory ... like one of those
   // gpu memory things at the beginning and the list in it"
   { n: '37b', name: 'the three threads, and GPU memory', run: () => { tw('side', 1, 1.4); return tw('thC', 1, 2.8, { ease: linear }); } },
-  // "(focus on the first gpu thread.) Every thread, reads it's array" (a mini copy of the pixel's array inside the thread),
-  // "inserts itself to the right position" (the next line; the copy moves down and shows the insertion), "and then stores
-  // it back into memory" (the copy is written back). Once: "these threads will run once and finish"
-  { n: '37c', name: 'reads its array', run: () => { tw('thFirst', 1, 0.5); return tw('thStep', 1, 1.4, { ease: linear, delay: 0.3 }); } },
-  { n: '37d', name: 'inserts itself', run: () => tw('thStep', 2, 1.5, { ease: linear }) },
-  { n: '37e', name: 'stores it back', run: () => tw('thStep', 3, 1.7, { ease: linear }) },
+  // "Here the blue thread reads the list, inserts and writes it back": the first of the three is followed, a press a
+  // line; a mini copy of the pixel's list comes into the thread, moves down a line for the insert, and is written back
+  { n: '37c', name: 'blue reads the list', run: () => { tw('thFirst', 1, 0.5); return tw('thStep', 1, 1.4, { ease: linear, delay: 0.3 }); } },
+  { n: '37d', name: 'inserts', run: () => tw('thStep', 2, 1.5, { ease: linear }) },
+  { n: '37e', name: 'and writes it back', run: () => tw('thStep', 3, 1.7, { ease: linear }) },
+  // "there is nothing that stops these threads from reading the empty list, inserting themselves to the first position
+  // and storing the result, and what you get left with is a list with a single element inside (animations playing for
+  // these)": memory is emptied again; then all three read it, all three insert, all three store, one over the other
+  { n: '38', name: 'all three read the empty list', run: async () => { tw('thFirst', 0, 0.4); await tw('memFade', 0, 0.4); Object.assign(PS, { thStep: 0, raceOn: 1, race: 0, memFade: 1 }); return tw('race', 1, 1.5, { ease: linear }); } },
+  { n: '38b', name: 'all insert themselves first', run: () => tw('race', 2, 1.5, { ease: linear }) },
+  { n: '38c', name: 'all store: one element left', run: () => tw('race', 3, 2.4, { ease: linear }) },
+  // "This is a classic race condition...": nothing changes yet
+  { n: '39', name: 'a classic race condition', run: still },
+  // "Aside -> the sticky with cloud thought appears. 'This is nothing new', here you might say": the stage goes into
+  // the card on the left and keeps running; the stick figure stands on the right, its thought leading to the card
+  { n: '40', name: 'aside: this is nothing new', run: () => { Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1 }); tw('aside', 1, 1.1); tw('me', 1, 1.1, { ease: linear, delay: 0.5 }); return tw('think', 1, 0.9, { delay: 1.3 }); } },
+  // "the camera setup on the left turns into the castle flickering inside the aside and the animation of different race
+  // condition accessing the data unprotected and inserting as if a gif": the castle turns and flickers where the camera
+  // view was, and the race plays again and again, a different thread's entry the one left each time
+  { n: '40b', name: 'why it flickers', run: () => { PS.orbit = 1; loopStart('race'); PS.raceLoop = 1; return tw('asCastle', 1, 1.3, { ease: linear }); } },
+  // "Yea you're correct, but we fixed that and still had the flickering. how we fixed that?": nothing changes yet
+  { n: '41', name: 'we fixed that', run: still },
+  // "We basically added a lock around this process ... the pseudo code adds a different color thing around the code
+  // beginPixelLock() and endPixelLock()": the aside closes, the race stops, memory is empty, and the two lines come in
+  { n: '42', name: 'a lock around it', run: async () => {
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); await tw('runA', 0, 0.35);
+    Object.assign(PS, { raceLoop: 0, raceOn: 0, race: 0, lockOn: 1, lk0: 0, lk1: 0, lk2: 0, runA: 1, orbit: 0 });
+    return tw('lock', 1, 1.0, { delay: 0.4 }); } },
+  // "so blue reads, inserts, writes ... yellow reads inserts, writes, and pink reads inserts writes (show these happening)"
+  { n: '42b', name: 'blue reads, inserts, writes', run: () => tw('lk0', 3, 3.6, { ease: linear }) },
+  { n: '42c', name: 'yellow reads, inserts, writes', run: () => tw('lk1', 3, 3.6, { ease: linear }) },
+  { n: '42d', name: 'pink reads, inserts, writes', run: () => tw('lk2', 3, 3.6, { ease: linear }) },
+  // "This is where things get interesting and gpu specific....": nothing changes yet
+  { n: '43', name: 'interesting, and GPU specific', run: still },
 ];
 
 // ---- drawing ----
@@ -356,6 +392,27 @@ function listsGif(t) {
     ins: { blue: s(1.3, 2.5, linear), yellowShow: yellow, yellowL: yellow, yellowR: yellow, pink: s(3.9, 5.1, linear) } };
 }
 const MIX_T = 6.2;   // a turn of the mixed insert: out, in empty, fill, hold
+// What the three picked threads are doing on their cards (bands 0 blue, 1 yellow, 2 pink; at this pixel that is also the
+// order they belong in): how far each is (0 to 3: read, inserted, stored), what each read, what memory holds, how
+// present each card is. A store has landed in memory from 2.9 on.
+const RACE_T = 5.2, RACE_ORD = [[1, 2, 0], [2, 0, 1], [0, 1, 2]];   // the race again and again: who stores first, second, last, turn by turn; the last one's is what is left
+function threadsRun() {
+  const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, last = (prog, ord) => { let e = []; for (const b of ord) if (landed(prog[b])) e = [b]; return e; };
+  if (PS.lockOn > 0.5) {   // through the lock, one at a time: each reads what the one before stored
+    const prog = [PS.lk0, PS.lk1, PS.lk2];
+    const inside = prog.map((p) => seg(p, 0, 0.12) * (1 - seg(p, 2.88, 3))), any = Math.max(...inside);   // while one is inside, the other two step back
+    return { prog, snap: [[], [0], [0, 1]], mem: landed(prog[2]) ? [0, 1, 2] : landed(prog[1]) ? [0, 1] : landed(prog[0]) ? [0] : [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, lock: PS.lock, a: PS.runA };
+  }
+  if (PS.raceLoop > 0.5) {   // a turn: what the last turn left stays a moment and goes; all read; all insert; they store in this turn's order
+    const tt = loopT('race'), n = Math.floor(tt / RACE_T), u = tt - n * RACE_T, ord = RACE_ORD[n % 3], before = RACE_ORD[(n + 2) % 3];
+    if (u < 1.2) return { prog: [3, 3, 3], snap: [[], [], []], mem: [before[2]], memA: 1 - seg(u, 0.8, 1.2), dim: [1, 1, 1], a: PS.runA };
+    const v = u < 2.4 ? seg(u, 1.3, 2.3, linear) : u < 3.6 ? 1 + seg(u, 2.5, 3.5, linear) : 2 + seg(u, 3.7, 5.0, linear), prog = [0, 1, 2].map((b) => store(v, ord.indexOf(b)));
+    return { prog, snap: [[], [], []], mem: last(prog, ord), dim: [1, 1, 1], a: PS.runA };
+  }
+  if (PS.raceOn > 0.5) { const prog = [0, 1, 2].map((b) => store(PS.race, b)); return { prog, snap: [[], [], []], mem: last(prog, [0, 1, 2]), dim: [1, 1, 1], a: PS.runA }; }   // all three at once, a press a step
+  const d = 1 - 0.62 * PS.thFirst;   // the blue one alone, a press a line
+  return { prog: [PS.thStep, 0, 0], snap: [[], [], []], mem: landed(PS.thStep) ? [0] : [], memA: PS.memFade, dim: [1, d, d], a: PS.runA };
+}
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink
   // come in, and a wait. They go and come in the camera view as well, not only in the image (Erfan, 24 Dec)
@@ -390,8 +447,15 @@ function drawBase(ctx) {
     ctx.restore();
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
-  tqDraw(ctx, quadsNow());
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, first: PS.thFirst, step: PS.thStep, low: PS.low, side: PS.side, time: loopT('threads') });
+  // inside the aside of beat 40 the camera view turns into the flickering castle, where there is a castle to draw: the
+  // camera view goes, the threads get smaller and move right to make room, and the castle comes in, large enough to see
+  const cas = PS.asCastle > 0.003 && LEGO.state === 'ready' ? PS.asCastle : 0, Q = quadsNow();
+  tqDraw(ctx, cas > 0 ? { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) } : Q);
+  if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', yaw: CAM.yaw, reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
+  const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
+  ctx.save(); if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads') });
+  ctx.restore();
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.
@@ -403,13 +467,16 @@ function drawPresent(ctx) {
     const L = stageLayer(), o = L.getContext('2d');
     o.setTransform(K, 0, 0, K, 0, 0); o.fillStyle = C.bg; o.fillRect(0, 0, W, H);
     drawBase(o);
-    map = lerpRect([0, 0, W, H], LAY.aside, e); const rad = 22 * e;
+    map = lerpRect([0, 0, W, H], PS.you > 0.5 ? LAY.aside2 : LAY.aside, e); const rad = 22 * e;
     ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.6 * e})`; ctx.shadowBlur = 40 * e; ctx.shadowOffsetY = 12 * e; rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.fillStyle = C.bg; ctx.fill(); ctx.restore();
     ctx.save(); rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.clip(); ctx.drawImage(L, 0, 0, L.width, L.height, map[0], map[1], map[2], map[3]); ctx.restore();
     rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, e); ctx.stroke();
   }
   if (PS.meOut > 0) {
-    const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = LAY.meOut;
-    drawFigure(ctx, lerp(from[0], to[0], q), lerp(from[1], to[1], q), lerp(from[2], to[2], q), { a: PS.meA, p: PS.me });
+    const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = PS.you > 0.5 ? LAY.you : LAY.meOut;
+    const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
+    drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
+    // in the aside of beat 40 the card is what is on its mind: a thought's trail from its head to the card
+    if (PS.think > 0.003) drawTrail(ctx, figHead(fx, fy, fs), [map[0] + map[2] + 26, map[1] + map[3] * 0.44], PS.think, PS.meA);
   }
 }
