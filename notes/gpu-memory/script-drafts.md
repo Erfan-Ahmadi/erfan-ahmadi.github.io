@@ -501,3 +501,7 @@ in 57 the loop should go to next iteration much faster, doesn't need to wait for
 (with a screenshot of the focus on one pixel: the lines from the ray's three points to the three threads)
 the lines look weirdly placed, make them curve a bit and have an arrow head. one seems to go along the ray when it doesn't have anything to do with it. maybe dash them too
 ```
+
+```text
+74->75 the sticky cloud reads "this is a classic race condition"
+```

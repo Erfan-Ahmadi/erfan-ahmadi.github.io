@@ -37,8 +37,9 @@ function drawTrail(ctx, from, to, p, a = 1) {
 }
 // A thought in a cloud over a head: the trail of small circles, then the cloud, then its words writing themselves in,
 // as p goes from 0 to 1 (and the other way round when it leaves). box is the cloud's [centre x, centre y, half width,
-// half height].
-function drawThought(ctx, head, box, lines, p, px = 38) {
+// half height]. With `next` ({ lines, px, t }) the words change in the same cloud: as t goes from 0 to 1 the first
+// ones fade and the next ones write themselves in.
+function drawThought(ctx, head, box, lines, p, px = 38, next = null) {
   if (p <= 0) return;
   const [cx, cy, rx, ry] = box, pop = backOut(seg(p, 0.3, 0.62, linear));
   drawTrail(ctx, head, [cx - rx * 0.28, cy + ry * 1.08], seg(p, 0, 0.42, linear));
@@ -50,8 +51,10 @@ function drawThought(ctx, head, box, lines, p, px = 38) {
   bumps.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); });
   bumps.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); });
   ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.74, ry * 0.62, 0, 0, TAU); ctx.fill();
-  const w = seg(p, 0.6, 1, linear) * lines.length;
-  lines.forEach((line, i) => writeText(ctx, line, cx, cy + (i - (lines.length - 1) / 2) * px * 1.22 + px * 0.34, clamp(w - i, 0, 1), { px, weight: 600, family: SERIF, align: 'center' }));
+  const words = (L, size, w, alpha) => L.forEach((line, i) => writeText(ctx, line, cx, cy + (i - (L.length - 1) / 2) * size * 1.22 + size * 0.34, clamp(w * L.length - i, 0, 1), { px: size, weight: 600, family: SERIF, align: 'center', alpha }));
+  const t = next ? clamp(next.t, 0, 1) : 0;
+  words(lines, px, seg(p, 0.6, 1, linear), 1 - seg(t, 0, 0.3, linear));
+  if (t > 0.3) words(next.lines, next.px || px, seg(t, 0.3, 1, linear), 1);
   ctx.restore();
 }
 // A speech bubble with a scribble that writes itself in, over and over; dir says which side the speaker is on

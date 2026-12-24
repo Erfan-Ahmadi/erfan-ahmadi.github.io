@@ -57,6 +57,8 @@ const PS_DEFAULTS = () => ({
   // lockIcons (the lock's two icons), lockFlick (the list flickering although the lock is there: the second aside),
   // why (the thought is "But why?!")
   lockIcons: 0, lockFlick: 0, why: 0,
+  // think2: in the first aside the thought's words change to "This is a classic race condition"
+  think2: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -235,7 +237,8 @@ const BEATS = [
   // rest: "instead of walking through the code step by step, light the connection to memory in random order and make
   // the list inside the gpu memory flicker. like 1, 2, sometimes 3 objects (the order is going to be always ordered in
   // that flickering but which items are in there is random, make it look genuine)": flickerRun
-  { n: '40b', name: 'why it flickers', run: () => { PS.orbit = 1; loopStart('race'); PS.raceLoop = 1; return tw('asCastle', 1, 1.3, { ease: linear }); } },
+  // "74->75 the sticky cloud reads 'this is a classic race condition'": the thought's words change at this press
+  { n: '40b', name: 'why it flickers: a classic race condition', run: () => { PS.orbit = 1; loopStart('race'); PS.raceLoop = 1; tw('think2', 1, 1.3, { ease: linear, delay: 0.2 }); return tw('asCastle', 1, 1.3, { ease: linear }); } },
   // "Yea you're correct, but we fixed that and still had the flickering. how we fixed that?": nothing changes yet
   { n: '41', name: 'we fixed that', run: still },
   // "We basically added a lock around this process ... the pseudo code adds a different color thing around the code
@@ -266,7 +269,7 @@ const BEATS = [
   // "but we still get the flickering. (aside, the sticky is thinking 'But why?!') and the threads this time are having
   // a lock and the memory is still flickering and the camera setup once again turns into the flickering castle"
   { n: '45', name: 'but we still get the flickering: but why?!', run: () => {
-    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, why: 1, orbit: 1, lockFlick: 1 }); loopStart('race');
+    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1, orbit: 1, lockFlick: 1 }); loopStart('race');
     tw('aside', 1, 1.1); tw('asCastle', 1, 1.3, { ease: linear, delay: 0.3 }); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
 ];
 
@@ -546,6 +549,6 @@ function drawPresent(ctx) {
     const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
     drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
     // in the asides it thinks: "this is nothing new" (beat 40), "but why?!" (beat 45), in a cloud over its head
-    if (PS.think > 0.003) drawThought(ctx, figHead(fx, fy, fs), LAY.thought, PS.why > 0.5 ? ['But why?!'] : ['This is', 'nothing new'], PS.think, PS.why > 0.5 ? 46 : 38);
+    if (PS.think > 0.003) { const why = PS.why > 0.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, why ? ['But why?!'] : ['This is', 'nothing new'], PS.think, why ? 46 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
 }
