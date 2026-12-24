@@ -411,3 +411,10 @@ can we try writing a subtle 0, 1, 2 in these color list things?
 ```text
 give me a few different designs in a tab and then I'll let you know how to bring it in presentations
 ```
+
+## The numbers' design, and stale data in the lists (24 Dec, with a screenshot of 47: blue in, the two ray pixels still full)
+
+```text
+I like B let's use that
+also you have stale data showing here
+```

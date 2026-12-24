@@ -2977,12 +2977,12 @@ defWay('w-race', 'the code, with two threads in it', RMW.race.T + RMW.lock.T, dr
 defWay('w-race', 'two people and a whiteboard', RMW.race.T + RMW.lock.T, (ctx, t) => drawCopies(ctx, t, true), rmwMoments);
 
 // ---------- numbers in the lists: 0, 1, 2 (designs to choose from; Erfan, 24 Dec) ----------
-// The color arrays as the video has them, the two ray pixels filled, while blue, yellow and pink go into the other
-// lists; each way writes the slots' numbers differently. Not in the video yet: Erfan picks one, and says how it comes in.
+// The color arrays as the video has them, while blue, yellow and pink go into the lists; each way writes the slots'
+// numbers differently. Erfan picked the second, B (in the slots, and on the entries too): the video uses it.
 const IX = { T: 11, moments: [0.5, 2.6, 4.8, 7.2] };
 function drawIndex(ctx, t, design) {
   const s = (a, b, e) => seg(t, a, b, e), yellow = s(3.0, 4.6, linear);
-  tqDraw(ctx, { a: wFade(t, IX.T), morph: 1, drawn: [0, 0, 0], cross: 1, rays: [{ on: 0, step: 0 }, { on: 0, step: 0 }], exact: false, wide: 1, pic: 0, lists: 1, pre: 1, idx: design, focus: [0, 0],
+  tqDraw(ctx, { a: wFade(t, IX.T), morph: 1, drawn: [0, 0, 0], cross: 1, rays: [{ on: 0, step: 0 }, { on: 0, step: 0 }], exact: false, wide: 1, pic: 0, lists: 1, idx: design, focus: [0, 0],
     quadA: [s(5.2, 5.6), s(3.0, 3.4), s(0.8, 1.2)], ins: { blue: s(0.8, 2.4, linear), yellowShow: yellow, yellowL: yellow, yellowR: yellow, pink: s(5.2, 6.8, linear) } });
 }
 defWay('w-index', 'faint in the slots; an entry covers its number', IX.T, (ctx, t) => drawIndex(ctx, t, 'slot'), () => IX.moments);
@@ -3110,7 +3110,7 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // merged into the pixels' colours, 0 to 1); label (the small writing above the image beside, 0 to 1 in);
 // ord (for each ray, how far the numbering of what it meets has gone); fly (those dots on their way to their places
 // in their pixel's list); pre (1: the two ray pixels' lists hold them);
-// idx (the lists' slots numbered 0 to 2, in one of four designs; not in the video yet);
+// idx (the lists' slots numbered 0 to 2, in one of four designs; the video uses 'both');
 // arrays (what the small writing says, if not what the lists say: 1 the color arrays); outA (how much of the image
 // beside is there: it can go on its own); low (how far the picture has moved to where it sits with one pixel
 // location picked out); side (how far it has made room for that pixel's threads); work (how far the picture has moved to the threads' layout);
@@ -3189,7 +3189,7 @@ function tqDrawNow(ctx, q) {
       const E = [ox0 + at[0] * cw + lx0 + j * (sw + gap) + sw / 2, oy0 + (at[1] + 0.5) * ch], p = t > 0 ? quad(h, [(h[0] + E[0]) / 2, Math.min(h[1], E[1]) - 90], E, t) : h, w2 = lerp(2 * r, sw - 5, t), h2 = lerp(2 * r, sh - 5, t);
       rr(ctx, p[0] - w2 / 2, p[1] - h2 / 2, w2, h2, lerp(r, 4, t)); ctx.fillStyle = hexA(col, t > 0 ? 1 : on); ctx.fill();
       if (t < 0.5) { ctx.lineWidth = 2.5 * ls; ctx.strokeStyle = hexA(C.fg, (t > 0 ? 1 : on) * (1 - 2 * t)); ctx.stroke(); }
-      if (num * (1 - 2 * t) > 0.03) wText(ctx, String(j + 1), p[0], p[1] + 1, { px: 19 * ls, weight: 700, color: C.bg, a: num * (1 - 2 * t) * (t > 0 ? 1 : on), align: 'center' });
+      if (num * (1 - 2 * t) > 0.03) wText(ctx, String(j), p[0], p[1] + 1, { px: 19 * ls, weight: 700, color: C.bg, a: num * (1 - 2 * t) * (t > 0 ? 1 : on), align: 'center' });
     });
     for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 * ls : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }   // not on an image that is going
   });
@@ -3211,15 +3211,15 @@ function tqLists(ctx, G, q) {
     const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5;
     const both = hits.includes(1) && hits.includes(2);   // yellow comes to a list that blue is in already: it goes before it, or after it
     const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = both ? (left ? fL : fR) : 0;
-    const ahead = (q.pre || 0) >= 1 && TQ.pix.some(([pc, pr]) => pc === c && pr === r);   // the two ray pixels' lists were filled from their rays
-    const prog = hits.map((i) => (ahead ? 1 : i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    const ahead = TQ.pix.some(([pc, pr]) => pc === c && pr === r) ? clamp(q.pre || 0, 0, 1) : 0;   // how much of the list that came from this pixel's ray is there (the two ray pixels; it is cleared before the objects go in)
+    const prog = hits.map((i) => (i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
     const slots = al * (1 - seg(B, 0, 0.26));   // the three slots
     ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, slots);
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
     // the slots' numbers, 0 to 2, if asked for (q.idx; four designs to choose from on the bench): 'slot' faint in each
     // slot, where an entry covers it; 'both' also dark on the entries; 'under' small, under the slots; 'filled' as
     // 'both', but only in the lists that hold something
-    const held = clamp(inList.reduce((sum, v) => sum + v, 0), 0, 1), numA = !q.idx ? 0 : slots * (q.idx === 'filled' ? held : 1);
+    const held = clamp(inList.reduce((sum, v) => sum + v, 0) + ahead, 0, 1), numA = !q.idx ? 0 : slots * (q.idx === 'filled' ? held : 1), onEntries = q.idx === 'both' || q.idx === 'filled';
     if (numA > 0.003) for (let n = 0; n < 3; n++) {
       const nx = px + x0 + n * (sw + gap) + sw / 2;
       if (q.idx === 'under') wText(ctx, String(n), nx, py + y0 + sh + (ch - y0 - sh) / 2 + 1, { px: sw * 0.52, family: MONO, color: C.muted, a: 0.8 * numA, align: 'center' });
@@ -3232,10 +3232,16 @@ function tqLists(ctx, G, q) {
       const i = hits[n], at = inList.slice(0, n).reduce((sum, v) => sum + v, 0);   // the nearer ones that are in already sit before it
       const slot = [px + x0 + at * (sw + gap) + 2.5, py + y0 + 2.5, sw - 5, sh - 5];
       const R = together > 0 ? lerpRect(slot, meet, together) : lerpRect([px + 5, py + 5, cw - 10, ch - 10], slot, inList[n]);
-      rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n]) * chips); ctx.fill();
+      rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n]) * chips * (1 - ahead)); ctx.fill();
       // at rest in a slot, it can carry the slot's number too, dark and faint on its colour
-      if ((q.idx === 'both' || q.idx === 'filled') && inList[n] >= 1 && together <= 0 && Math.abs(at - Math.round(at)) < 0.02) wText(ctx, String(Math.round(at)), R[0] + R[2] / 2, R[1] + R[3] / 2 + 1, { px: sw * 0.6, family: MONO, weight: 600, color: C.bg, a: 0.5 * al * chips, align: 'center' });
+      if (onEntries && inList[n] >= 1 && Math.abs(at - Math.round(at)) < 0.02) wText(ctx, String(Math.round(at)), R[0] + R[2] / 2, R[1] + R[3] / 2 + 1, { px: sw * 0.6, family: MONO, weight: 600, color: C.bg, a: 0.5 * al * chips * (1 - ahead) * (1 - seg(B, 0, 0.1)), align: 'center' });
     }
+    // the list as it came from this pixel's ray, every entry at its place
+    if (ahead > 0.003) hits.forEach((i, n) => {
+      const R = [px + x0 + n * (sw + gap) + 2.5, py + y0 + 2.5, sw - 5, sh - 5];
+      rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * ahead * chips); ctx.fill();
+      if (onEntries) wText(ctx, String(n), R[0] + R[2] / 2, R[1] + R[3] / 2 + 1, { px: sw * 0.6, family: MONO, weight: 600, color: C.bg, a: 0.5 * al * ahead * chips, align: 'center' });
+    });
     // the pixel's colour, all of it at once: it comes out of where they met
     if (hits.length && shown > 0.003 && exact < 1) { const R = lerpRect(meet, [px, py, cw, ch], grown); rr(ctx, R[0], R[1], R[2], R[3], 4 * (1 - grown)); ctx.fillStyle = rgba(tqBlendRgb(hits), al * shown); ctx.fill(); }
     if (lit > 0.003) { ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, 0.85 * lit * q.lists); ctx.strokeRect(px + 1.5, py + 1.5, cw - 3, ch - 3); }
@@ -3979,7 +3985,8 @@ const BEATS = [
     tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('rayL', 0, 0.5); await tw('rayR', 0, 0.5);
     PS.fly = 0; PS.ordL = 0; PS.ordR = 0; } },
   // "Blue pixels show up and insert themselves to the first position in the list"
-  { n: '31', name: 'blue goes in', run: () => { tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
+  // (the two lists filled from the rays are cleared first: left there, they were stale data)
+  { n: '31', name: 'blue goes in', run: async () => { await tw('pre', 0, 0.45); tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
   // "let's describe yellow like we did for pink and explain it and highlight the ones that insert differently": yellow
   // shows up (where a list is still empty it goes straight in); then the pixels where it is in front of blue are picked
   // out and it goes to the beginning; then those where it is behind blue, and it goes to the end
@@ -4182,7 +4189,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pink: PS.iP }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pink: PS.iP }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre, idx: 'both',   // the lists' slots are numbered 0, 1, 2: Erfan's pick of the bench's four designs (B)
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
