@@ -159,3 +159,9 @@ yea copy only the parts that matter and I want to show, it'll be basically webgl
 ```text
 push whatever you have
 ```
+
+## Beat 6, edited by Erfan in script.md (pushed 24 Dec, as 1137c06)
+
+```text
+> And it isn't just these two. The conversations I had with them applies to any algorithm where many threads read and write the same memory.
+```
