@@ -11,6 +11,7 @@ Status words:
 
 ## Decisions
 
+- **24 Dec.** The transparency section's direction, as narration and animation guides (drafts; script beats 9b and 20 to 28f). The left card enlarges and the castle remains. The camera orbits the castle, with no flicker and no MLAB: those are for the cold open only. Then the Lego artifact's own animations: random order, sorted back to front, the sort frozen and seen from the other side. Then the pieces move up, each on its own, and three quads (pink, yellow, blue) come in, evenly spaced: drawn back to front, with the image on the right; they go into each other and form a cross; a ray from one pixel and then another, stepped by hand. On the bench: Three quads (tab 13) and the Lego artifact, live (tab 14).
 - **23 Dec.** The transparency section is thought out (dictation in the drafts; steps in the flow at the end of script.md): a see-through Lego structure, also in the cold open; sorted back to front and why that isn't enough; four pieces of glass going through each other; a synced view of the screen with an array per pixel. Erfan's own artifact has the Lego scenes: "MLAB without an interlock", slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8 (live WebGPU; brick models; MLAB with and without the interlock, sorted, frozen sort, random order, exact per-pixel sort; a loupe and a flicker map).
 - **23 Dec.** "I'm not going to teach you these two algorithms in too much detail" opens Part 2, in Erfan's words. It needs a good bridge into the first example (three are offered under beat 9).
 - **23 Dec.** Beat 5 keeps Erfan's wording (see the facts below).
@@ -64,6 +65,9 @@ Things the video has already promised or shown. Each needs a place after L, or a
 - **The picture of beat 6c,** if it is kept: threads over one strip of memory, as the common theme. Section I is where it is said to be wrong.
 
 ## Open questions for Erfan
+
+- **The castle in the video.** Beats 9b and 20 to 25 need the castle on the video's stage, driven by the presses. The live embed can't do that. Either the Lego renderer is copied into this page (then the card, the orbit, the orders and the pieces moving up are beats like any other), or those beats are recorded in the Lego artifact and cut into the video. Claude's pick: copy it in.
+- **The image beside the three quads, once they cross.** As drawn object by object (pink on top everywhere, wrong on one side), or as it should look (a seam down the middle)? The bench has both; it opens on the first.
 
 1. **The interlock's name.** Which one goes on screen? Direct3D calls it rasterizer ordered views, Metal raster order groups, Intel shipped it first as PixelSync, AMD's hardware name is primitive ordered pixel shading, and OpenGL and Vulkan say fragment shader interlock.
 2. **How literal is the cache picture?** Levels, groups and where copies sit differ between GPUs. The specifications only say an implementation *may* keep copies and need not keep them coherent. Is the picture a model, said to be one, or a diagram of a real GPU?

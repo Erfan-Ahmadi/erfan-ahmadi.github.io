@@ -23,6 +23,7 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 - `src/memory.js`: "order" beside the question mark, the memory model opening up, and coherency.
 - `src/pixels.js`: the slice through the glass, and the pixels sending fragments to a pool of threads.
 - `src/ways.js`: the compare view (several ways of showing one thing, as tiles) and what the ways share. `src/ways-order.js`, `ways-pixel.js`, `ways-buffer.js`, `ways-threads.js` and `ways-race.js` hold the ways of each part; `ways-end.js` names the parts and adds, last in each, what was built before.
+- `src/quads.js`: the three quads: a camera, its image plane, the image beside it, the quads crossing, and two rays stepped through them.
 - `src/intro.js`: the video's beats so far, and where things sit on its stage.
 - `src/bench.js`: the bench's scenes, their buttons and settings, its keys.
 - `src/notes.js`: the notes window.
@@ -58,6 +59,8 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 10 | Memory model | The picture so far, four threads over the one array, opens up: the threads go into two groups, each group gets a cache, a cache they share comes between, and then the array is in every one of them, each outlined the same way. | None; <kbd>←</kbd> <kbd>→</kbd> step through the five stages. | I |
 | 11 | Coherency | Two threads taking turns, a cache each, one memory: the yellow fragment first, the blue one, in front of it, second. Three ways it plays out. A write stays in its cache: blue never sees yellow, and later one lands on top of the other in memory (which one, changes every loop). A read of an old copy: yellow's write reaches memory, and blue is served from a copy made before it. Coherent: writes are sent on and reads go to memory, and the pixel comes out right. | What happens. | L |
 | 12 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. | A, and after L |
+| 13 | Three quads | Script beats 25 to 28f. A camera, its image plane and three see-through quads (pink nearest, then yellow, then blue), and beside them the image the camera gets: a copy of the image plane that leaves it and straightens out. The quads are drawn into the image one at a time, back to front. Then they go into each other and form a cross, and a ray from one pixel, then from another, steps from one quad to the next: pink, yellow, blue on one side; blue, yellow, pink on the other. <kbd>←</kbd> <kbd>→</kbd> step through it, one ray step at a time. | The image: as drawn object by object, back to front (pink ends up on top everywhere), or as it should look, every pixel in its own order. | flow 4 |
+| 14 | Lego (live) | Erfan's artifact "MLAB without an interlock", shown live in place of the stage by the app's embed: the castle and the other models, MLAB with and without the interlock, sorted, random and frozen order. It runs only inside the Claude app; the built page opened from disk shows a link to it. The video (<kbd>V</kbd>) takes it away while it plays. | Its own. | flow 3 |
 
 The scenes with caches are a model, not a diagram of any one GPU.
 
@@ -65,7 +68,7 @@ Every scene loops. Its clock and length are under the stage.
 
 | Key | On the bench |
 |---|---|
-| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 12. |
+| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 14. |
 | <kbd>A</kbd>–<kbd>E</kbd> | In a tab of ways: that way alone; the same letter again, all of them. |
 | <kbd>Space</kbd> | Pause; again to go on. |
 | <kbd>R</kbd> | Start the scene's loop again. |
@@ -75,7 +78,7 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
-`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency` and `#scan` at the end of the address open that tab.
+`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads` and `#lego` at the end of the address open that tab.
 
 ## The video
 
@@ -110,6 +113,8 @@ node render.mjs --html ../../gpu-memory/gpu-memory-video.html --timeline out/tim
 The page has been stepped frame by frame through these hooks, at 1920 × 1080. Neither tool has been run on it yet: there is no recording to align.
 
 ## Not built yet
+
+- The castle on the video's stage (beats 9b and 20 to 25): the left card with the castle in it, the orbit, the wrong order, the sort, the frozen sort, and the pieces moving up as the three quads come in. The live embed can't be used for that: it has a frame and a footer of its own, nothing can be drawn over it, and it can't be stepped frame by frame. It needs the Lego renderer inside this page.
 
 - Part 2's beats in the video (they are on the bench).
 - Everything after beat 18b of the script.

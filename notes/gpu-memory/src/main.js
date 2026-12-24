@@ -55,6 +55,7 @@ function setPresent(on, beat = 0) {
   document.body.classList.toggle('presenting', on);
   $('showBtn').hidden = !(on || document.body.classList.contains('clean'));
   fitCanvas();
+  embedShow(on ? null : cur.embed);   // an artifact shown live in a scene steps aside for the video
   if (!on) { dropTweens('pres'); try { history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ } return Promise.resolve(); }
   Object.assign(PS, PS_DEFAULTS()); LOOPS = {}; LOOPS_OLD = {}; PRES.beat = -1;
   return presGo(beat, true);

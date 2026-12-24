@@ -181,6 +181,30 @@ defScene({
   ],
 });
 
+// ---- three quads: sorting objects is not enough (script beats 25 to 28f) ----
+defScene({
+  id: 'quads', tab: 'Three quads',
+  defaults: () => ({ image: 'drawn' }),
+  period: () => TQT.T,
+  moments: () => tqMoments(),
+  draw: (ctx, st) => drawQuads(ctx, st.t, st),
+  actions: [RESTART],
+  params: [
+    { type: 'select', key: 'image', label: 'The image on the right', options: [['drawn', 'as drawn: back to front, object by object'], ['exact', 'as it should look: every pixel in its own order']] },
+  ],
+});
+
+// ---- Erfan's Lego artifact, live ----
+// Not drawn here: the app shows the artifact itself in place of the stage (embedShow). Where that can't run, such as the
+// built page opened from disk, a link to it shows instead.
+defScene({
+  id: 'lego', tab: 'Lego (live)', embed: { link: 'https://claude.ai/artifact/Q9YCBmNM7JR2mPQV1FpUF9', title: 'MLAB without an interlock' },
+  defaults: () => ({}),
+  draw: () => {},
+  actions: [],
+  params: [],
+});
+
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame
 const mk = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -260,7 +284,28 @@ function setScene(id, quiet = false) {
   for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.scene === cur.id));
   cv.style.cursor = cur.click ? 'pointer' : '';
   buildDock();
+  embedShow(PRES.on ? null : cur.embed);
   try { if (!quiet && location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id); } catch (err) { /* the viewer may not allow it */ }
+}
+// A scene can be another artifact, shown live in place of the stage: the app's embed draws it into the element. Its
+// children, a line and a link, are what shows where embeds don't run. Leaving the scene takes the embed away again.
+let embedLive = null, embedEl = null;
+async function embedShow(spec) {
+  const host = $('embedHost');
+  if (embedLive) { try { embedLive.remove(); } catch (err) { /* already gone */ } embedLive = null; }
+  host.textContent = ''; host.hidden = !spec; embedEl = null;
+  if (!spec) return;
+  const el = mk('div', 'embed'), note = mk('p'), a = mk('a'); el.title = spec.title;
+  note.textContent = 'This tab shows the artifact itself, live, when the page is open in the Claude app.';
+  a.href = spec.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `Open \u201c${spec.title}\u201d`;
+  el.append(note, a); host.appendChild(el); embedEl = el;
+  try {
+    const embed = await globalThis.claude?.use?.('embed');
+    if (!embed?.render || embedEl !== el) return;
+    const live = await embed.render(el, { server: 'Artifacts', tool: 'render_artifact', input: { slug: spec.link }, theme: 'dark' });
+    if (embedEl !== el) { live?.remove?.(); return; }   // the scene was left while it loaded
+    embedLive = live;
+  } catch (err) { console.error(err); }
 }
 let infoSig = '';
 function benchLive() {
