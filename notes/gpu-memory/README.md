@@ -66,6 +66,7 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 15 | Lego (live) | Erfan's artifact "MLAB without an interlock", shown live in place of the stage by the app's embed: the castle and the other models, MLAB with and without the interlock, sorted, random and frozen order. It runs only inside the Claude app; the built page opened from disk shows a link to it. The video (<kbd>V</kbd>) takes it away while it plays. | Its own. | flow 3 |
 | 16 | Numbers in the lists | A compare tab like the first five, at the end so the others keep their numbers: four designs for writing 0, 1, 2 in the lists' slots, on the color arrays as the video has them while blue, yellow and pink go in. **A** faint in the slots, an entry covers its number. **B** in the slots, and on the entries too. **C** small, under the slots. **D** only in the lists that hold something. Click a tile or press its letter to see one at full size. Erfan picked **B**, and the video uses it (`idx` in `tqDraw`). | the design | flow 4 |
 | 17 | The lock | A compare tab: four ways to show the lock, on the three threads' cards over GPU memory as the video has them, while blue, pink and yellow go through one at a time (`src/ways-lock.js`, drawn by `thDraw` with `run.style`). **A** a padlock on every thread, which opens for the one whose turn it is (Erfan's idea). **B** a padlock on every way into memory. **C** one padlock on the list, shut in the colour of the thread that holds it. **D** one key, handed from card to card. Erfan's verdict: C reads well but looks as if memory were locked, A is not how locks work, and the lock should sit in the threads, not in memory (so not B, and not the key). He kept the video's own: the two icons after the lock's two lines. |
+| 18 | Cache layout | A compare tab: four layouts for the threads, the L1 caches, the L2 cache and GPU memory (`src/ways-cache.js`), after a look at how NVIDIA draws an SM (its cores over its L1 cache in one box, the SMs over one shared L2 cache). In all four the caches are strips of cells wider than the list, and what is on one SM has a frame round it (blue and pink on one, yellow on another; the SM is not named). **A** NVIDIA's floor plan: each SM a box with its threads on top and its L1 cache a bar along its bottom, over the L2 cache, over memory. **B** the tree the video has, with a frame round each SM. **C** boxes in boxes: what is inside a box shares its cache. **D** the cores in their SM, the code above them. None is in the video until Erfan picks; the video has the tree without frames. |
 
 The scenes with caches are a model, not a diagram of any one GPU.
 
@@ -73,7 +74,7 @@ Every scene loops. Its clock and length are under the stage.
 
 | Key | On the bench |
 |---|---|
-| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 17. |
+| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 18. |
 | <kbd>A</kbd>–<kbd>E</kbd> | In a tab of ways: that way alone; the same letter again, all of them. |
 | <kbd>Space</kbd> | Pause; again to go on. |
 | <kbd>R</kbd> | Start the scene's loop again. |
@@ -83,7 +84,7 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
-`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle`, `#lego`, `#w-index` and `#w-lock` at the end of the address open that tab.
+`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle`, `#lego`, `#w-index`, `#w-lock` and `#w-cache` at the end of the address open that tab.
 
 ## The castle
 

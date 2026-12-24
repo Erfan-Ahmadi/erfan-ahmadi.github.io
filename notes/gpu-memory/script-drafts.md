@@ -573,3 +573,8 @@ Before all that I need suggestions on better phrasing the last part I added so i
 ```text
 Let's name them L2 and L1 caches and make the blue and pink have the same sm thing ( we won't name sms but they'll have the same l1 cache)
 ```
+
+```text
+Make the caches wider than the list. See how nvidia sm visualizations are and do a similar layout. Actually do 4 different ideas of the layout and show it to me in a new tab before deciding. 
+Also the ones sharing the cache should have something around them (showing they belong to the same execution unit or sm)
+```
