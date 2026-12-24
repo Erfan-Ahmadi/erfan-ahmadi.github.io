@@ -102,7 +102,8 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
 // order (the order the objects are blended in, as they come: quad indices, the last one on top); blend (the lists
 // merged into the pixels' colours, 0 to 1); label (the small writing above the image beside, 0 to 1 in);
-// arrays (what the small writing says, if not what the lists say: 1 the color arrays); work (how far the picture has moved to the threads' layout);
+// arrays (what the small writing says, if not what the lists say: 1 the color arrays); outA (how much of the image
+// beside is there: it can go on its own); work (how far the picture has moved to the threads' layout);
 // grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
 // layout: the 3D view small, the image large).
 function tqDraw(ctx, q) {
@@ -112,6 +113,8 @@ function tqDraw(ctx, q) {
   Object.assign(TQ, to(to(usual, TQ.wide, wide), TQ.work, work));   // where the 3D view and the image beside it sit, for now
   try { tqDrawNow(ctx, q); } finally { Object.assign(TQ, usual); }
 }
+// Work something out with the picture laid out some other way (L: ox, oy, s, out), and put it back.
+function tqInLayout(L, fn) { const usual = { ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out }; Object.assign(TQ, { ox: L.ox, oy: L.oy, s: L.s, out: L.out }); try { return fn(); } finally { Object.assign(TQ, usual); } }
 function tqDrawNow(ctx, q) {
   const QA = q.quadA || [1, 1, 1], pic = q.pic ?? 1, view = q.view ?? 1, P = tqProj(view), out3 = seg(view, 0.05, 0.6), grid = q.grid ?? 1;   // out3: how far the things in space are in, as we move away
   const G = tqGeo(q.cross, q.fall), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
@@ -135,11 +138,14 @@ function tqDrawNow(ctx, q) {
   if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
   const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);
-  if (q.morph > 0) tqImage(ctx, F, G, inImage, q.exact, { grid: grid * (1 - (q.lists || 0) * seg(q.blend || 0, 0.3, 0.42)), order: q.order });   // blended, the lists draw the grid over their colours themselves
-  if (q.morph >= 1 && (q.lists || 0) > 0.003) tqLists(ctx, G, q);
+  const outA = q.outA ?? 1;   // the image beside can go on its own
+  ctx.save(); ctx.globalAlpha *= outA;
+  if (q.morph > 0 && outA > 0.003) tqImage(ctx, F, G, inImage, q.exact, { grid: grid * (1 - (q.lists || 0) * seg(q.blend || 0, 0.3, 0.42)), order: q.order });   // blended, the lists draw the grid over their colours themselves
+  if (q.morph >= 1 && (q.lists || 0) > 0.003 && outA > 0.003) tqLists(ctx, G, q);
   // what the image beside is, written small above it: the output image, or, while it holds the lists, the color arrays
   const lab = (q.label ?? 1) * seg(q.morph, 0.85, 1), arrays = q.arrays ?? (q.lists || 0) * (1 - seg(q.blend || 0, 0.2, 0.4));
   if (lab > 0.003) { const [lx, ly] = [TQ.out[0] + 2, TQ.out[1] - 20]; wText(ctx, 'output image', lx, ly, { px: 26, color: C.fg2, a: lab * (1 - seg(arrays, 0, 0.45)) }); wText(ctx, 'color arrays', lx, ly, { px: 26, color: C.fg2, a: lab * seg(arrays, 0.55, 1) }); }   // one goes before the other comes
+  ctx.restore();
   // two pixels, a ray through each, stepped from one thing it meets to the next
   TQ.pix.forEach((at, n) => {
     const { on, step } = q.rays[n]; if (on <= 0.003) return;
@@ -151,7 +157,7 @@ function tqDrawNow(ctx, q) {
       const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01) return;
       const h = P(...ray.at(hit.s)); ctx.beginPath(); ctx.arc(h[0], h[1], 12 * pop, 0, TAU); ctx.fillStyle = hexA(OIT.cols[TQ.cols[hit.i]], on); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
     });
-    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }
+    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, on * (frame === plane ? 1 : outA)); ctx.stroke(); }
   });
   ctx.restore();
 }

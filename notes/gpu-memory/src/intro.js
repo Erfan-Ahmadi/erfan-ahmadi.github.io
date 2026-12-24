@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 37b) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 37e) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -46,6 +46,9 @@ const PS_DEFAULTS = () => ({
   // a thread for every pixel a quad covers: the picture in, in its layout, the GPU's threads in, blue's, yellow's and
   // pink's pixels getting their threads, the total, one pixel location picked out, its three threads turned into cards
   thA: 0, thIn: 0, thPool: 0, thB: 0, thY: 0, thP: 0, thAll: 0, thF: 0, thC: 0,
+  // outA: the image beside the camera view (the color arrays), which goes when one pixel location is picked out;
+  // thFirst: the first of the three threads followed; thStep: how far it is (1 read, 2 inserted, 3 stored)
+  outA: 1, thFirst: 0, thStep: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -154,11 +157,18 @@ const BEATS = [
   // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
   { n: '36e', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },
   // "focus on a single pixel location", "in that view as well when the intersection of the ray and the quads around that
-  // point gets highlighted and other stuff fades away a bit": the pixel, its ray and where it meets the quads, its three
-  // threads (no rectangles around the hits: "the rect highlights here not needed")
-  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); return tw('thF', 1, 0.7); } },
-  // "show something like 4B"; "should run slower, every other thread fades away and those three move in place"
-  { n: '37b', name: 'the same code on each thread', run: async () => { await tw('thC', 1, 2.8, { ease: linear }); loopStart('code'); } },
+  // point gets highlighted and other stuff fades away a bit": the pixel's ray and where it meets the quads, and its three
+  // threads, tied to those points; "the color array just takes up space here when we're focusing on a single pixel": it goes
+  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); tw('outA', 0, 0.7); return tw('thF', 1, 0.7); } },
+  // "fade the other elements away and transition it so that the thread thing sits in focus near the middle of screen";
+  // "should run slower, every other thread fades away and those three move in place"
+  { n: '37b', name: 'the three threads, in the middle', run: () => { tw('quadsA', 0, 0.9); return tw('thC', 1, 2.8, { ease: linear }); } },
+  // "(focus on the first gpu thread.) Every thread, reads it's array" (a mini copy of the pixel's array inside the thread),
+  // "inserts itself to the right position" (the next line; the copy moves down and shows the insertion), "and then stores
+  // it back into memory" (the copy is written back). Once: "these threads will run once and finish"
+  { n: '37c', name: 'reads its array', run: () => { tw('thFirst', 1, 0.5); return tw('thStep', 1, 1.4, { ease: linear, delay: 0.3 }); } },
+  { n: '37d', name: 'inserts itself', run: () => tw('thStep', 2, 1.5, { ease: linear }) },
+  { n: '37e', name: 'stores it back', run: () => tw('thStep', 3, 1.7, { ease: linear }) },
 ];
 
 // ---- drawing ----
@@ -314,7 +324,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR],
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA,
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // while the threads work, the pixels are the color arrays, whatever their lists hold
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
@@ -341,7 +351,7 @@ function drawBase(ctx) {
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
   tqDraw(ctx, quadsNow());
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, time: loopT('threads'), code: loopT('code') });
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, first: PS.thFirst, step: PS.thStep, time: loopT('threads') });
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

@@ -110,8 +110,11 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 **36b.–36e.** [Synced with animation. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working. I also need the camera view as well.]
 > The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] 40 for the yellow quad, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
 
-**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. When we say we want to focus on a single pixel, I also want to see it in the camera view as well: the intersection of the ray and the quads around that point gets highlighted, and other stuff fades away a bit. From 57 to 58, when the threads are picked, it should run slower: every other thread fades away, and those three move in place.]
+**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. When we say we want to focus on a single pixel, I also want to see it in the camera view as well: the intersection of the ray and the quads around that point gets highlighted, and other stuff fades away a bit. The color array just takes up space here when we're focusing on a single pixel: once you fade it away, fade the other elements away and transition it so that the thread thing sits in focus near the middle of the screen. When the threads are picked, it should run slower: every other thread fades away, and those three move in place.]
 > (to be written) [37b] (to be written)
+
+**37c.–37e.** [Focus on the first GPU thread. These threads will run once and finish, not like a gif. We need to show how they insert into the array. The pseudo code is better to show it's reading `list = lists[x][y]` or something, to show it's per location, or maybe a better pseudo code which is more understandable. At "reads its array" we show the pixel array getting a mini copy inside the thread. At "inserts itself" it goes to the next line, and the copy moves down and shows the insertion. At "stores it back" the copy is written back.]
+> Every thread reads its array, [37d] inserts itself to the right position, [37e] and then stores it back into memory.
 
 ## Not in the script: the flow
 
@@ -125,12 +128,12 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 37b; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 37e; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
-   - But we have missed something important here: who fills in these lists? The blue quad covers 28 pixels, so the GPU issues 28 threads for it, 40 for the yellow quad, 28 more for the pink one, and all 96 could potentially run at the same time. Then one pixel location, and its threads. (beats 36 to 37b; a better start for this part is being looked for, and the words at 37 are to write)
+   - But we have missed something important here: who fills in these lists? The blue quad covers 28 pixels, so the GPU issues 28 threads for it, 40 for the yellow quad, 28 more for the pink one, and all 96 could potentially run at the same time. Then one pixel location and its three threads; every thread reads its array, inserts itself to the right position, and stores it back into memory. (beats 36 to 37e; a better start for this part is being looked for, and the words at 37 and 37b are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

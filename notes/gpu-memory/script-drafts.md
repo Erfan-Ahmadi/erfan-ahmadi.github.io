@@ -276,3 +276,15 @@ But we have missed something important here, who fills in these lists?
 The blue quad covers 28 pixel, so the gpu issues 28 threads for it, 40 for the yellow quad, and 28 more for thhe pink one, and all 96 of them could potentially run at the same time. (synced with animation)
 do you have better idea to start this section?
 ```
+
+## The picked threads: run once, show the insert, the thread thing in the middle (24 Dec)
+
+Written when the cards were press 58; they are a later press now.
+
+```text
+also in 58, it's like a gif but these threads will run once and finish. also we need to show how they insert into the array. 
+(focus on the first gpu thread. )
+Every thread, reads it's array (the pseudo code better to show it's reading list = lists[x][y] or something to show it's per location or maybe a better pseudo code which is more understandabile) (here we will show the pixel array getting a mini copy inside the thread)
+inserts itself to the right  position (goes to next line and the copy moves down and shows insertion) and then stores it back into memory. (the copy will be written back)
+also the color array just takes up space here when we're focusing on a single pixel. once you fade it away, transition fade the other elements away and transition it so that the thread thing sits in focus near the middle of screen)
+```
