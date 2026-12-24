@@ -72,7 +72,7 @@ function presKey(e) {
   else if (k === 'Escape' || k === 'v' || k === 'V') setPresent(false);
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'q' || k === 'Q') { FAST = !FAST; fitCanvas(); }
-  else if (k === 'n' || k === 'N') notesToggle();
+  else if (k === 'm' || k === 'M' || k === 'n' || k === 'N') notesToggle();   // the presenter view with the transcript (notes.js); M as Erfan knows it, N as the volumetrics page has it
   else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
   else return;
@@ -167,6 +167,18 @@ async function boot() {
   addEventListener('keydown', onKey);
   addEventListener('hashchange', fromHash);
   $('showBtn').addEventListener('click', () => { if (PRES.on) setPresent(false); else setClean(false); });
+  $('touchNotesBtn').addEventListener('click', () => notesToggle());
+  // On a phone or a tablet the video is stepped by touch: a tap on the right half of the screen is the next press, on
+  // the left half the one before (the keys' -> and <-). A tap, not a drag: scrolling the notes steps nothing. The mouse
+  // does not step, so a click into the window while recording changes nothing.
+  let tap = null;
+  addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  addEventListener('pointerup', (e) => {
+    const from = tap; tap = null;
+    if (!from || !PRES.on || e.pointerType === 'mouse' || (e.target.closest && e.target.closest('button, a, input, select'))) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 14 || performance.now() - from.t > 600) return;
+    if (e.clientX < innerWidth / 2) presGo(PRES.beat - 1, false); else if (PRES.beat < BEATS.length - 1) presGo(PRES.beat + 1, true);
+  });
   new ResizeObserver(fitCanvas).observe(wrapEl);
   fitCanvas();
   await fromHash();

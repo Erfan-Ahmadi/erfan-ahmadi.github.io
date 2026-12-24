@@ -80,6 +80,31 @@ body.clean .bar, body.clean .ctl, body.presenting .bar, body.presenting .ctl { d
 body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 #showBtn { position: fixed; right: 12px; bottom: 12px; opacity: 0; transition: opacity .2s; }
 #showBtn:hover, #showBtn:focus-visible { opacity: 1; }
+/* On a phone or a tablet (no pointer that hovers): the video is stepped by touching the left or the right half of the
+   screen (main.js); the two buttons can be seen, since there is no key to press; the notes fill what a screen held
+   upright leaves under the stage. */
+#stage { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+#touchNotesBtn { position: fixed; right: 140px; bottom: 12px; display: none; opacity: .6; }
+@media (hover: none) {
+  #showBtn { opacity: .6; }
+  body.presenting #touchNotesBtn { display: block; }
+  #notesPanel .n-keys { display: none; }
+  #notesPanel { padding-bottom: 58px; }               /* room for the two buttons over its foot */
+  #hud span:nth-of-type(n+2) { display: none; }       /* the beat and where it is in the video; a small stage has no room for more */
+  body.presenting.notes-on #showBtn, body.presenting.notes-on #touchNotesBtn { opacity: .9; }
+}
+@media (hover: none) and (orientation: portrait) {    /* held upright: the stage on top, the notes in all that is left under it */
+  body.presenting.notes-on #app { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  body.presenting.notes-on #stageWrap { height: 56.25vw; }
+  body.presenting.notes-on #notesPanel { max-height: none; }
+}
+@media (hover: none) and (orientation: landscape) {   /* on its side: the stage on the left, the notes beside it */
+  body.presenting.notes-on #app { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); }
+  body.presenting.notes-on #stageWrap { grid-row: 1; grid-column: 1; }
+  body.presenting.notes-on #notesPanel { grid-row: 1; grid-column: 2; max-height: none; border-top: 0; border-left: 1px solid var(--line); padding-bottom: 0; }
+  body.presenting.notes-on #showBtn { right: calc(40vw + 12px); }           /* the buttons under the stage, not over the notes */
+  body.presenting.notes-on #touchNotesBtn { right: calc(40vw + 140px); }
+}
 /* The notes, when they can't have a window of their own (notes.js). */
 #notesPanel { max-height: 34vh; overflow-y: auto; background: var(--raise); border-top: 1px solid var(--line); font: 400 17px/1.5 var(--sans); color: var(--fg); }
 #notesPanel header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; background: var(--raise); border-bottom: 1px solid var(--line); }
@@ -109,7 +134,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 <div id="app">
   <header class="bar">
     <h1>GPU memory video</h1>
-    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
+    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>M</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
   </header>
   <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div><div id="hud" hidden></div></div></main>
@@ -121,7 +146,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
         <button class="btn" id="pauseBtn" type="button">Pause</button>
         <label class="rng speed" for="speed"><span>Speed</span><output id="speedOut">1.00×</output><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></label>
         <button class="btn" id="presentBtn" type="button" title="The video's beats, one key press each: → ← step, Space pauses, Esc comes back here">Play the video</button>
-        <button class="btn quiet" id="notesBtn" type="button" title="The narration of the current beat, for recording">Notes</button>
+        <button class="btn quiet" id="notesBtn" type="button" title="The presenter view (M): the narration of the current beat, for recording">Notes</button>
         <button class="btn quiet" id="hideBtn" type="button">Hide controls</button>
         <button class="btn quiet" id="fsBtn" type="button">Full screen</button>
       </div>
@@ -131,6 +156,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
   <aside id="notesPanel" aria-label="Notes" hidden></aside>
 </div>
 <button class="btn" id="showBtn" type="button" hidden>Show controls</button>
+<button class="btn" id="touchNotesBtn" type="button">Notes</button>
 <script type="application/json" id="legoData">/*LEGO_DATA*/</script>
 <script>
 /*APP_JS*/

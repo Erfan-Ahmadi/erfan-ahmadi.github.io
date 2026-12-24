@@ -120,7 +120,8 @@ Erfan writes the transcript, what is in Erfan's head, and the animation guides i
 - A press is taken at once, also while the previous animation is still playing: that one jumps to its end and the next starts, so a fast sentence never waits for the picture.
 - `#present` opens in it, `#present-15b` at beat 15b.
 - Nothing is on the stage but the video: no beat numbers, no controls, no pause mark. A small beat counter sits over the page's lower left corner for pointing at what needs fixing (the beat's number, where it is among them all, its name, the seconds since the press); <kbd>I</kbd> takes it off for a take, and it is not on the canvas, so a rendered video never has it.
-- A notes window (<kbd>N</kbd>) follows the beats with the narration from `script.md`: this beat's words large, where the next press falls, the line after it, and a timer. It is a second window, out of the capture. Where a second window can't open (the artifact viewer), the same notes open in a panel under the stage.
+- A notes window, the presenter view (<kbd>M</kbd> in the GPU memory page, <kbd>N</kbd> in both), follows the beats with the narration from `script.md`: this beat's words large, where the next press falls, the line after it, and a timer. It is a second window, out of the capture. Where a second window can't open (the artifact viewer), the same notes open in a panel under the stage.
+- On a phone or a tablet the video is stepped by touch: the right half of the screen is the next press, the left half the one before. The notes open in a panel there (Erfan, 24 Dec, for the GPU memory page).
 - The video's scenes have settings of their own, fixed in the code, so what is being tried on the bench never changes a take.
 
 ## Recording

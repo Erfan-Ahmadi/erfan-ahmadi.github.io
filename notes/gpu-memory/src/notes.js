@@ -1,13 +1,13 @@
-// ---------- the notes (N): the narration, for recording ----------
+// ---------- the notes (M, or N): the presenter view, the narration for recording ----------
 // As in the volumetrics video: a second window that follows the presentation, for reading the narration while
 // recording. It shows the narration of the current beat's heading in script.md: what to say now large and lit, what was
 // said dimmed, what comes later in grey, and the press markers where they fall in it, the next one in orange: press
 // there. Under it, what the press after that leads to; over it, the beat, where it is in the video, whether it is
 // paused (Space), and the time (in all, and on this beat; T resets it). Keys pressed in it go to the page, so either
 // window can have the focus. Its words come from script.md (SCRIPT_NOTES, put in by build.mjs), so it always reads the
-// script the page was built with. N again, or closing it, closes it. The stage shows none of this.
-// Where the page can't open a second window (a sandboxed preview, such as the artifact viewer), the same notes open in a
-// panel under the stage instead.
+// script the page was built with. M again (or N), or closing it, closes it. The stage shows none of this.
+// Where the page can't open a second window (a sandboxed preview, such as the artifact viewer), and on a phone or a
+// tablet, where a second window would be a tab of its own, the same notes open in a panel under the stage instead.
 const NOTES = { win: null, panel: false, beat: -2, state: '', t0: 0, tb: 0, tick: 0 };
 const notesOpen = () => NOTES.panel || !!(NOTES.win && !NOTES.win.closed);
 let notesGroups = null;
@@ -26,7 +26,7 @@ const notesText = (s) => s.trim().replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<':
 const notesShort = (s, n) => { const t = s.trim(); return t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + ' …'; };   // a preview, cut at a word
 const notesTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const NOTES_BODY = `<header><div class="n-beat"></div><div class="n-count"></div><div class="n-clock"></div></header><main class="n-words"></main><footer class="n-next"></footer>
-<div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; N close</div>`;
+<div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; M close</div>`;
 const NOTES_CSS = `html,body{margin:0;background:#1C1B18;color:#EEEAE2;font:400 26px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 32px;background:#1C1B18;border-bottom:1px solid #2E2C27}
 .n-beat b{font-size:42px;color:#F0784F;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
@@ -44,7 +44,7 @@ footer{margin:0 40px;padding:16px 0 10px;border-top:1px solid #2E2C27;color:#A59
 function notesToggle() {
   if (notesOpen()) { notesClose(); return; }
   let w = null;
-  try { w = window.open('', 'gpumemnotes', 'popup,width=1040,height=700'); } catch (err) { w = null; }
+  if (!matchMedia('(hover: none)').matches) { try { w = window.open('', 'gpumemnotes', 'popup,width=1040,height=700'); } catch (err) { w = null; } }
   if (w) {
     NOTES.win = w;
     w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Notes · GPU memory video</title><style>${NOTES_CSS}</style></head><body>${NOTES_BODY}</body></html>`); w.document.close();

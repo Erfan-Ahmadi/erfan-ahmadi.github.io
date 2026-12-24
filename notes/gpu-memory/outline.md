@@ -101,6 +101,13 @@ Things the video has already promised or shown. Each needs a place after L, or a
 
 ## Ideas (Claude's; take any or none)
 
+### The script as of beat 52 (offered 24 Dec, when Erfan asked for ideas; none is in the script)
+
+- **Pay off the promise at "But why?!".** Beat 8g promised "why doing everything in the right order still isn't enough". Right after the lock walk and "But we still get the flickering" is where that comes true; saying it back in the same words ("we did everything in the right order, and it still isn't enough") lets the viewer feel the promise kept.
+- **Let beat 52 answer the first aside.** At 40 the viewer thinks "this is nothing new, we have the same thing with CPU threads". "On a CPU you never had to worry about this" is the answer to exactly that thought. Bringing the sticky and its cloud back for a moment, or one clause ("remember 'this is nothing new'?"), ties the two together.
+- **Two tiny stories are enough for the examples (beat 51).** Both are on the bench already (tab Coherency), with the same three threads: a store that stays in its thread's own cache, so the next thread through the lock loads an empty list from memory; and a thread that loads its own old copy although memory has changed. Then the same run made coherent, and the pixel right.
+- **End the caches part with the fix, in one line.** "You need to handle that yourself" leaves the viewer asking how. What the co-workers changed (the outline's open question 6), even as a single sentence, closes the story; and a minute on the prefix sum after it pays off the second conversation, or Part 1 says less about it.
+
 ### The intro, after the edits of 23 Dec
 
 What works: the first four lines are a mystery. Two problems, one conversation, something about memory that caught both of them off guard. Beat 4 names what was seen. Beat 5 says what the other conversation was about, and no more than is true. And focusing on one example, then mapping it onto the others, is the right plan, worth saying out loud.

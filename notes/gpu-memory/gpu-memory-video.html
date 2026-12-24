@@ -82,6 +82,31 @@ body.clean .bar, body.clean .ctl, body.presenting .bar, body.presenting .ctl { d
 body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 #showBtn { position: fixed; right: 12px; bottom: 12px; opacity: 0; transition: opacity .2s; }
 #showBtn:hover, #showBtn:focus-visible { opacity: 1; }
+/* On a phone or a tablet (no pointer that hovers): the video is stepped by touching the left or the right half of the
+   screen (main.js); the two buttons can be seen, since there is no key to press; the notes fill what a screen held
+   upright leaves under the stage. */
+#stage { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+#touchNotesBtn { position: fixed; right: 140px; bottom: 12px; display: none; opacity: .6; }
+@media (hover: none) {
+  #showBtn { opacity: .6; }
+  body.presenting #touchNotesBtn { display: block; }
+  #notesPanel .n-keys { display: none; }
+  #notesPanel { padding-bottom: 58px; }               /* room for the two buttons over its foot */
+  #hud span:nth-of-type(n+2) { display: none; }       /* the beat and where it is in the video; a small stage has no room for more */
+  body.presenting.notes-on #showBtn, body.presenting.notes-on #touchNotesBtn { opacity: .9; }
+}
+@media (hover: none) and (orientation: portrait) {    /* held upright: the stage on top, the notes in all that is left under it */
+  body.presenting.notes-on #app { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  body.presenting.notes-on #stageWrap { height: 56.25vw; }
+  body.presenting.notes-on #notesPanel { max-height: none; }
+}
+@media (hover: none) and (orientation: landscape) {   /* on its side: the stage on the left, the notes beside it */
+  body.presenting.notes-on #app { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); }
+  body.presenting.notes-on #stageWrap { grid-row: 1; grid-column: 1; }
+  body.presenting.notes-on #notesPanel { grid-row: 1; grid-column: 2; max-height: none; border-top: 0; border-left: 1px solid var(--line); padding-bottom: 0; }
+  body.presenting.notes-on #showBtn { right: calc(40vw + 12px); }           /* the buttons under the stage, not over the notes */
+  body.presenting.notes-on #touchNotesBtn { right: calc(40vw + 140px); }
+}
 /* The notes, when they can't have a window of their own (notes.js). */
 #notesPanel { max-height: 34vh; overflow-y: auto; background: var(--raise); border-top: 1px solid var(--line); font: 400 17px/1.5 var(--sans); color: var(--fg); }
 #notesPanel header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; background: var(--raise); border-bottom: 1px solid var(--line); }
@@ -111,7 +136,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 <div id="app">
   <header class="bar">
     <h1>GPU memory video</h1>
-    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
+    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>M</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
   </header>
   <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div><div id="hud" hidden></div></div></main>
@@ -123,7 +148,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
         <button class="btn" id="pauseBtn" type="button">Pause</button>
         <label class="rng speed" for="speed"><span>Speed</span><output id="speedOut">1.00×</output><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></label>
         <button class="btn" id="presentBtn" type="button" title="The video's beats, one key press each: → ← step, Space pauses, Esc comes back here">Play the video</button>
-        <button class="btn quiet" id="notesBtn" type="button" title="The narration of the current beat, for recording">Notes</button>
+        <button class="btn quiet" id="notesBtn" type="button" title="The presenter view (M): the narration of the current beat, for recording">Notes</button>
         <button class="btn quiet" id="hideBtn" type="button">Hide controls</button>
         <button class="btn quiet" id="fsBtn" type="button">Full screen</button>
       </div>
@@ -133,6 +158,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
   <aside id="notesPanel" aria-label="Notes" hidden></aside>
 </div>
 <button class="btn" id="showBtn" type="button" hidden>Show controls</button>
+<button class="btn" id="touchNotesBtn" type="button">Notes</button>
 <script type="application/json" id="legoData">{"castle":[
 ["3020","cyan",-460.0,8,-320.0,1],
 ["3460","cyan",-360.0,8,-350.0,0],
@@ -4997,7 +5023,7 @@ function benchKey(e) {
   else if (k === 'ArrowLeft') benchMoment(-1);
   else if (cur.ways && /^[a-e]$/i.test(k) && cur.ways[k.toLowerCase().charCodeAt(0) - 97]) { const i = String(k.toLowerCase().charCodeAt(0) - 97); cur.st.way = cur.st.way === i ? 'all' : i; cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'v' || k === 'V') setPresent(true);
-  else if (k === 'n' || k === 'N') notesToggle();
+  else if (k === 'm' || k === 'M' || k === 'n' || k === 'N') notesToggle();
   else if (k === 'h' || k === 'H') setClean(!document.body.classList.contains('clean'));
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'Escape' && document.body.classList.contains('clean') && !document.fullscreenElement) setClean(false);
@@ -5005,16 +5031,16 @@ function benchKey(e) {
   e.preventDefault();
 }
 
-// ---------- the notes (N): the narration, for recording ----------
+// ---------- the notes (M, or N): the presenter view, the narration for recording ----------
 // As in the volumetrics video: a second window that follows the presentation, for reading the narration while
 // recording. It shows the narration of the current beat's heading in script.md: what to say now large and lit, what was
 // said dimmed, what comes later in grey, and the press markers where they fall in it, the next one in orange: press
 // there. Under it, what the press after that leads to; over it, the beat, where it is in the video, whether it is
 // paused (Space), and the time (in all, and on this beat; T resets it). Keys pressed in it go to the page, so either
 // window can have the focus. Its words come from script.md (SCRIPT_NOTES, put in by build.mjs), so it always reads the
-// script the page was built with. N again, or closing it, closes it. The stage shows none of this.
-// Where the page can't open a second window (a sandboxed preview, such as the artifact viewer), the same notes open in a
-// panel under the stage instead.
+// script the page was built with. M again (or N), or closing it, closes it. The stage shows none of this.
+// Where the page can't open a second window (a sandboxed preview, such as the artifact viewer), and on a phone or a
+// tablet, where a second window would be a tab of its own, the same notes open in a panel under the stage instead.
 const NOTES = { win: null, panel: false, beat: -2, state: '', t0: 0, tb: 0, tick: 0 };
 const notesOpen = () => NOTES.panel || !!(NOTES.win && !NOTES.win.closed);
 let notesGroups = null;
@@ -5033,7 +5059,7 @@ const notesText = (s) => s.trim().replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<':
 const notesShort = (s, n) => { const t = s.trim(); return t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + ' …'; };   // a preview, cut at a word
 const notesTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const NOTES_BODY = `<header><div class="n-beat"></div><div class="n-count"></div><div class="n-clock"></div></header><main class="n-words"></main><footer class="n-next"></footer>
-<div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; N close</div>`;
+<div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; M close</div>`;
 const NOTES_CSS = `html,body{margin:0;background:#1C1B18;color:#EEEAE2;font:400 26px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 32px;background:#1C1B18;border-bottom:1px solid #2E2C27}
 .n-beat b{font-size:42px;color:#F0784F;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
@@ -5051,7 +5077,7 @@ footer{margin:0 40px;padding:16px 0 10px;border-top:1px solid #2E2C27;color:#A59
 function notesToggle() {
   if (notesOpen()) { notesClose(); return; }
   let w = null;
-  try { w = window.open('', 'gpumemnotes', 'popup,width=1040,height=700'); } catch (err) { w = null; }
+  if (!matchMedia('(hover: none)').matches) { try { w = window.open('', 'gpumemnotes', 'popup,width=1040,height=700'); } catch (err) { w = null; } }
   if (w) {
     NOTES.win = w;
     w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Notes · GPU memory video</title><style>${NOTES_CSS}</style></head><body>${NOTES_BODY}</body></html>`); w.document.close();
@@ -5198,7 +5224,7 @@ function presKey(e) {
   else if (k === 'Escape' || k === 'v' || k === 'V') setPresent(false);
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'q' || k === 'Q') { FAST = !FAST; fitCanvas(); }
-  else if (k === 'n' || k === 'N') notesToggle();
+  else if (k === 'm' || k === 'M' || k === 'n' || k === 'N') notesToggle();   // the presenter view with the transcript (notes.js); M as Erfan knows it, N as the volumetrics page has it
   else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
   else return;
@@ -5293,6 +5319,18 @@ async function boot() {
   addEventListener('keydown', onKey);
   addEventListener('hashchange', fromHash);
   $('showBtn').addEventListener('click', () => { if (PRES.on) setPresent(false); else setClean(false); });
+  $('touchNotesBtn').addEventListener('click', () => notesToggle());
+  // On a phone or a tablet the video is stepped by touch: a tap on the right half of the screen is the next press, on
+  // the left half the one before (the keys' -> and <-). A tap, not a drag: scrolling the notes steps nothing. The mouse
+  // does not step, so a click into the window while recording changes nothing.
+  let tap = null;
+  addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  addEventListener('pointerup', (e) => {
+    const from = tap; tap = null;
+    if (!from || !PRES.on || e.pointerType === 'mouse' || (e.target.closest && e.target.closest('button, a, input, select'))) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 14 || performance.now() - from.t > 600) return;
+    if (e.clientX < innerWidth / 2) presGo(PRES.beat - 1, false); else if (PRES.beat < BEATS.length - 1) presGo(PRES.beat + 1, true);
+  });
   new ResizeObserver(fitCanvas).observe(wrapEl);
   fitCanvas();
   await fromHash();

@@ -559,3 +559,13 @@ then tell them you didn't have to worry about this on cpu as a programmer becaus
 
 GPUs have multiple cache hierarchies and you
 ```
+
+```text
+You have ideas to improve the script? 
+Also remember the m key should behave like my other volumetrics video that opens a new presenter view with transcripts. 
+Also make things work when I'm viewing on mobile like seeing the presentation and navigating back and forward with touching left or right side of screen
+```
+
+```text
+Before all that I need suggestions on better phrasing the last part I added so it's more understandable
+```

@@ -151,26 +151,26 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 
 **47.–47b.** [Highlight the three threads with a rect around them or something; then highlight the GPU memory.]
 > Well, the whole setup with a bunch of threads [47b] and the GPU memory is not the whole truth.
-Suggested: The picture we've had all along, a bunch of threads [47b] and the GPU memory, is not the whole truth. (says the old picture was wrong all along)
+Suggested: Look at the picture we've been using: a bunch of threads on top, [47b] and one GPU memory under them. That's not the whole truth. (points at the picture first, then says it was wrong all along)
 
 **48.** [Animation: to fill in. Built: the cache levels come in between the threads and memory, a small one under each thread and a larger one they share, because the next press copies the list into them.]
 > GPUs and cores within them have multiple cache levels; the caches closer to the cores are smaller but faster to access.
-Suggested: A GPU, and every core inside it, has several levels of cache. The closer a cache is to a core, the smaller it is, and the faster it is to reach. (one idea a sentence)
+Suggested: The GPU has caches, and so does every core inside it: several levels of them. The closer a cache is to a core, the smaller it is, and the faster it is to reach. (one idea a sentence)
 
 **49.–49b.** [Show (fade in) the empty list in GPU memory; then copy it into the caches.]
 > Now your list doesn't live just in a single place: [49b] copies of it could live in each cache level.
-Suggested: So your list doesn't live in just one place. [49b] Copies of it could live at every cache level. (two short sentences)
+Suggested: So your list isn't in just one place any more. [49b] There can be a copy of it at every one of those cache levels. (two short sentences)
 
 **50.** [Animation: to fill in.]
 > Let's see how that becomes problematic here.
-Suggested: Let's see why that's a problem here. (plainer)
+Suggested: Let's see why that's a problem for us. (plainer)
 
 **51.** [Animation: to fill in.]
 > (to be written: some examples to show this better)
 
 **52.** [Animation: to fill in.]
 > You didn't have to worry about this on the CPU as a programmer, because CPUs make sure your loads and stores are coherent. But when programming on a GPU, you need to handle that yourself, or at least care about it...
-Suggested: On a CPU you never had to worry about this as a programmer: the CPU makes sure your loads and stores are coherent. On a GPU you have to handle that yourself, or at least care about it. (the contrast first)
+Suggested: On a CPU you never had to think about this. The CPU makes sure your loads and stores are coherent: a load never gets an old copy. On a GPU nobody does that for you. You have to handle it yourself, or at least care about it. (short sentences; "a load never gets an old copy" says what coherent means, which your line doesn't: drop it if that isn't the claim)
 
 ## Not in the script: the flow
 

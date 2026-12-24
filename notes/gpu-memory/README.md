@@ -79,7 +79,7 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>R</kbd> | Start the scene's loop again. |
 | <kbd>←</kbd> <kbd>→</kbd> | To the scene's previous or next moment (each quad in, each entry in, …), paused there. |
 | <kbd>V</kbd> | Play the video. |
-| <kbd>N</kbd> | The notes (below). |
+| <kbd>M</kbd> (or <kbd>N</kbd>) | The presenter view with the transcript (the notes, below). |
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
@@ -106,7 +106,7 @@ The video's castle is drawn in the page with WebGPU, by a cut-down port of Erfan
 | <kbd>Space</kbd> | Pauses every animation; again to go on. |
 | <kbd>R</kbd> | Replays the beat. |
 | <kbd>Home</kbd> | Beat 1, with the cold open from its first frame, so every take begins the same way. |
-| <kbd>N</kbd> | The notes. <kbd>T</kbd> resets their time. |
+| <kbd>M</kbd> (or <kbd>N</kbd>) | The presenter view with the transcript (the notes). <kbd>T</kbd> resets their time. |
 | <kbd>I</kbd> | The beat counter in the lower left corner, on or off: the beat's number in the script, where it is among them all, its name, its part of the script, and the seconds since its press. It is there to point at when something needs fixing; take it off for a take. It is not on the canvas, so a rendered video never has it. |
 | <kbd>Q</kbd> | Fast drawing, at the screen's own pixels, for a machine that can't keep up. |
 | <kbd>F</kbd> | Full screen. |
@@ -116,7 +116,9 @@ Nothing but the stage and the beat counter is on the page while the video plays.
 
 ## The notes
 
-<kbd>N</kbd> opens a second window that follows the video, as in the volumetrics video: the narration of the current beat from `script.md`, what to say now large, what was said dimmed, what comes later in grey, the press markers where they fall (the next one in orange: press there), what the press after that leads to, and the time in all and on this beat. Put it on another screen, or out of the capture. Keys pressed in it drive the page. Where a second window can't open (the artifact viewer blocks it), the same notes open in a panel under the stage; for recording, open the page from the file.
+<kbd>M</kbd> (or <kbd>N</kbd>, the key the volumetrics page has it on) opens a second window that follows the video, as in the volumetrics video: the narration of the current beat from `script.md`, what to say now large, what was said dimmed, what comes later in grey, the press markers where they fall (the next one in orange: press there), what the press after that leads to, and the time in all and on this beat. Put it on another screen, or out of the capture. Keys pressed in it drive the page. Where a second window can't open (the artifact viewer blocks it), the same notes open in a panel under the stage; for recording, open the page from the file.
+
+On a phone or a tablet (`main.js`, `shell.html`): Play the video starts it; a touch on the right half of the screen is the next press, on the left half the one before (a tap, not a drag, and the mouse never steps, so a click into the window while recording changes nothing). Two buttons stay visible in the corner, Notes and Show controls (which leaves the video). The notes open in a panel, not a window: under the stage when the screen is held upright, beside it when it is on its side. The beat counter shows only the beat and its place in the video.
 
 ## Rendering to a file
 

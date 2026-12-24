@@ -383,7 +383,7 @@ function benchKey(e) {
   else if (k === 'ArrowLeft') benchMoment(-1);
   else if (cur.ways && /^[a-e]$/i.test(k) && cur.ways[k.toLowerCase().charCodeAt(0) - 97]) { const i = String(k.toLowerCase().charCodeAt(0) - 97); cur.st.way = cur.st.way === i ? 'all' : i; cur.st.t = 0; BENCH.paused = false; }
   else if (k === 'v' || k === 'V') setPresent(true);
-  else if (k === 'n' || k === 'N') notesToggle();
+  else if (k === 'm' || k === 'M' || k === 'n' || k === 'N') notesToggle();
   else if (k === 'h' || k === 'H') setClean(!document.body.classList.contains('clean'));
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'Escape' && document.body.classList.contains('clean') && !document.fullscreenElement) setClean(false);
