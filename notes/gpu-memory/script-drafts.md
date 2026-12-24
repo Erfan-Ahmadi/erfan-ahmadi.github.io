@@ -569,3 +569,7 @@ Also make things work when I'm viewing on mobile like seeing the presentation an
 ```text
 Before all that I need suggestions on better phrasing the last part I added so it's more understandable
 ```
+
+```text
+Let's name them L2 and L1 caches and make the blue and pink have the same sm thing ( we won't name sms but they'll have the same l1 cache)
+```

@@ -17,8 +17,10 @@ const TH = {
   card: { w: 410, h: 335, gap: 28, top: 180, cx: 1217, rule: 527 },   // the three threads' cards, right of the camera view once it is small; a faint upright line between the two, at `rule`
   mem: { x: 837, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
-  // the fuller picture (beats 48 on): the cards smaller (s) and higher (top), memory lower (mem), and between them a small cache under every thread (l1) and a larger one they share (l2)
-  tier: { s: 0.8, top: 96, mem: 96, l1: { y: 476, w: 210, h: 62, cw: 26, ch: 34 }, l2: { y: 596, w: 440, h: 92, cw: 50, ch: 60 } },
+  // the fuller picture (beats 48 on): the cards smaller (s) and higher (top), memory lower (mem), and between them the L1
+  // caches (l1) and the L2 cache they all share (l2). groups: which threads have the same L1 cache: blue and pink, who
+  // are on the same SM (not named in the video), and yellow on its own (Erfan, 24 Dec)
+  tier: { s: 0.8, top: 96, mem: 96, groups: [[0, 2], [1]], l1: { y: 476, w: 236, h: 62, cw: 26, ch: 34 }, l2: { y: 596, w: 440, h: 92, cw: 50, ch: 60 } },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -204,29 +206,32 @@ function thDraw(ctx, q) {
     const frame = (r, a) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.stroke(); ctx.restore(); };
     frame([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], q.hiT || 0);
     frame([M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], q.hiM || 0);
-    // the fuller picture: a small cache under every thread, a larger one they share, then memory; a line down from each to the next
+    // the fuller picture: the L1 caches (blue and pink have the same one, yellow its own), the L2 cache they all share,
+    // then memory; a line down from each to the next
     if (tier > 0.003) {
-      const ca = seg(tier, 0.45, 1) * memA, cp = clamp(q.copies || 0, 0, 1), l2 = [K.cx - TT.l2.w / 2, TT.l2.y, TT.l2.w, TT.l2.h], l1 = (b) => { const c = cardPt(cardX(b), 0)[0]; return [c - TT.l1.w / 2, TT.l1.y, TT.l1.w, TT.l1.h]; };
+      const ca = seg(tier, 0.45, 1) * memA, cp = clamp(q.copies || 0, 0, 1), l2 = [K.cx - TT.l2.w / 2, TT.l2.y, TT.l2.w, TT.l2.h];
+      const groups = TT.groups.map((g) => g.reduce((sum, b) => sum + cardPt(cardX(b), 0)[0], 0) / g.length), l1 = (k) => [groups[k] - TT.l1.w / 2, TT.l1.y, TT.l1.w, TT.l1.h];   // each L1 cache stands under the middle of its threads
       const slotsOf = (r, G) => [r[0] + r[2] - 16 - 3 * G.cw, r[1] + (r[3] - G.ch) / 2, 3 * G.cw, G.ch];   // where a copy of the list goes in a cache
       const strip = (r, a, dashed) => {   // three cells: empty room for a copy (dashed), or a copy of the list (its cells, and the list's frame round them)
         const c = r[2] / 3; if (a <= 0.003) return;
         for (let i = 0; i < 3; i++) { if (dashed) { ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.muted, 0.5 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); ctx.setLineDash([]); } else { ctx.fillStyle = hexA(C.bg, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); } }
         if (!dashed) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); }
       };
-      const cache = (r, G, px, has) => { rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = hexA(C.panel, ca); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, ca); ctx.stroke(); wText(ctx, 'cache', r[0] + 16, r[1] + r[3] / 2 + 1, { px, family: MONO, color: C.muted, a: ca }); strip(slotsOf(r, G), ca * (1 - has), true); strip(slotsOf(r, G), ca * has, false); };
+      const cache = (r, G, px, name, has) => { rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = hexA(C.panel, ca); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, ca); ctx.stroke(); wText(ctx, name, r[0] + 16, r[1] + r[3] / 2 + 1, { px, family: MONO, color: C.muted, a: ca }); strip(slotsOf(r, G), ca * (1 - has), true); strip(slotsOf(r, G), ca * has, false); };
       const wire = (x0, y0, x1, y1, col, a) => { ctx.strokeStyle = hexA(col, a); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
       wire(K.cx, l2[1] + l2[3], ax, My, C.fg2, 0.5 * ca);
-      cache(l2, TT.l2, 18, seg(cp, 0.36, 0.48));
-      F.filter(mine).forEach((f) => {
-        const b = f.b, r = l1(b), c = r[0] + r[2] / 2, bot = cardPt(cardX(b), top + cardH);
-        wire(bot[0], bot[1], c, r[1], colOf(f), 0.45 * ca); wire(c, r[1] + r[3], K.cx + (TH.slot[b] - 1) * 120, l2[1], colOf(f), 0.45 * ca);
-        cache(r, TT.l1, 14, seg(cp, 0.84 + TH.slot[b] * 0.05, 0.94 + TH.slot[b] * 0.05));
+      cache(l2, TT.l2, 21, 'L2 cache', seg(cp, 0.36, 0.48));
+      TT.groups.forEach((g, k) => {
+        const r = l1(k), c = r[0] + r[2] / 2;
+        g.forEach((b, i) => { const foot = cardPt(cardX(b), top + cardH), f = F.find((fr2) => mine(fr2) && fr2.b === b); wire(foot[0], foot[1], c + (i - (g.length - 1) / 2) * 90, r[1], colOf(f), 0.45 * ca); });   // every thread of the group, down to the one L1 cache
+        wire(c, r[1] + r[3], K.cx + (k - (TT.groups.length - 1) / 2) * 200, l2[1], C.fg2, 0.5 * ca);
+        cache(r, TT.l1, 17, 'L1 cache', seg(cp, 0.84 + k * 0.06, 0.94 + k * 0.06));
       });
-      // "copies of it (copy into caches) could live in each cache level": a copy of the list goes up from memory into the shared cache, and from there into each thread's own
+      // "copies of it (copy into caches) could live in each cache level": a copy of the list goes up from memory into the L2 cache, and from there into each L1 cache
       if (cp > 0.003 && cp < 1) {
         const big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], mid = slotsOf(l2, TT.l2), u = seg(cp, 0.04, 0.4, linear);
         if (u > 0 && u < 1) strip(lerpRect(big, mid, smooth(u)), ca * seg(u, 0, 0.15), false);
-        F.filter(mine).forEach((f) => { const v = seg(cp, 0.5 + TH.slot[f.b] * 0.05, 0.86 + TH.slot[f.b] * 0.05, linear); if (v > 0 && v < 1) strip(lerpRect(mid, slotsOf(l1(f.b), TT.l1), smooth(v)), ca * seg(v, 0, 0.15), false); });
+        TT.groups.forEach((g, k) => { const v = seg(cp, 0.5 + k * 0.06, 0.86 + k * 0.06, linear); if (v > 0 && v < 1) strip(lerpRect(mid, slotsOf(l1(k), TT.l1), smooth(v)), ca * seg(v, 0, 0.15), false); });
       }
     }
     if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it

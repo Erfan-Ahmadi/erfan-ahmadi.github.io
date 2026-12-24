@@ -153,7 +153,7 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 > Well, the whole setup with a bunch of threads [47b] and the GPU memory is not the whole truth.
 Suggested: Look at the picture we've been using: a bunch of threads on top, [47b] and one GPU memory under them. That's not the whole truth. (points at the picture first, then says it was wrong all along)
 
-**48.** [Animation: to fill in. Built: the cache levels come in between the threads and memory, a small one under each thread and a larger one they share, because the next press copies the list into them.]
+**48.** [Name them L2 and L1 caches. Blue and pink have the same SM (we won't name SMs), so they have the same L1 cache. Built: the caches come in between the threads and memory as the cards get smaller and go up: one L1 cache under blue and pink, one under yellow, the L2 cache they all share under those, then GPU memory.]
 > GPUs and cores within them have multiple cache levels; the caches closer to the cores are smaller but faster to access.
 Suggested: The GPU has caches, and so does every core inside it: several levels of them. The closer a cache is to a core, the smaller it is, and the faster it is to reach. (one idea a sentence)
 
