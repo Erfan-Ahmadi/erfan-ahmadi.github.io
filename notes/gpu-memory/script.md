@@ -134,13 +134,13 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 **41.** [Animation: to fill in. Built: the aside stays, the castle still flickering in it.]
 > Yeah, you're correct, but we fixed that and still had the flickering. How did we fix that?
 
-**42.–42d.** [The pseudo code adds a different color thing around the code: beginPixelLock() and endPixelLock(). Show these happening. Built: at 42 the aside closes and memory is empty again. With yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]
-> We basically added a lock around this process, so that only one thread accesses the array at a time. [42b] So blue reads, inserts, writes, [42c] pink reads, inserts, writes, [42d] and yellow reads, inserts, writes.
+**42.** [The pseudo code adds a different color thing around the code: beginPixelLock() and endPixelLock(). Built: the aside closes and memory is empty again.]
+> We basically added a lock around this process, so that only one thread accesses the array at a time.
 
 **43.** [Add a lock and unlock icon.]
 > This is where things get interesting, and GPU specific... In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
 
-**44.–44i.** [Continue what we did before, but make each step navigable. Built: at 44 memory is emptied again first; the order is the one of 42b to 42d.]
+**44.–44i.** [Continue what we did before, but make each step navigable; no repeat of what happens. Built: with yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]
 > Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write.
 
 **45.** [Aside: the sticky is thinking "But why?!". The threads this time have a lock, the memory is still flickering, and the camera setup once again turns into the flickering castle.]
@@ -167,7 +167,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - The GPU issues threads for every pixel each quad covers. The blue quad covers 28 pixels, so 28 threads; yellow covers 40, so 40; 28 more for the pink one; and all 96 could potentially run at the same time. Then the three threads that map to a single pixel: the blue one reads the list, inserts, and writes it back. (beats 36 to 37e)
    - Nothing stops the three from reading the empty list, inserting themselves first, and storing: a list with a single element is left. A classic race condition. (beats 38 to 39)
    - Aside: "this is nothing new", and it is the exact reason for the flickering. But we fixed that and still had the flickering. (beats 40 to 41)
-   - How we fixed it: a lock around this process, so that only one thread accesses the array at a time: blue, then pink, then yellow. (beats 42 to 42d)
+   - How we fixed it: a lock around this process, so that only one thread accesses the array at a time. (beat 42)
    - This is where things get interesting, and GPU specific. In theory the lock should have fixed the flickering: blue would read, insert, write, then pink, then yellow. (beats 43 to 44i)
    - But we still get the flickering. Aside: "But why?!" (beat 45; what comes after is to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.

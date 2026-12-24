@@ -235,6 +235,7 @@ defScene({
 
 // ---- numbers in the lists (ways-index.js): designs to choose from, at the end so that the tabs before it keep their numbers ----
 defWaysScene('w-index', 'Numbers in the lists');
+defWaysScene('w-lock', 'The lock');
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame

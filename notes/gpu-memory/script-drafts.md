@@ -505,3 +505,16 @@ the lines look weirdly placed, make them curve a bit and have an arrow head. one
 ```text
 74->75 the sticky cloud reads "this is a classic race condition"
 ```
+
+```text
+looking for more ideas with the locks, open a new tab. maybe a single icon for a thread and locks unlock as each thread reads. something easily understandable
+```
+
+```text
+what's the point of 77 to 81? why am I seeing repeat of what happens?
+```
+
+```text
+(with a screenshot of the second aside: the castle on the left, the three threads with their locks on the right)
+in all the flickering views where you've got the flickering on the left and threads on the right, the camera shouldn't move or orbit.
+```

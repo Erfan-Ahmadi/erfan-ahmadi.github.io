@@ -40,14 +40,23 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // are doing on their cards: see there),
 // low, side (where the camera view is: the lines to the picked threads start at its ray's points),
 // time (what the running threads go by).
-// A padlock, closed or open (its shackle lifted out on one side): what the lock's two lines do. (x, y) is its middle.
+// A padlock: shut (open 0) or open (1: its shackle lifted out on one side), or on its way between the two. (x, y) is
+// its middle.
 function thPadlock(ctx, x, y, s, open, col, a) {
   if (a <= 0.003) return;
-  const bw = s * 0.84, bh = s * 0.56, top = y - s * 0.06, r = s * 0.25, lift = open ? s * 0.17 : 0, sy = top - s * 0.14 - lift;
+  const o = clamp(+open, 0, 1), bw = s * 0.84, bh = s * 0.56, top = y - s * 0.06, r = s * 0.25, sy = top - s * 0.14 - o * s * 0.17;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.13; ctx.strokeStyle = hexA(col, a);
-  ctx.beginPath(); ctx.moveTo(x - r, top + 2); ctx.lineTo(x - r, sy); ctx.arc(x, sy, r, Math.PI, 0); ctx.lineTo(x + r, open ? sy + s * 0.07 : top + 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - r, top + 2); ctx.lineTo(x - r, sy); ctx.arc(x, sy, r, Math.PI, 0); ctx.lineTo(x + r, lerp(top + 2, sy + s * 0.07, o)); ctx.stroke();
   rr(ctx, x - bw / 2, top, bw, bh, s * 0.12); ctx.fillStyle = hexA(col, a); ctx.fill();
   ctx.beginPath(); ctx.arc(x, top + bh * 0.48, s * 0.075, 0, TAU); ctx.fillStyle = hexA(C.panel, a); ctx.fill();
+  ctx.restore();
+}
+// A key: a ring, a shaft, two teeth. (x, y) is its middle.
+function thKey(ctx, x, y, s, col, a) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.55); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(col, a); ctx.lineWidth = s * 0.12;
+  ctx.beginPath(); ctx.arc(-s * 0.27, 0, s * 0.19, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-s * 0.08, 0); ctx.lineTo(s * 0.46, 0); ctx.moveTo(s * 0.27, 0); ctx.lineTo(s * 0.27, s * 0.15); ctx.moveTo(s * 0.43, 0); ctx.lineTo(s * 0.43, s * 0.2); ctx.stroke();
   ctx.restore();
 }
 function thDraw(ctx, q) {
@@ -77,7 +86,8 @@ function thDraw(ctx, q) {
   // the three cards, in the middle of the stage, under the threads that have moved to them. What the threads do on
   // them is q.run: how far each is (prog, 0 to 3: read, inserted, stored), what each read (snap: the list as it was
   // then), what memory holds (mem), how present each card is (dim), whether the lock's two lines are there (lock) and
-  // their icons (icons), and how lit each thread's line to memory is (link)
+  // their icons (icons), how lit each thread's line to memory is (link), and, for the bench's lock ideas, another way
+  // to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
   const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
@@ -120,7 +130,7 @@ function thDraw(ctx, q) {
     const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, ax = mx0 + (M.at + 1.5) * M.cw;   // the cells' left end, their middle height, the middle of the list
     const bandCol = (e) => OIT.cols[TQ.cols[TH.band[e]]];
     // the camera view on one side, the threads on the other: a faint line between them
-    ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke();
+    if (q.rule !== false) { ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke(); }
     // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
     if (memA > 0.003) {
       ctx.save(); ctx.globalAlpha *= memA; ctx.translate(0, 26 * (1 - memA));
@@ -155,17 +165,30 @@ function thDraw(ctx, q) {
             thPadlock(ctx, x0 + ctx.measureText('beginPixelLock()').width + 28, line0 - pitch, 24 * (1 + 0.14 * inside), false, C.accent, ic * lerp(0.6, 1, inside));
             thPadlock(ctx, x0 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 24 * (1 + 0.14 * done), true, C.accent, ic * lerp(0.6, 1, done));
           }
+          // (the bench's lock ideas) one padlock for the thread, by its square: shut while it waits, open for the one whose turn it is
+          if (R.style === 'thread') thPadlock(ctx, cx + K.w / 2 - 64, chipY, 48 * (1 + 0.12 * inside), inside, C.accent, la * lerp(0.7, 1, inside));
         }
       });
       const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
       ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b)); ctx.lineWidth = 2.5 + 5.5 * lk;
       if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
       ctx.beginPath(); ctx.moveTo(cx, top + cardH); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
+      if (R.style === 'line' && L > 0.003) {   // (the bench's lock ideas) a padlock where the thread's line goes into memory: shut while it waits, open for the one whose turn it is
+        const ins = R.inside[b], y0 = top + cardH, y1 = my - M.ch / 2 - 14, u = (M.y - y0) / (y1 - y0);
+        thPadlock(ctx, lerp(cx, ax + (TH.slot[b] - 1) * 60, u), M.y - 2, 42 * (1 + 0.12 * ins), ins, C.accent, memA * L * lerp(0.75, 1, ins) * lerp(1, held(b), 0.5));
+      }
       lit = Math.max(lit, bump(p, 0.03, 0.5), bump(p, 2.5, 0.5));
     });
     lit = Math.max(lit, 0.6 * (R.flash || 0));
     // the pixel's list, in memory
     wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: memA, lit: lit * runA, outline: 1, time: q.time });
+    if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it
+      const hold = Math.max(...R.inside), hb = R.inside.indexOf(hold), lx = ax + 1.5 * M.cw - 4, ly = my - M.ch / 2 - 12;   // it hangs on the list's top edge, at its right end
+      thPadlock(ctx, lx, ly, 46, 1 - hold, C.muted, memA * L * (1 - hold));
+      thPadlock(ctx, lx, ly, 46 * (1 + 0.1 * hold), 1 - hold, bandCol(hb), memA * L * hold);
+    }
+    // (the bench's lock ideas) one key: it lies by the square of the thread whose turn it is, and goes from card to card
+    if (R.style === 'key' && L > 0.003) { const at = R.keyAt || 0; thKey(ctx, K.cx + (at - 1) * (K.w + K.gap) + K.w / 2 - 70, chipY + 2 - 52 * Math.sin(Math.PI * (at % 1)), 74, C.accent, (R.keyA ?? 1) * L); }   // it hops over to the next card
     // each thread's own copy of the list: read out of memory to its first line (as the list was then), moved down a
     // line where the thread's own colour goes in at its place, and written back to memory from its third
     F.filter(mine).forEach((f) => {

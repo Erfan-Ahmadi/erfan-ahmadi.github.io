@@ -238,26 +238,23 @@ const BEATS = [
   // the list inside the gpu memory flicker. like 1, 2, sometimes 3 objects (the order is going to be always ordered in
   // that flickering but which items are in there is random, make it look genuine)": flickerRun
   // "74->75 the sticky cloud reads 'this is a classic race condition'": the thought's words change at this press
-  { n: '40b', name: 'why it flickers: a classic race condition', run: () => { PS.orbit = 1; loopStart('race'); PS.raceLoop = 1; tw('think2', 1, 1.3, { ease: linear, delay: 0.2 }); return tw('asCastle', 1, 1.3, { ease: linear }); } },
+  { n: '40b', name: 'why it flickers: a classic race condition', run: () => { loopStart('race'); PS.raceLoop = 1; tw('think2', 1, 1.3, { ease: linear, delay: 0.2 }); return tw('asCastle', 1, 1.3, { ease: linear }); } },
   // "Yea you're correct, but we fixed that and still had the flickering. how we fixed that?": nothing changes yet
   { n: '41', name: 'we fixed that', run: still },
   // "We basically added a lock around this process ... the pseudo code adds a different color thing around the code
   // beginPixelLock() and endPixelLock()": the aside closes, the race stops, memory is empty, and the two lines come in
   { n: '42', name: 'a lock around it', run: async () => {
     tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); await tw('runA', 0, 0.35);
-    Object.assign(PS, { raceLoop: 0, raceOn: 0, race: 0, lockOn: 1, lk0: 0, lk1: 0, lk2: 0, runA: 1, orbit: 0 });
+    Object.assign(PS, { raceLoop: 0, raceOn: 0, race: 0, lockOn: 1, lk0: 0, lk1: 0, lk2: 0, runA: 1 });
     return tw('lock', 1, 1.0, { delay: 0.4 }); } },
-  // "so blue reads, inserts, writes ... yellow reads inserts, writes, and pink reads inserts writes (show these
-  // happening)"; with yellow's card at the far right they go from the left: blue, pink, then yellow, into the middle
-  { n: '42b', name: 'blue reads, inserts, writes', run: () => tw('lk0', 3, 3.6, { ease: linear }) },
-  { n: '42c', name: 'pink reads, inserts, writes', run: () => tw('lk1', 3, 3.6, { ease: linear }) },
-  { n: '42d', name: 'yellow reads, inserts in the middle, writes', run: () => tw('lk2', 3, 3.6, { ease: linear }) },
+  // (beats 42b to 42d, the three going through the lock a press each, went on 24 Dec: "why am I seeing repeat of what
+  // happens?" The walk is the one of beats 44 to 44i, a press a step. Their numbers are not used again.)
   // "This is where things get interesting and gpu specific...."; "add a lock and unlock icon in 79, and write: in theory
   // this should've fixed our flickering, because access to the list is limited to only 1 thread at a time"
   { n: '43', name: 'interesting, and GPU specific; in theory, fixed', run: () => tw('lockIcons', 1, 0.8) },
-  // "blue would read ... (continue what we did before but make step navigatable)": through the lock once more, a press
-  // a step; memory is emptied again first
-  { n: '44', name: 'blue would read', run: async () => { await tw('memFade', 0, 0.4); Object.assign(PS, { lk0: 0, lk1: 0, lk2: 0, memFade: 1 }); return tw('lk0', 1, 1.4, { ease: linear }); } },
+  // "blue would read ... (continue what we did before but make step navigatable)": through the lock, a press a step.
+  // With yellow's card at the far right they go from the left: blue, pink, then yellow, into the middle
+  { n: '44', name: 'blue would read', run: () => tw('lk0', 1, 1.4, { ease: linear }) },
   { n: '44b', name: 'insert', run: () => tw('lk0', 2, 1.5, { ease: linear }) },
   { n: '44c', name: 'write', run: () => tw('lk0', 3, 1.7, { ease: linear }) },
   { n: '44d', name: 'pink would read', run: () => tw('lk1', 1, 1.4, { ease: linear }) },
@@ -269,7 +266,7 @@ const BEATS = [
   // "but we still get the flickering. (aside, the sticky is thinking 'But why?!') and the threads this time are having
   // a lock and the memory is still flickering and the camera setup once again turns into the flickering castle"
   { n: '45', name: 'but we still get the flickering: but why?!', run: () => {
-    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1, orbit: 1, lockFlick: 1 }); loopStart('race');
+    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1, lockFlick: 1 }); loopStart('race');
     tw('aside', 1, 1.1); tw('asCastle', 1, 1.3, { ease: linear, delay: 0.3 }); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
 ];
 
@@ -460,18 +457,21 @@ function flickerNow(F, first) {
   for (const st of F.stores) { if (st.at > tt) break; cur = st; const d = tt - st.at; if (d < F.decay) link[st.b] = Math.max(link[st.b], 1 - d / F.decay); }
   return { mem: cur ? cur.mem : raw < F.total ? first : F.stores[F.stores.length - 1].mem, link, flash: Math.max(...link) };
 }
+// Through the lock, one at a time, from the left: each reads what the ones before it stored. steps: how far the first,
+// the second and the third to go are (0 to 3). o: what else the cards should know (lock, icons, style, ...).
+function lockRun(steps, o = {}) {
+  const prog = [0, 0, 0], snap = [[], [], []]; let full = [], mem = [];
+  TH_ORDER.forEach((b, i) => { prog[b] = steps[i]; snap[b] = full; full = [...full, b].sort((x, y) => x - y); if (steps[i] >= 2.9) mem = full; });
+  const inside = prog.map((p) => seg(p, 0, 0.12) * (1 - seg(p, 2.88, 3))), any = Math.max(...inside);   // while one is inside, the other two step back
+  return { prog, snap, mem, dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, lock: 1, ...o };
+}
 function threadsRun() {
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
   if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
     const f = flickerNow(FLICK[1], [0, 1, 2]);
     return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.link, link: f.link, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
   }
-  if (PS.lockOn > 0.5) {   // through the lock, one at a time, from the left: each reads what the ones before it stored
-    const steps = [PS.lk0, PS.lk1, PS.lk2], prog = [0, 0, 0], snap = [[], [], []]; let full = [], mem = [];
-    TH_ORDER.forEach((b, i) => { prog[b] = steps[i]; snap[b] = full; full = sorted([...full, b]); if (landed(steps[i])) mem = full; });
-    const inside = prog.map((p) => seg(p, 0, 0.12) * (1 - seg(p, 2.88, 3))), any = Math.max(...inside);   // while one is inside, the other two step back
-    return { prog, snap, mem, memA: PS.memFade, dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
-  }
+  if (PS.lockOn > 0.5) return lockRun([PS.lk0, PS.lk1, PS.lk2], { memA: PS.memFade, lock: PS.lock, icons: PS.lockIcons, a: PS.runA });
   if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
   if (PS.raceOn > 0.5) {   // all three at once, a press a step; they store from the left, one over the other, so yellow's is what is left
     const prog = [0, 1, 2].map((b) => store(PS.race, TH.slot[b])); let mem = [];
@@ -519,11 +519,12 @@ function drawBase(ctx) {
     ctx.restore();
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
-  // inside the aside of beat 40 the camera view turns into the flickering castle, where there is a castle to draw: the
+  // inside the asides (beats 40b and 45) the camera view turns into the flickering castle, where there is a castle to
+  // draw. It stands still, in its opening view: "the camera shouldn't move or orbit". The
   // camera view goes, the threads get smaller and move right to make room, and the castle comes in, large enough to see
   const cas = PS.asCastle > 0.003 && LEGO.state === 'ready' ? PS.asCastle : 0, Q = quadsNow();
   tqDraw(ctx, cas > 0 ? { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) } : Q);
-  if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', yaw: CAM.yaw, reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
+  if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
   ctx.save(); if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
   thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads') });
