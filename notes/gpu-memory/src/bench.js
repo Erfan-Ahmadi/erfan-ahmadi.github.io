@@ -194,6 +194,33 @@ defScene({
   ],
 });
 
+// ---- the castle, drawn here with WebGPU (lego.js): what the video's castle beats are made of ----
+const CASTLE_CFG = () => ({ mode: 'racy', orbit: true, yaw: LEGO.VIEW0.yaw, frozen: null, reveal: 1, lift: 0, pixel: 2, k: 4, spin: 0, opacity: 20 });
+defScene({
+  id: 'castle', tab: 'Castle',
+  defaults: CASTLE_CFG,
+  draw: (ctx, st) => {
+    if (st.orbit && !BENCH.paused) st.yaw = LEGO.VIEW0.yaw + 0.22 * (st.clock || 0);
+    const ok = drawLego(ctx, [0, 0, W, H], { mode: st.mode, yaw: st.yaw, sortYaw: st.frozen ?? undefined, reveal: st.reveal, lift: st.lift, pixel: +st.pixel, k: +st.k, spin: st.spin, opacity: st.opacity });
+    if (!ok) wText(ctx, LEGO.state === 'failed' ? `The castle can\u2019t be drawn here: ${LEGO.why}.` : 'Loading the castle\u2026', W / 2, H / 2, { px: 34, align: 'center' });
+  },
+  actions: [
+    { id: 'replay', label: 'Pieces appear in drawing order', primary: true, run: (st) => { st.lift = 0; st.reveal = 0; btween(st, 'reveal', 1, 8.5).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'freeze', label: 'Freeze the sort', run: (st) => { st.frozen = st.frozen == null ? st.yaw : null; } },
+    { id: 'other', label: 'Go to the other side', run: (st) => { st.orbit = false; btween(st, 'yaw', st.yaw + Math.PI, 2.6); } },
+    { id: 'lift', label: 'Pieces leave upwards', run: (st) => { st.reveal = 1; st.lift = 0; btween(st, 'lift', 1, 3.4).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'back', label: 'Bring it back', run: (st) => { st.lift = 0; st.reveal = 1; } },
+  ],
+  params: [
+    { type: 'select', key: 'mode', label: 'Drawn with', options: [['racy', 'MLAB, no interlock (the flicker)'], ['sorted', 'ordinary blending, pieces sorted back to front'], ['random', 'ordinary blending, pieces in a random order']] },
+    { type: 'check', key: 'orbit', label: 'The camera goes round' },
+    { type: 'select', key: 'pixel', label: 'Resolution', options: [['1', 'full'], ['2', '1/2'], ['3', '1/3'], ['4', '1/4']] },
+    { type: 'select', key: 'k', label: 'MLAB layers', options: [['2', '2'], ['4', '4'], ['8', '8']] },
+    { type: 'range', key: 'spin', label: 'MLAB race window', min: 0, max: 256, step: 8, fmt: (v) => '+' + v },
+    { type: 'range', key: 'opacity', label: 'Opacity', min: 5, max: 60, step: 1, fmt: (v) => v + '%' },
+  ],
+});
+
 // ---- Erfan's Lego artifact, live ----
 // Not drawn here: the app shows the artifact itself in place of the stage (embedShow). Where that can't run, such as the
 // built page opened from disk, a link to it shows instead.

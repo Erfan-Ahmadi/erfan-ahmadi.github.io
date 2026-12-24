@@ -143,6 +143,8 @@ function fromHash() {
 async function boot() {
   try { await Promise.all(['600 40px "Fraunces Variable"', '500 40px "Inter Variable"', '600 40px "JetBrains Mono Variable"', '700 40px "JetBrains Mono Variable"'].map((f) => document.fonts.load(f))); } catch (err) { /* draw with whatever loaded */ }
   widths.clear();
+  // the castle: its device and model are made ready while the page goes on; until then, and where there is no WebGPU, what would show it says so
+  try { LEGO.init(JSON.parse($('legoData').textContent)); } catch (err) { console.error(err); }
   benchInit();
   const h0 = location.hash.slice(1);
   setScene(h0, /^present(-|$)/i.test(h0));   // an address that asks for the video keeps its hash until fromHash has read it
