@@ -4,7 +4,7 @@
 // turn (blue, yellow, pink) tints the pixels it covers, and from every one of them a dot goes to a thread of its own
 // among the GPU's threads on the right, which starts running: 96 of them in the end, all at the same time. Then one
 // pixel location is picked out with its three threads, one from each quad (the camera view shows that pixel's ray and
-// the pieces of the quads it meets); every other thread fades away, those three move into place, and each gets a
+// where it meets the quads); every other thread fades away, those three move into place, and each gets a
 // card with the same three lines of code, each at its own line, all of them on that one pixel's list. It is the
 // bench's 4D (pixels to a pool of threads) and then its 4B (the same code on each thread), for the three quads.
 const TH = {

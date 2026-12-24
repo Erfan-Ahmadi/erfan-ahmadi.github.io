@@ -46,8 +46,6 @@ const PS_DEFAULTS = () => ({
   // a thread for each quad's pixel: the picture in, the grid moved to the left, blue's, yellow's and pink's pixels
   // getting their threads, one pixel location picked out, its three threads turned into cards
   thA: 0, thIn: 0, thB: 0, thY: 0, thP: 0, thF: 0, thC: 0,
-  // spot: the pieces of the quads that the picked pixel sees, lit in the camera view
-  spot: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -155,8 +153,9 @@ const BEATS = [
   // "then [yellow] and the [pink], all could potentially run at the same time"
   { n: '36c', name: "yellow's and pink's, all at the same time", run: () => { tw('thY', 1, 2.6, { ease: linear }); return tw('thP', 1, 2.4, { ease: linear, delay: 1.5 }); } },
   // "focus on a single pixel location", "in that view as well when the intersection of the ray and the quads around that
-  // point gets highlighted and other stuff fades away a bit": the pixel, its ray and the pieces of the quads it meets, its three threads
-  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('spot', 1, 0.6, { delay: 0.25 }); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); return tw('thF', 1, 0.7); } },
+  // point gets highlighted and other stuff fades away a bit": the pixel, its ray and where it meets the quads, its three
+  // threads (no rectangles around the hits: "the rect highlights here not needed")
+  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); return tw('thF', 1, 0.7); } },
   // "show something like 4B"; "should run slower, every other thread fades away and those three move in place"
   { n: '37b', name: 'the same code on each thread', run: async () => { await tw('thC', 1, 2.8, { ease: linear }); loopStart('code'); } },
 ];
@@ -314,7 +313,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], spots: [0, PS.spot],
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR],
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // while the threads work, the pixels are the color arrays, whatever their lists hold
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];

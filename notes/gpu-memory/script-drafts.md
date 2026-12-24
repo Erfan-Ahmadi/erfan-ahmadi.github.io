@@ -260,3 +260,9 @@ no like 52 should render as highest resolution and the increased grid will fade 
 ```text
 57->58 when threads are picked should run slower, every other thread fades away and those three move in place
 ```
+
+## Note on the camera view at the focus, counter 57 / 58 (24 Dec, with a screenshot of the ray and its three hits)
+
+```text
+the rect highlights here not needed
+```
