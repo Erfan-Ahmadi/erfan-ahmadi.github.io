@@ -151,26 +151,28 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 
 **47.–47b.** [Highlight the three threads with a rect around them or something; then highlight the GPU memory.]
 > Well, the whole setup with a bunch of threads [47b] and the GPU memory is not the whole truth.
-Suggested: Look at the picture we've been using: a bunch of threads on top, [47b] and one GPU memory under them. That's not the whole truth. (points at the picture first, then says it was wrong all along)
 
-**48.** [Name them L2 and L1 caches. Blue and pink have the same SM (we won't name SMs), so they have the same L1 cache. Built: the caches come in between the threads and memory as the cards get smaller and go up: one L1 cache under blue and pink, one under yellow, the L2 cache they all share under those, then GPU memory.]
+**48.** [Name them L2 and L1 caches. Blue and pink have the same SM (we won't name SMs), so they have the same L1 cache, and something round them shows they belong to the same execution unit. The layout is like NVIDIA's SM pictures: the first of the four on the bench. The caches are wider than the list, and the grids inside them are the same size and in the same place in every one; they need not be representative of a GPU. Built: the cards get smaller and go into two boxes, blue and pink in one, yellow in the other, each box with its L1 cache along its bottom; under both the L2 cache, under that GPU memory.]
 > GPUs and cores within them have multiple cache levels; the caches closer to the cores are smaller but faster to access.
-Suggested: The GPU has caches, and so does every core inside it: several levels of them. The closer a cache is to a core, the smaller it is, and the faster it is to reach. (one idea a sentence)
 
 **49.–49b.** [Show (fade in) the empty list in GPU memory; then copy it into the caches.]
 > Now your list doesn't live just in a single place: [49b] copies of it could live in each cache level.
-Suggested: So your list isn't in just one place any more. [49b] There can be a copy of it at every one of those cache levels. (two short sentences)
 
 **50.** [Animation: to fill in.]
 > Let's see how that becomes problematic here.
-Suggested: Let's see why that's a problem for us. (plainer)
 
 **51.** [Animation: to fill in.]
 > (to be written: some examples to show this better)
 
 **52.** [Animation: to fill in.]
 > You didn't have to worry about this on the CPU as a programmer, because CPUs make sure your loads and stores are coherent. But when programming on a GPU, you need to handle that yourself, or at least care about it...
-Suggested: On a CPU you never had to think about this. The CPU makes sure your loads and stores are coherent: a load never gets an old copy. On a GPU nobody does that for you. You have to handle it yourself, or at least care about it. (short sentences; "a load never gets an old copy" says what coherent means, which your line doesn't: drop it if that isn't the claim)
+Other ways to say beats 46 to 52 (suggested, not accepted; the `>` lines above are the originals and stay). Erfan asked for more than one-line rephrases: each of these is one whole way of telling the same thing, with its presses. Where one says more than the original, it says so.
+
+Suggested A, closest to the original, in shorter sentences: This is where things start to get interesting, and GPU specific. [47] Look at the picture we've been using: a bunch of threads on top, [47b] and one GPU memory under them. That's not the whole truth. [48] The GPU has caches, and so does every core inside it: several levels of them. The closer a cache is to a core, the smaller it is, and the faster it is to reach. [49] So your list isn't in just one place any more. [49b] There can be a copy of it at every one of those cache levels. [50] Let's see why that's a problem for us. [52] On a CPU you never had to think about this. The CPU makes sure your loads and stores are coherent: a load never gets an old copy. On a GPU nobody does that for you. You have to handle it yourself, or at least care about it. ("a load never gets an old copy" says what coherent means, which the original doesn't)
+
+Suggested B, the picture was lying, as the animation was at beat 35: This is where things start to get interesting, and GPU specific. [47] Earlier I admitted an animation was lying to you. This picture has been lying too: a bunch of threads, [47b] and one GPU memory they all talk to. It was never that simple. [48] Between the threads and memory sit caches, level after level: every core has its own, and the GPU has bigger ones behind them. The closer to a core, the smaller the cache, and the faster. [49] So ask where your list lives, [49b] and the honest answer is: in several places at once. Every cache level can hold its own copy. [50] And that is exactly what bites us here. [52] If you come from the CPU, you have never met this, because a CPU quietly keeps your loads and stores coherent for you. A GPU doesn't. There it is yours to handle, or at least yours to know about.
+
+Suggested C, from the load and the store, and why there are caches at all: This is where things start to get interesting, and GPU specific. [47] Every one of these threads loads the list and stores it. [47b] And we've drawn that as a straight line into GPU memory. That's not the whole truth. [48] Memory is big, and far from the cores, and slow to reach. So in between there are caches: a small, fast one next to every core, larger ones behind those. [49] Which means the list [49b] isn't one list in one place. Each of those caches can be holding its own copy. [50] Let's see how that goes wrong for our three threads. [52] You never had to think about any of this on a CPU: there, the hardware makes sure your loads and stores are coherent. On a GPU that job is yours. You handle it yourself, or at the very least you know it's there. (says why caches exist, and starts from load and store, which the original brings in only at the end)
 
 ## Not in the script: the flow
 

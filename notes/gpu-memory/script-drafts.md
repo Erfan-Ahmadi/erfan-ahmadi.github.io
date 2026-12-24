@@ -578,3 +578,15 @@ Let's name them L2 and L1 caches and make the blue and pink have the same sm thi
 Make the caches wider than the list. See how nvidia sm visualizations are and do a similar layout. Actually do 4 different ideas of the layout and show it to me in a new tab before deciding. 
 Also the ones sharing the cache should have something around them (showing they belong to the same execution unit or sm)
 ```
+
+```text
+I like the first version let's use that but the grids inside the caches are placed and sized differently. It's ok if they are similar length and not representative of gpu. It's not like a full gpu memory can hold only a few color arrays anyways...
+```
+
+```text
+Ok make sure my scripts has the original + your suggested versions. I need more than single line rephrases. Maybe different approaches of saying today paragraphs new words or new way of saying the meaning behind that
+```
+
+```text
+Push when you're done
+```

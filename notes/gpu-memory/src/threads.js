@@ -17,10 +17,9 @@ const TH = {
   card: { w: 410, h: 335, gap: 28, top: 180, cx: 1217, rule: 527 },   // the three threads' cards, right of the camera view once it is small; a faint upright line between the two, at `rule`
   mem: { x: 837, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
-  // the fuller picture (beats 48 on): the cards smaller (s) and higher (top), memory lower (mem), and between them the L1
-  // caches (l1) and the L2 cache they all share (l2). groups: which threads have the same L1 cache: blue and pink, who
-  // are on the same SM (not named in the video), and yellow on its own (Erfan, 24 Dec)
-  tier: { s: 0.8, top: 96, mem: 96, groups: [[0, 2], [1]], l1: { y: 476, w: 236, h: 62, cw: 26, ch: 34 }, l2: { y: 596, w: 440, h: 92, cw: 50, ch: 60 } },
+  // the fuller picture (beats 48 on) is the floor plan Erfan picked on the bench (clPlanGeo in ways-cache.js): each SM a
+  // box with its threads' cards (scale s) over its L1 cache, the two over the L2 cache, that over memory; top: its top edge
+  tier: { s: 0.86, top: 136 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -107,17 +106,20 @@ function thDraw(ctx, q) {
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
   const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
-  // the fuller picture (q.tier): the cards get smaller and go up, memory goes down, and the caches come in between
-  const tier = smooth(clamp(q.tier || 0, 0, 1)), TT = TH.tier, cs = lerp(1, TT.s, tier), cTop = lerp(top, TT.top, tier), memDy = TT.mem * tier;
-  const cardPt = (px, py) => [K.cx + (px - K.cx) * cs, cTop + (py - top) * cs];   // where a point of the cards is now
-  const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(K.cx, cTop); ctx.scale(cs, cs); ctx.translate(-K.cx, -top); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
+  // the fuller picture (q.tier): the cards get smaller and go to their places in the floor plan, blue and pink into one
+  // SM's box, yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
+  const tier = smooth(clamp(q.tier || 0, 0, 1)), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
+  const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
+  const planA = seg(tier, 0.45, 1) * seg(cards, 0.78, 1);
+  clPlanFrames(ctx, G, planA);   // the SMs' boxes, behind the cards
+  const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cxNow(b), cTop); ctx.scale(cs, cs); ctx.translate(-cx, -top); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, cardH]));
   // where the picked pixel's ray meets each quad, in the camera view: its threads are tied to those points
   const hitAt = ring > 0.003 ? tqInLayout(tqLayout({ wide: 1, work: 1, low: q.low, side: q.side }), () => { const ray = tqRay(tqGeo(1), tqPixel(TQ.pix[1]).mid); return Object.fromEntries(ray.hits.map((hit) => [hit.i, tqP(...ray.at(hit.s))])); }) : {};
   // the GPU's threads: empty slots, and the ones a pixel has reached, which run (three lines, one of them lit, each at its own pace)
   F.forEach((f, i) => {
     const me = mine(f), a = poolA * (me ? held(f.b) : dim * others); if (a <= 0.003) return;
-    const S = thSlot(i), busy = seg(goOf(f), 0.92, 1), col = colOf(f), at0 = me ? [lerp(S[0], cardX(f.b), moved), lerp(S[1], chipY, moved)] : S, at = me && tier > 0 ? cardPt(at0[0], at0[1]) : at0, size = me ? lerp(s, 64, moved) * cs : s;
+    const S = thSlot(i), busy = seg(goOf(f), 0.92, 1), col = colOf(f), at0 = me ? [lerp(S[0], cardX(f.b), moved), lerp(S[1], chipY, moved)] : S, at = me && tier > 0 ? cardPt(f.b, at0[0], at0[1]) : at0, size = me ? lerp(s, 64, moved) * cs : s;
     rr(ctx, at[0] - size / 2, at[1] - size / 2, size, size, size * 0.19); ctx.fillStyle = mixHex(C.paper, col, (me ? lerp(0.34 + 0.5 * pulse, 1, moved) : 0.34 + 0.5 * pulse) * busy, a); ctx.fill();
     ctx.lineWidth = 2; ctx.setLineDash(busy > 0.02 ? [] : [6, 6]); ctx.strokeStyle = busy > 0.02 ? hexA(col, a) : hexA(C.muted, 0.6 * a); ctx.stroke(); ctx.setLineDash([]);
     const bars = busy * a * (me ? 1 - seg(moved, 0.5, 1) : 1);
@@ -152,7 +154,7 @@ function thDraw(ctx, q) {
     if (ruleA > 0.003) { ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1) * ruleA); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke(); }
     // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
     if (memA > 0.003) {
-      ctx.save(); ctx.globalAlpha *= memA; ctx.translate(0, 26 * (1 - memA));
+      ctx.save(); ctx.globalAlpha *= memA * (1 - seg(tier, 0.1, 0.55)); ctx.translate(0, 26 * (1 - memA));   // the block as it was goes as the floor plan's memory comes
       ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
       for (let i = 0; i < 34; i++) { const px = M.x + 30 + i * ((M.w - 60) / 33); ctx.moveTo(px, My + M.h); ctx.lineTo(px, My + M.h + 16); }
       ctx.stroke(); ctx.lineCap = 'round';
@@ -192,7 +194,7 @@ function thDraw(ctx, q) {
       const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
       ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - tier)); ctx.lineWidth = 2.5 + 5.5 * lk;
       if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
-      const foot = cardPt(cx, top + cardH); ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
+      const foot = cardPt(b, cx, top + cardH); ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
       if (R.style === 'line' && L > 0.003) {   // (the bench's lock ideas) a padlock where the thread's line goes into memory: shut while it waits, open for the one whose turn it is
         const ins = R.inside[b], y0 = top + cardH, y1 = my - M.ch / 2 - 14, u = (M.y - y0) / (y1 - y0);
         thPadlock(ctx, lerp(cx, ax + (TH.slot[b] - 1) * 60, u), M.y - 2, 42 * (1 + 0.12 * ins), ins, C.accent, memA * L * lerp(0.75, 1, ins) * lerp(1, held(b), 0.5));
@@ -201,39 +203,15 @@ function thDraw(ctx, q) {
     });
     lit = Math.max(lit, 0.6 * (R.flash || 0));
     // the pixel's list, in memory
-    wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: memA * listA, lit: lit * runA, outline: 1, time: q.time });
+    wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: memA * listA * (1 - seg(tier, 0.1, 0.55)), lit: lit * runA, outline: 1, time: q.time });
     // "the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and the gpu memory (highlight the gpu memory)": a dashed frame round each, its dashes going round
     const frame = (r, a) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.stroke(); ctx.restore(); };
     frame([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], q.hiT || 0);
     frame([M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], q.hiM || 0);
-    // the fuller picture: the L1 caches (blue and pink have the same one, yellow its own), the L2 cache they all share,
-    // then memory; a line down from each to the next
-    if (tier > 0.003) {
-      const ca = seg(tier, 0.45, 1) * memA, cp = clamp(q.copies || 0, 0, 1), l2 = [K.cx - TT.l2.w / 2, TT.l2.y, TT.l2.w, TT.l2.h];
-      const groups = TT.groups.map((g) => g.reduce((sum, b) => sum + cardPt(cardX(b), 0)[0], 0) / g.length), l1 = (k) => [groups[k] - TT.l1.w / 2, TT.l1.y, TT.l1.w, TT.l1.h];   // each L1 cache stands under the middle of its threads
-      const slotsOf = (r, G) => [r[0] + r[2] - 16 - 3 * G.cw, r[1] + (r[3] - G.ch) / 2, 3 * G.cw, G.ch];   // where a copy of the list goes in a cache
-      const strip = (r, a, dashed) => {   // three cells: empty room for a copy (dashed), or a copy of the list (its cells, and the list's frame round them)
-        const c = r[2] / 3; if (a <= 0.003) return;
-        for (let i = 0; i < 3; i++) { if (dashed) { ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.muted, 0.5 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); ctx.setLineDash([]); } else { ctx.fillStyle = hexA(C.bg, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); } }
-        if (!dashed) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); }
-      };
-      const cache = (r, G, px, name, has) => { rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = hexA(C.panel, ca); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, ca); ctx.stroke(); wText(ctx, name, r[0] + 16, r[1] + r[3] / 2 + 1, { px, family: MONO, color: C.muted, a: ca }); strip(slotsOf(r, G), ca * (1 - has), true); strip(slotsOf(r, G), ca * has, false); };
-      const wire = (x0, y0, x1, y1, col, a) => { ctx.strokeStyle = hexA(col, a); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
-      wire(K.cx, l2[1] + l2[3], ax, My, C.fg2, 0.5 * ca);
-      cache(l2, TT.l2, 21, 'L2 cache', seg(cp, 0.36, 0.48));
-      TT.groups.forEach((g, k) => {
-        const r = l1(k), c = r[0] + r[2] / 2;
-        g.forEach((b, i) => { const foot = cardPt(cardX(b), top + cardH), f = F.find((fr2) => mine(fr2) && fr2.b === b); wire(foot[0], foot[1], c + (i - (g.length - 1) / 2) * 90, r[1], colOf(f), 0.45 * ca); });   // every thread of the group, down to the one L1 cache
-        wire(c, r[1] + r[3], K.cx + (k - (TT.groups.length - 1) / 2) * 200, l2[1], C.fg2, 0.5 * ca);
-        cache(r, TT.l1, 17, 'L1 cache', seg(cp, 0.84 + k * 0.06, 0.94 + k * 0.06));
-      });
-      // "copies of it (copy into caches) could live in each cache level": a copy of the list goes up from memory into the L2 cache, and from there into each L1 cache
-      if (cp > 0.003 && cp < 1) {
-        const big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], mid = slotsOf(l2, TT.l2), u = seg(cp, 0.04, 0.4, linear);
-        if (u > 0 && u < 1) strip(lerpRect(big, mid, smooth(u)), ca * seg(u, 0, 0.15), false);
-        TT.groups.forEach((g, k) => { const v = seg(cp, 0.5 + k * 0.06, 0.86 + k * 0.06, linear); if (v > 0 && v < 1) strip(lerpRect(mid, slotsOf(l1(k), TT.l1), smooth(v)), ca * seg(v, 0, 0.15), false); });
-      }
-    }
+    // the fuller picture: the floor plan's L1 caches (blue and pink have the same one, yellow its own), the L2 cache they
+    // all share, and memory, each with the same grid; the list is picked out in memory (listA), then "copies of it
+    // (copy into caches) could live in each cache level" (q.copies)
+    if (planA > 0.003) { const cp = clamp(q.copies || 0, 0, 1); clCopies(ctx, clPlanCaches(ctx, G, planA, { list: listA, ...clHas(cp) }), cp, planA); }
     if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it
       const hold = Math.max(...R.inside), hb = R.inside.indexOf(hold), lx = ax + 1.5 * M.cw - 4, ly = my - M.ch / 2 - 12;   // it hangs on the list's top edge, at its right end
       thPadlock(ctx, lx, ly, 46, 1 - hold, C.muted, memA * L * (1 - hold));
