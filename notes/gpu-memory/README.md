@@ -64,6 +64,7 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 13 | Three quads | The picture of script beats 26 to 28f, as a loop (the video's beats 25 to 35 drive the same picture from its state, `tqDraw`). A camera, its image plane and three see-through quads (pink nearest, then yellow, then blue), and beside them the image the camera gets, 16 pixels by 9: a copy of the image plane that leaves it and straightens out. The quads are drawn into the image one at a time, back to front. Then they go into each other, all meeting in one place, and a ray from one pixel, then from another, steps from one quad to the next. <kbd>←</kbd> <kbd>→</kbd> step through it, one ray step at a time. | The image: as drawn object by object, back to front (pink ends up on top everywhere), or as it should look, every pixel in its own order. | flow 4 |
 | 14 | Castle | The castle as the video draws it, on the whole stage: WebGPU in the page (below). Buttons play what the beats use: the pieces appearing in drawing order, the sort frozen, the camera going to the other side, the pieces leaving upwards. | Drawn with MLAB without the interlock, or ordinary blending with the pieces sorted or in a random order; the camera going round; resolution; MLAB's layers and race window; opacity. | flow 1, 3 |
 | 15 | Lego (live) | Erfan's artifact "MLAB without an interlock", shown live in place of the stage by the app's embed: the castle and the other models, MLAB with and without the interlock, sorted, random and frozen order. It runs only inside the Claude app; the built page opened from disk shows a link to it. The video (<kbd>V</kbd>) takes it away while it plays. | Its own. | flow 3 |
+| 16 | Numbers in the lists | A compare tab like the first five, at the end so the others keep their numbers: four designs for writing 0, 1, 2 in the lists' slots, on the color arrays as the video has them while blue, yellow and pink go in. **A** faint in the slots, an entry covers its number. **B** in the slots, and on the entries too. **C** small, under the slots. **D** only in the lists that hold something. Click a tile or press its letter to see one at full size. None is in the video yet (`idx` in `tqDraw`). | the design | flow 4 |
 
 The scenes with caches are a model, not a diagram of any one GPU.
 
@@ -71,7 +72,7 @@ Every scene loops. Its clock and length are under the stage.
 
 | Key | On the bench |
 |---|---|
-| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 15. |
+| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 16. |
 | <kbd>A</kbd>–<kbd>E</kbd> | In a tab of ways: that way alone; the same letter again, all of them. |
 | <kbd>Space</kbd> | Pause; again to go on. |
 | <kbd>R</kbd> | Start the scene's loop again. |
@@ -81,7 +82,7 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
-`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle` and `#lego` at the end of the address open that tab.
+`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle`, `#lego` and `#w-index` at the end of the address open that tab.
 
 ## The castle
 

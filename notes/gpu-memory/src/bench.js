@@ -233,6 +233,9 @@ defScene({
   params: [],
 });
 
+// ---- numbers in the lists (ways-index.js): designs to choose from, at the end so that the tabs before it keep their numbers ----
+defWaysScene('w-index', 'Numbers in the lists');
+
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame
 const mk = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };

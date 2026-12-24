@@ -401,3 +401,13 @@ Request for claude: let's describe yellow like we did for pink and explain it an
 ```text
 maybe a minor seperator line or better margings for camera and the threads here. also some sizes don't appear to have shrunk with the camera, for example outlines and those circle points
 ```
+
+## Note on the lists (24 Dec, with a screenshot of the color arrays, two pixels filled)
+
+```text
+can we try writing a subtle 0, 1, 2 in these color list things?
+```
+
+```text
+give me a few different designs in a tab and then I'll let you know how to bring it in presentations
+```

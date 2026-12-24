@@ -107,6 +107,7 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // merged into the pixels' colours, 0 to 1); label (the small writing above the image beside, 0 to 1 in);
 // ord (for each ray, how far the numbering of what it meets has gone); fly (those dots on their way to their places
 // in their pixel's list); pre (1: the two ray pixels' lists hold them);
+// idx (the lists' slots numbered 0 to 2, in one of four designs; not in the video yet);
 // arrays (what the small writing says, if not what the lists say: 1 the color arrays); outA (how much of the image
 // beside is there: it can go on its own); low (how far the picture has moved to where it sits with one pixel
 // location picked out); side (how far it has made room for that pixel's threads); work (how far the picture has moved to the threads' layout);
@@ -207,11 +208,21 @@ function tqLists(ctx, G, q) {
     const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5;
     const both = hits.includes(1) && hits.includes(2);   // yellow comes to a list that blue is in already: it goes before it, or after it
     const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = both ? (left ? fL : fR) : 0;
-    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - seg(B, 0, 0.26)));
-    for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
-    // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
     const ahead = (q.pre || 0) >= 1 && TQ.pix.some(([pc, pr]) => pc === c && pr === r);   // the two ray pixels' lists were filled from their rays
     const prog = hits.map((i) => (ahead ? 1 : i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    const slots = al * (1 - seg(B, 0, 0.26));   // the three slots
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, slots);
+    for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
+    // the slots' numbers, 0 to 2, if asked for (q.idx; four designs to choose from on the bench): 'slot' faint in each
+    // slot, where an entry covers it; 'both' also dark on the entries; 'under' small, under the slots; 'filled' as
+    // 'both', but only in the lists that hold something
+    const held = clamp(inList.reduce((sum, v) => sum + v, 0), 0, 1), numA = !q.idx ? 0 : slots * (q.idx === 'filled' ? held : 1);
+    if (numA > 0.003) for (let n = 0; n < 3; n++) {
+      const nx = px + x0 + n * (sw + gap) + sw / 2;
+      if (q.idx === 'under') wText(ctx, String(n), nx, py + y0 + sh + (ch - y0 - sh) / 2 + 1, { px: sw * 0.52, family: MONO, color: C.muted, a: 0.8 * numA, align: 'center' });
+      else wText(ctx, String(n), nx, py + y0 + sh / 2 + 1, { px: sw * 0.6, family: MONO, color: C.muted, a: 0.5 * numA, align: 'center' });
+    }
+    // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
     const meet = [px + x0 + sw + gap + 2.5, py + y0 + 2.5, sw - 5, sh - 5];   // where the entries go together: the middle of the pixel
     for (let n = hits.length - 1; n >= 0 && chips > 0.003; n--) {   // the farthest first, the nearest on top
       if (prog[n] <= 0.003) continue;
@@ -219,6 +230,8 @@ function tqLists(ctx, G, q) {
       const slot = [px + x0 + at * (sw + gap) + 2.5, py + y0 + 2.5, sw - 5, sh - 5];
       const R = together > 0 ? lerpRect(slot, meet, together) : lerpRect([px + 5, py + 5, cw - 10, ch - 10], slot, inList[n]);
       rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n]) * chips); ctx.fill();
+      // at rest in a slot, it can carry the slot's number too, dark and faint on its colour
+      if ((q.idx === 'both' || q.idx === 'filled') && inList[n] >= 1 && together <= 0 && Math.abs(at - Math.round(at)) < 0.02) wText(ctx, String(Math.round(at)), R[0] + R[2] / 2, R[1] + R[3] / 2 + 1, { px: sw * 0.6, family: MONO, weight: 600, color: C.bg, a: 0.5 * al * chips, align: 'center' });
     }
     // the pixel's colour, all of it at once: it comes out of where they met
     if (hits.length && shown > 0.003 && exact < 1) { const R = lerpRect(meet, [px, py, cw, ch], grown); rr(ctx, R[0], R[1], R[2], R[3], 4 * (1 - grown)); ctx.fillStyle = rgba(tqBlendRgb(hits), al * shown); ctx.fill(); }
