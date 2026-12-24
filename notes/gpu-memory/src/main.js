@@ -39,7 +39,7 @@ const loopT = (key) => TIME - (LOOPS[key] ?? TIME);
 function runBeat(k) { try { Promise.resolve(BEATS[k].run()).catch((err) => console.error(err)); } catch (err) { console.error(err); } }
 async function presGo(k, play) {
   k = clamp(k, 0, BEATS.length - 1); PRES.paused = false;
-  if (k === 0 && play) { TIME = 0; LOOPS = {}; }
+  if (k === 0 && play) { TIME = 0; LOOPS = {}; presStart(); }
   if (play && k === PRES.beat + 1 && !tweening('pres')) { PRES.beat = k; LOOPS_OLD = {}; runBeat(k); return; }
   dropTweens('pres'); PRES.gen++;
   Object.assign(PS, PS_DEFAULTS()); LOOPS_OLD = LOOPS; LOOPS = {};
@@ -90,7 +90,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 // ---- the loop ----
 let last = 0, raf = 0;
 function step(dt) {
-  if (PRES.on) { if (!PRES.paused) { TIME += dt; tick(dt); } }
+  if (PRES.on) { if (!PRES.paused) { TIME += dt; tick(dt); presTick(dt); } }
   else { tick(dt); benchStep(dt); }
   ctx0.setTransform(K, 0, 0, K, 0, 0);
   ctx0.fillStyle = C.bg; ctx0.fillRect(0, 0, W, H);
@@ -130,6 +130,8 @@ async function renderFrame(grab = true, type = 'image/png', quality) {
   while (R.k < R.beats.length && R.beats[R.k].t <= t + 1e-9) await presGo(R.beats[R.k++].i, true);
   step(R.f ? 1 / R.fps : 0); R.f++;
   await new Promise((r) => setTimeout(r, 0));   // what a beat does next (after a tween lands) goes on before the next frame
+  // the castle's picture comes back from the GPU a moment after it is asked for: wait for this frame's, and draw the frame with it
+  if (LEGO.state === 'ready') { await LEGO.settled(); step(0); }
   return grab ? cv.toDataURL(type, quality) : null;
 }
 

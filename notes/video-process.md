@@ -11,19 +11,19 @@ Two videos were made this way:
 
 ## The order of work
 
-Erfan works in this order. Don't jump ahead: no presentation mode, script or slides while the visualizations are still being shaped, unless Erfan asks.
+Erfan, 24 Dec: "from now on when I'm writing script + animation directions you'll add it to the presentation mode with proper animations and transitions."
 
-1. **Visualizations.** Erfan describes the visualizations wanted. Build them as an artifact and iterate until they look right.
-2. **Script.** Erfan writes the transcript and the animation guides. Claude turns them into the working script, beat by beat, keeps the meaning of every sentence and suggests better wording (see "Narration").
-3. **Presentation mode.** Added on top of the finished visualizations: the video's beats, one key press each, in sync with the script. A beat is small: one thing appearing, fading, sliding in or moving.
-4. **Recording.** Erfan records the narration, then the presentation is recorded or rendered against it.
+1. **Script and directions.** Erfan writes the narration, with the animation directions in brackets after the phrase they belong to.
+2. **Into the script and into the video, in one go.** The draft goes into `script-drafts.md` and the beats into `script.md` (see "Narration"). Then every press becomes a beat of presentation mode, with the animation Erfan described and a proper transition from the beat before it. No waiting for a go-ahead, and no stop on the bench first. A press Erfan gave no animation for is still a beat, so the video's presses are the script's: it changes nothing until Erfan says what it shows.
+3. **The bench** is for what is still open: ways to compare when Erfan asks for ideas, or a picture that needs trying before it has a place in the script. What is settled lives in the video.
+4. **Recording.** Erfan records in the page, in presentation mode. Nothing is cut in from elsewhere: whatever the video shows has to be drawn in the page itself, live (Erfan, 24 Dec: "i won't cut anything myself everything I will record will be visible here").
 5. **Release.** Description, chapters, social texts, clip, thumbnail, blog post.
 
 ## Working in parallel
 
 Before starting, think about what to do first so that Erfan is never waiting on a long build.
 
-- When Erfan sends a draft, the script comes first: the draft into `script-drafts.md`, the beats into `script.md`, and the script written out in the chat in full. Only then the animations. Erfan works on the words while Claude builds.
+- When Erfan sends a draft, the script comes first: the draft into `script-drafts.md`, the beats into `script.md`, and what needs Erfan's eye said in the chat (a suggestion, a choice made for him). Then the beats, straight away. Erfan works on the words while Claude builds.
 - The script is never blocked by the animation. Read `script.md` again before changing it, and keep Erfan's edits.
 - Show the page early and often: a rough beat Erfan can react to beats a polished one an hour later.
 
@@ -43,7 +43,7 @@ Whether a new video reuses the volumetrics engine (`build.mjs`, the engine in `s
 ## Visualizations
 
 - The page opens on the bench, never on the video: a row of scenes, each a place to try one animation, with its own buttons and settings under the stage. Scenes don't have to be in the video's order or run into each other, and a prototype may never make it into the video. The video is a mode of the same page (<kbd>V</kbd>), as in the volumetrics page.
-- A new part of the script gets its scenes on the bench first. Its beats go into the video once Erfan has seen the pictures and kept them.
+- A part of the script Erfan has given directions for goes straight into the video's beats (see "The order of work"). Its pieces can also be scenes on the bench, to try settings on.
 - When it is open how to show something, build the ways side by side in one scene so Erfan can compare them, and write down which one the video uses.
 - Every element on screen has to help the viewer understand something. No labels, readouts, legends or decorations that the narration at that moment doesn't need. When in doubt, leave it out and say so.
 - Something is always moving. Even while Erfan talks over a picture that isn't changing, something on it changes or repeats until the next press: the particles wobble, the camera keeps going round, the animation that was just shown plays again and again, a value sweeps back and forth. A frame that sits perfectly still is a mistake unless Erfan asked for a hold.

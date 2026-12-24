@@ -11,6 +11,7 @@ Status words:
 
 ## Decisions
 
+- **24 Dec, later.** Script and animation directions go straight into presentation mode from now on (the process notes have the rule). The castle is drawn in the page with WebGPU, by a port of only the parts of the Lego artifact that the video shows; the camera is driven by the beats. Erfan records everything in the page and cuts nothing in. The cold open is the castle with the camera orbiting; it carries on in its card until 9b zooms into it. In the three quads, the image has its pixel grid again, and the crossed quads all meet in the same place. In the video: beats 1 to 28f, every press of the script.
 - **24 Dec.** The transparency section's direction, as narration and animation guides (drafts; script beats 9b and 20 to 28f). The left card enlarges and the castle remains. The camera orbits the castle, with no flicker and no MLAB: those are for the cold open only. Then the Lego artifact's own animations: random order, sorted back to front, the sort frozen and seen from the other side. Then the pieces move up, each on its own, and three quads (pink, yellow, blue) come in, evenly spaced: drawn back to front, with the image on the right; they go into each other and form a cross; a ray from one pixel and then another, stepped by hand. On the bench: Three quads (tab 13) and the Lego artifact, live (tab 14).
 - **23 Dec.** The transparency section is thought out (dictation in the drafts; steps in the flow at the end of script.md): a see-through Lego structure, also in the cold open; sorted back to front and why that isn't enough; four pieces of glass going through each other; a synced view of the screen with an array per pixel. Erfan's own artifact has the Lego scenes: "MLAB without an interlock", slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8 (live WebGPU; brick models; MLAB with and without the interlock, sorted, frozen sort, random order, exact per-pixel sort; a loupe and a flicker map).
 - **23 Dec.** "I'm not going to teach you these two algorithms in too much detail" opens Part 2, in Erfan's words. It needs a good bridge into the first example (three are offered under beat 9).
@@ -66,7 +67,7 @@ Things the video has already promised or shown. Each needs a place after L, or a
 
 ## Open questions for Erfan
 
-- **The castle in the video.** Beats 9b and 20 to 25 need the castle on the video's stage, driven by the presses. The live embed can't do that. Either the Lego renderer is copied into this page (then the card, the orbit, the orders and the pieces moving up are beats like any other), or those beats are recorded in the Lego artifact and cut into the video. Claude's pick: copy it in.
+- **The flicker after the cold open.** MLAB and its flicker stay on in the castle's card through the intro and stop when the video goes into the castle (9b). Or should they stop at beat 2, when the first word is said?
 - **The image beside the three quads, once they cross.** As drawn object by object (pink on top everywhere, wrong on one side), or as it should look (a seam down the middle)? The bench has both; it opens on the first.
 
 1. **The interlock's name.** Which one goes on screen? Direct3D calls it rasterizer ordered views, Metal raster order groups, Intel shipped it first as PixelSync, AMD's hardware name is primitive ordered pixel shading, and OpenGL and Vulkan say fragment shader interlock.

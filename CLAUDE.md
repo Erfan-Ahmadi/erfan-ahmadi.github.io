@@ -31,7 +31,7 @@ Quality:
 
 ## Videos
 
-Before any work on a YouTube video (its visualizations, script, presentation mode, recording or release texts), read `notes/video-process.md`. The order is: visualizations as an artifact until they look right, then the script, then presentation mode in sync with it.
+Before any work on a YouTube video (its visualizations, script, presentation mode, recording or release texts), read `notes/video-process.md`. Erfan writes the script with its animation directions; both go into the video's script and straight into its presentation mode, every press a beat with proper animations and transitions. The bench of prototypes is for ideas and comparisons.
 
 ## Commands
 

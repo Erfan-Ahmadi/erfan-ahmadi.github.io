@@ -5,9 +5,10 @@
 // another, is stepped through them: pink, yellow, blue on one side; blue, yellow, pink on the other.
 // Depth runs along X, the image plane stands at X = 0 (Z across it, to the left; Y up), the camera's eye at X = -E.
 // While they stand apart the quads are shifted sideways and up or down, so the image shows some of each; as they go
-// into each other they come onto one upright line.
+// into each other they all come to the same place, and cross on one upright line through it.
+// The image is cut into pixels, 20 across and 14 down, and the two pixels the rays go through are two of those.
 const TQ = { E: 330, A: 150, B: 105, w: 170, h: 112, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-50, 0, 80], cols: [3, 1, 0], alpha: 0.6,
-  ox: 440, oy: 640, s: 1.25, out: [1262, 340, 600, 420], pix: [[0.37, 0.5], [0.63, 0.5]] };
+  ox: 440, oy: 640, s: 1.25, out: [1262, 340, 600, 420], grid: [20, 14], pix: [[7, 6], [12, 6]] };
 // when things happen in the loop; the ray's steps are what a key press will do in the video
 const TQT = { morph: [1.5, 2.7], draw: [3.2, 4.4, 5.6], fade: 0.6, cross: [7.3, 9.3], ray: [10.0, 14.9], steps: [[10.4, 11.8, 13.2], [15.3, 16.7, 18.1]], step: 0.6, T: 21.6 };
 const tqP = (X, Y, Z) => [TQ.ox + TQ.s * (0.6 * X - 0.78 * Z), TQ.oy - TQ.s * (0.17 * X + 0.97 * Y + 0.15 * Z)];
@@ -15,7 +16,7 @@ const tqFar = (p) => 0.78 * p[0] - 0.23 * p[1] + 0.6 * p[2];   // how far a poin
 // The quads when they are k of the way into each other: each one's centre, the direction along it, its slope dX/dZ.
 function tqGeo(k) {
   return [0, 1, 2].map((i) => {
-    const phi = (i - 1) * TQ.theta * k, c = [lerp(TQ.depth[i], TQ.Xc, k), TQ.yoff[i] * (1 - 0.7 * k), TQ.zoff[i] * (1 - k)], hx = Math.sin(phi), hz = Math.cos(phi), m = hx / hz;
+    const phi = (i - 1) * TQ.theta * k, c = [lerp(TQ.depth[i], TQ.Xc, k), TQ.yoff[i] * (1 - k), TQ.zoff[i] * (1 - k)], hx = Math.sin(phi), hz = Math.cos(phi), m = hx / hz;
     return { i, c, hx, hz, m, K: c[0] + TQ.E - m * c[2] };
   });
 }
@@ -43,7 +44,7 @@ function tqClip(poly, axis, lo, hi) {   // the part of a polygon with lo <= p[ax
 const tqPath = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, n) => (n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
 // The image, in a frame: the quads as the camera sees them, each as far in as a[i] says. Drawn object by object, back
 // to front (blue, yellow, pink), the way they were sorted while they stood apart; or exact, every pixel in its own order.
-function tqImage(ctx, F, G, a, exact, alpha = 1) {
+function tqImage(ctx, F, G, a, exact, alpha = 1, grid = 1) {
   if (alpha <= 0.003) return;
   tqPath(ctx, F); ctx.fillStyle = hexA(C.panel, alpha); ctx.fill();
   const polys = G.map((q) => tqCorners(q).map(tqUV)), sAt = (q, z0) => q.K / (TQ.E - q.m * z0);
@@ -58,6 +59,11 @@ function tqImage(ctx, F, G, a, exact, alpha = 1) {
       tqPath(ctx, p.map(([u, v]) => tqMap(F, u, v))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], TQ.alpha * a[i] * alpha); ctx.fill();
     }
   }
+  // its pixels
+  const [gx, gy] = TQ.grid; ctx.beginPath();
+  for (let i = 1; i < gx; i++) { const a0 = tqMap(F, i / gx, 0), a1 = tqMap(F, i / gx, 1); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); }
+  for (let j = 1; j < gy; j++) { const a0 = tqMap(F, 0, j / gy), a1 = tqMap(F, 1, j / gy); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); }
+  ctx.lineWidth = 1; ctx.strokeStyle = hexA(C.fg, 0.16 * alpha * grid); ctx.stroke();
   tqPath(ctx, F); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg2, 0.8 * alpha); ctx.stroke();
 }
 // The camera, as the picture's viewer sees it: a body and, in front of it, a lens barrel that widens towards the scene.
@@ -70,47 +76,53 @@ function tqCamera(ctx) {
     tqPath(ctx, f.map((p) => tqP(...p))); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = C.fg; ctx.stroke();
   });
 }
-// where a ray has got to at time t: on the image plane until its first step, then from one thing it meets to the next
-function tqReach(ray, t, steps) {
-  let s = 1, met = 0;
-  ray.hits.forEach((hit, n) => { if (n < steps.length) { const p = seg(t, steps[n], steps[n] + TQT.step); s = lerp(s, hit.s, p); if (p >= 1) met = n + 1; } });
-  return { s, met };
-}
-function drawQuads(ctx, t, cfg = {}) {
-  const k = seg(t, TQT.cross[0], TQT.cross[1]), G = tqGeo(k), fadeAll = wFade(t, TQT.T, 0.6), E = [-TQ.E, 0, 0];
-  const drawn = TQT.draw.map((t0) => seg(t, t0, t0 + TQT.fade, linear)), inImage = [drawn[2], drawn[1], drawn[0]];   // blue is drawn first, pink last
-  const plane = tqPlaneFrame(), morph = seg(t, TQT.morph[0], TQT.morph[1]), exact = cfg.image === 'exact';
-  ctx.save(); ctx.globalAlpha *= fadeAll; ctx.lineCap = 'round';
+// A pixel of the image, by column and row: its middle, and its corners.
+const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5) / gx, (r + 0.5) / gy], cell: [[c / gx, r / gy], [(c + 1) / gx, r / gy], [(c + 1) / gx, (r + 1) / gy], [c / gx, (r + 1) / gy]] }; };
+// The scene in a given state. q: a (how far all of it is in); morph (the image's copy on its way to the right, 0 to
+// 1); drawn (how far each quad is into the image: blue, yellow, pink, the order they are drawn in); cross (how far
+// the quads are into each other); rays ([{ on, step }] for the two pixels: on, the pixel and its ray showing; step,
+// how many of the quads the ray has got to, 0 to 3, a part of a step being a ray on its way); exact (the image with
+// every pixel in its own order, not as drawn).
+function tqDraw(ctx, q) {
+  if (q.a <= 0.003) return;
+  const G = tqGeo(q.cross), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]], plane = tqPlaneFrame();
+  ctx.save(); ctx.globalAlpha *= q.a; ctx.lineCap = 'round';
   // the camera, and the edges of what it sees, to its image plane
   const eye = tqP(...E);
   ctx.strokeStyle = hexA(C.fg, 0.2); ctx.lineWidth = 1.5; ctx.beginPath(); for (const c of plane) { ctx.moveTo(eye[0], eye[1]); ctx.lineTo(c[0], c[1]); } ctx.stroke();
   tqCamera(ctx);
   // the image plane, with the image on it
-  tqImage(ctx, plane, G, inImage, exact);
+  tqImage(ctx, plane, G, inImage, q.exact);
   // the quads: each in two halves, the far halves first, so they show how they go through each other
-  const halves = G.flatMap((q) => [-1, 1].map((half) => ({ q, pts: tqCorners(q, half) })));
-  halves.sort((f, g) => g.pts.reduce((n, p) => n + tqFar(p), 0) - f.pts.reduce((n, p) => n + tqFar(p), 0)).forEach(({ q, pts }) => { tqPath(ctx, pts.map((p) => tqP(...p))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[q.i]], 0.34); ctx.fill(); });
-  G.forEach((q) => {
-    const now = bump(t, TQT.draw[2 - q.i], TQT.fade + 0.5);   // lit while it is the one being drawn
-    tqPath(ctx, tqCorners(q).map((p) => tqP(...p))); ctx.lineWidth = 2.5 + 3.5 * now; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[q.i]], C.fg, 0.55 * now, 0.95); ctx.stroke();
+  const halves = G.flatMap((quad) => [-1, 1].map((half) => ({ quad, pts: tqCorners(quad, half) })));
+  halves.sort((f, g) => g.pts.reduce((n, p) => n + tqFar(p), 0) - f.pts.reduce((n, p) => n + tqFar(p), 0)).forEach(({ quad, pts }) => { tqPath(ctx, pts.map((p) => tqP(...p))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[quad.i]], 0.34); ctx.fill(); });
+  G.forEach((quad) => {
+    const p = q.drawn[2 - quad.i], now = p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0;   // lit while it is the one being drawn
+    tqPath(ctx, tqCorners(quad).map((pt) => tqP(...pt))); ctx.lineWidth = 2.5 + 3.5 * now; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[quad.i]], C.fg, 0.55 * now, 0.95); ctx.stroke();
   });
-  if (k > 0.5) { const top = tqP(TQ.Xc, TQ.h + 40, 0), bot = tqP(TQ.Xc, -TQ.h - 32, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(k, 0.5, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
+  if (q.cross > 0.5) { const top = tqP(TQ.Xc, TQ.h + 30, 0), bot = tqP(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
-  const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], morph), lerp(p[1], out[n][1], morph)]);
-  if (morph > 0) tqImage(ctx, F, G, inImage, exact);
+  const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);
+  if (q.morph > 0) tqImage(ctx, F, G, inImage, q.exact);
   // two pixels, a ray through each, stepped from one thing it meets to the next
-  TQ.pix.forEach((px, n) => {
-    const on = seg(t, TQT.ray[n], TQT.ray[n] + 0.4); if (on <= 0.003) return;
-    const ray = tqRay(G, px), { s, met } = tqReach(ray, t, TQT.steps[n]), d = 0.034, cell = [[px[0] - d, px[1] - d * 1.43], [px[0] + d, px[1] - d * 1.43], [px[0] + d, px[1] + d * 1.43], [px[0] - d, px[1] + d * 1.43]];
+  TQ.pix.forEach((at, n) => {
+    const { on, step } = q.rays[n]; if (on <= 0.003) return;
+    const px = tqPixel(at), ray = tqRay(G, px.mid), stops = [1, ...ray.hits.map((hit) => hit.s)], i = Math.min(Math.floor(step), stops.length - 2), s = lerp(stops[i], stops[i + 1], clamp(step - i, 0, 1));
     const p1 = tqP(...ray.at(1)), ps = tqP(...ray.at(s));
     ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
     if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
     ray.hits.forEach((hit, j) => {
-      const pop = backOut(clamp((t - TQT.steps[n][j] - TQT.step + 0.08) / 0.25, 0, 1)); if (j >= TQT.steps[n].length || pop <= 0.01) return;
+      const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01) return;
       const h = tqP(...ray.at(hit.s)); ctx.beginPath(); ctx.arc(h[0], h[1], 12 * pop, 0, TAU); ctx.fillStyle = hexA(OIT.cols[TQ.cols[hit.i]], on); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
     });
-    for (const frame of [plane, out]) { tqPath(ctx, cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === out ? 4 : 3; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }
+    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }
   });
   ctx.restore();
+}
+// The bench's loop: the scene's state at time t.
+function drawQuads(ctx, t, cfg = {}) {
+  const stepsOf = (n) => TQT.steps[n].reduce((sum, t0) => sum + seg(t, t0, t0 + TQT.step), 0);
+  tqDraw(ctx, { a: wFade(t, TQT.T, 0.6), morph: seg(t, TQT.morph[0], TQT.morph[1]), drawn: TQT.draw.map((t0) => seg(t, t0, t0 + TQT.fade, linear)), cross: seg(t, TQT.cross[0], TQT.cross[1]),
+    rays: [0, 1].map((n) => ({ on: seg(t, TQT.ray[n], TQT.ray[n] + 0.4), step: stepsOf(n) })), exact: cfg.image === 'exact' });
 }
 const tqMoments = () => [TQT.morph[1] + 0.1, ...TQT.draw.map((v) => v + TQT.fade + 0.1), TQT.cross[1] + 0.1, ...TQT.steps.flat().map((v) => v + TQT.step + 0.3)].sort((a, b) => a - b);

@@ -139,3 +139,23 @@ But that's not the only problem with sorting objects, let me show you  a simpler
 here everything looks fine (I want to eventualy to go towards something similar to 2C but you need to work on it more, camera instead of eye, the image  plane and everything else is cluttered, but we should start with evenly spaced and drawn one at a time from back to front with respect to camera, maybe showing the final image  on the right similar to 2B synced with the camera view, but higher res not pixelated, maybe also the image plane transitions and duplicates and morphs into that image output on the right), but as soon as your objects start intesecting or going inside eachother (the 3 quads go into eachother and form a cross shape thing), there is no 1 Correct order. a pixel here sees pink first, then yellow, then blue
 but a pixel here sees blue first, then yellow, then pink (the ray moves forward step by step as I name colors, similar to 2C but steps controlled by me)
 ```
+
+## Into presentation mode, the castle in the cold open, and the quads (24 Dec, four messages)
+
+```text
+I want you to reflect what I wrote in the actual presentation  mode with proper navigation, also in 13 camera view I'd like the pixel to have grid which you removed and for simplcity I want the intersected version to all meet in the same place.
+and the cold open should have the castle camera orbitting around it. and then carried on until we zoom into it and follows what I directed in the last message
+```
+
+```text
+so from now on when I'm writing script + animation directions you'll add it to the presentation mode with proper animations and transitions.
+```
+
+```text
+> For those castle beats, do you want me to copy the Lego renderer into this page so presses drive it (my pick), or will you record them in the Lego artifact and cut them in?
+yea copy only the parts that matter and I want to show, it'll be basically webgl/webgpu inside the presentation but no camera control. i won't cut anything myself everything I will record will be visible here
+```
+
+```text
+push whatever you have
+```

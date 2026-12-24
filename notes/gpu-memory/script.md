@@ -4,7 +4,7 @@ Each numbered beat is one key press in presentation mode (<kbd>→</kbd> next, <
 
 How to read a beat:
 
-- `[...]` after the number is the animation, in Erfan's words. `[Animation: to fill in.]` is a place for Erfan to describe one.
+- `[...]` after the number is the animation, in Erfan's words. `[Animation: to fill in.]` is a place for Erfan to describe one. Its press is in the video all the same, and changes nothing yet.
 - `>` is the narration, in Erfan's words. `(to be written: ...)` is a note from the draft where the words don't exist yet.
 - `Suggested:` is a wording offered and not accepted. It becomes part of the script only when Erfan moves it into the `>` line.
 
@@ -12,7 +12,7 @@ The drafts, word for word, are in script-drafts.md.
 
 ## Cold open: before the first word
 
-**1.** [Plays by itself, before the first word, with no explanation. Left: order-independent transparency. Four quads in four colours, one behind the other, see-through, fading in numbered in the order they are drawn. A ray through one pixel crosses them, and the points where it does go to a row of threads, which read and change an array of four entries, each inserting itself in the right place. Right, on a card: the chained scan, as a network. Two blocks scan in parallel, then the next block waits and adds the previous results in a pass underneath.]
+**1.** [Plays by itself, before the first word, with no explanation. Left: the castle, the camera orbiting around it. The flickering and MLAB are only here, in the cold open. The castle carries on until we zoom into it. Right, on a card: the chained scan, as a network. Two blocks scan in parallel, then the next block waits and adds the previous results in a pass underneath.]
 > (no narration)
 
 ## Part 1: the same conversation, twice
@@ -85,7 +85,7 @@ Suggested: And if you didn't sort every frame, you'd get these weird looks again
 
 The video's outline, from Erfan's outlines. Reorder, cut or add lines here; nothing below is read into the notes.
 
-1. **Cold open.** Transparency and the chained scan, no words. The Lego structure of section 3 goes in here too. (beat 1)
+1. **Cold open.** The castle, the camera orbiting it, flickering (MLAB), and the chained scan; no words. The castle carries on in its card until 9b. (beat 1)
 2. **Intro.** The same conversation with two people; it applies to other algorithms; the common theme; the goals. (beats 2 to 8h)
 3. **Transparency: the traditional way.** (beats 9b, 20 to 24)
    - The left card enlarges, the other examples fade, the castle remains. The camera orbits it. No flickering and no MLAB yet: that was only in the cold open.

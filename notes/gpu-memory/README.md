@@ -4,7 +4,7 @@ The animations for the video about GPU memory, told through two conversations: o
 
 `gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it.
 
-The page opens on the **bench**: separate scenes, each a place to try an animation, not in the video's order. What works goes into the **video** (<kbd>V</kbd>), which plays the beats of `script.md`, one key press each. So far the video has the cold open and part 1 (beats 1 to 8e); part 2 is on the bench only.
+The page opens on the **bench**: separate scenes, each a place to try an animation, not in the video's order. The **video** (<kbd>V</kbd>) plays the beats of `script.md`, one key press each: every press marked in the script is a beat, in the script's order. So far that is the cold open, part 1, and part 2 up to the two rays (beats 1 to 28f). A press whose animation the script leaves to be filled in changes nothing yet.
 
 ## Build
 
@@ -24,11 +24,12 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 - `src/pixels.js`: the slice through the glass, and the pixels sending fragments to a pool of threads.
 - `src/ways.js`: the compare view (several ways of showing one thing, as tiles) and what the ways share. `src/ways-order.js`, `ways-pixel.js`, `ways-buffer.js`, `ways-threads.js` and `ways-race.js` hold the ways of each part; `ways-end.js` names the parts and adds, last in each, what was built before.
 - `src/quads.js`: the three quads: a camera, its image plane, the image beside it, the quads crossing, and two rays stepped through them.
+- `src/lego.js`, `src/lego-wgsl.js`: the castle, drawn with WebGPU (see "The castle" below).
 - `src/intro.js`: the video's beats so far, and where things sit on its stage.
 - `src/bench.js`: the bench's scenes, their buttons and settings, its keys.
 - `src/notes.js`: the notes window.
 - `src/main.js`: the stage, the clock, the video, the keys, and the hooks for rendering to a file.
-- `build.mjs` puts them into the shell in that order, as they are, with the fonts as data URIs and the narration read from `script.md`. It warns when a beat on the page has no press in the script, or the other way round: part 2's presses warn until its beats are built.
+- `build.mjs` puts them into the shell in that order, as they are, with the fonts as data URIs, the narration read from `script.md`, and the castle's data from `lego/`. It warns when a beat on the page has no press in the script, or the other way round.
 
 ## The bench
 
@@ -60,7 +61,8 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 11 | Coherency | Two threads taking turns, a cache each, one memory: the yellow fragment first, the blue one, in front of it, second. Three ways it plays out. A write stays in its cache: blue never sees yellow, and later one lands on top of the other in memory (which one, changes every loop). A read of an old copy: yellow's write reaches memory, and blue is served from a copy made before it. Coherent: writes are sent on and reads go to memory, and the pixel comes out right. | What happens. | L |
 | 12 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. | A, and after L |
 | 13 | Three quads | Script beats 25 to 28f. A camera, its image plane and three see-through quads (pink nearest, then yellow, then blue), and beside them the image the camera gets: a copy of the image plane that leaves it and straightens out. The quads are drawn into the image one at a time, back to front. Then they go into each other and form a cross, and a ray from one pixel, then from another, steps from one quad to the next: pink, yellow, blue on one side; blue, yellow, pink on the other. <kbd>←</kbd> <kbd>→</kbd> step through it, one ray step at a time. | The image: as drawn object by object, back to front (pink ends up on top everywhere), or as it should look, every pixel in its own order. | flow 4 |
-| 14 | Lego (live) | Erfan's artifact "MLAB without an interlock", shown live in place of the stage by the app's embed: the castle and the other models, MLAB with and without the interlock, sorted, random and frozen order. It runs only inside the Claude app; the built page opened from disk shows a link to it. The video (<kbd>V</kbd>) takes it away while it plays. | Its own. | flow 3 |
+| 14 | Castle | The castle as the video draws it, on the whole stage: WebGPU in the page (below). Buttons play what the beats use: the pieces appearing in drawing order, the sort frozen, the camera going to the other side, the pieces leaving upwards. | Drawn with MLAB without the interlock, or ordinary blending with the pieces sorted or in a random order; the camera going round; resolution; MLAB's layers and race window; opacity. | flow 1, 3 |
+| 15 | Lego (live) | Erfan's artifact "MLAB without an interlock", shown live in place of the stage by the app's embed: the castle and the other models, MLAB with and without the interlock, sorted, random and frozen order. It runs only inside the Claude app; the built page opened from disk shows a link to it. The video (<kbd>V</kbd>) takes it away while it plays. | Its own. | flow 3 |
 
 The scenes with caches are a model, not a diagram of any one GPU.
 
@@ -68,7 +70,7 @@ Every scene loops. Its clock and length are under the stage.
 
 | Key | On the bench |
 |---|---|
-| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 14. |
+| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 15. |
 | <kbd>A</kbd>–<kbd>E</kbd> | In a tab of ways: that way alone; the same letter again, all of them. |
 | <kbd>Space</kbd> | Pause; again to go on. |
 | <kbd>R</kbd> | Start the scene's loop again. |
@@ -78,7 +80,18 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
-`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads` and `#lego` at the end of the address open that tab.
+`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle` and `#lego` at the end of the address open that tab.
+
+## The castle
+
+The video's castle is drawn in the page with WebGPU, by a cut-down port of Erfan's artifact "MLAB without an interlock" (its version 1798011780-d70a). The live embed on tab 15 is that artifact itself; it can't be used on the video's stage, which needs to draw over it, drive it from the presses and step it frame by frame.
+
+- **What was ported:** the model code, the camera, the opaque pass, MLAB with nothing guarding the read-modify-write (the flicker), and ordinary blending with the pieces drawn back to front or in a random order. The shaders in `src/lego-wgsl.js` are the artifact's, but for the lines marked "added" or "changed".
+- **What was left out:** its controls, the other models, the split view, the loupe, the flicker map, the interlocked MLAB and the exact sort.
+- **What was added:** the pieces leaving upwards one by one, the top of the castle first; a colour behind the model, so its picture has no edge on the stage; and the picture read back from the GPU into an ordinary 2D canvas (`LEGO.canvas`), a frame or two after it is asked for, which the stage draws like any other picture.
+- **The data:** `lego/castle.json` is Erfan's model and `lego/parts.json` the parts it is built from, both as they are in the artifact. The parts are LDraw's ([ldraw.org](https://www.ldraw.org), CC BY 2.0): the video's description has to credit them.
+- **Where there is no WebGPU** the cold open shows the transparency picture it had before, and from beat 9b a line says the castle can't be drawn.
+- **The flicker** is a race between fragments on a real GPU. A software renderer shades pixels strictly in order, so it shows none: that is what the checks here ran on.
 
 ## The video
 
@@ -110,11 +123,11 @@ node align.mjs --html ../../gpu-memory/gpu-memory-video.html --transcript out/wo
 node render.mjs --html ../../gpu-memory/gpu-memory-video.html --timeline out/timeline.json --out out/video.mp4
 ```
 
-The page has been stepped frame by frame through these hooks, at 1920 × 1080. Neither tool has been run on it yet: there is no recording to align.
+The page has been stepped frame by frame through these hooks, at 1920 × 1080. Each frame waits for the castle's picture to come back from the GPU before it is taken. Neither tool has been run on it yet: there is no recording to align, and the machine that renders needs WebGPU.
 
 ## Not built yet
 
-- The castle on the video's stage (beats 9b and 20 to 25): the left card with the castle in it, the orbit, the wrong order, the sort, the frozen sort, and the pieces moving up as the three quads come in. The live embed can't be used for that: it has a frame and a footer of its own, nothing can be drawn over it, and it can't be stepped frame by frame. It needs the Lego renderer inside this page.
+- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20 and 21 are presses that change nothing yet.
+- Beats 3b, 8b and 8c were drawn for the transparency picture's array. With the castle in the card, what hung off that array hangs off the middle of the card's lower edge.
 
-- Part 2's beats in the video (they are on the bench).
-- Everything after beat 18b of the script.
+- Everything after beat 28f.

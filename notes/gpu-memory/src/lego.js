@@ -142,7 +142,7 @@ const LEGO = (() => {
       const height = Array.from({ length: M.N }, (_, i) => M.mid[i * 3 + 1] + 90 * rnd());   // the top of the castle leaves first, give or take
       M.rank = new Uint32Array(M.N); Array.from({ length: M.N }, (_, i) => i).sort((a, b) => height[b] - height[a]).forEach((i, turn) => { M.rank[i] = turn; });
       api.N = M.N; api.state = 'ready';
-    } catch (err) { api.state = 'failed'; api.why = String(err.message || err); console.error('Lego: ' + api.why); }
+    } catch (err) { api.state = 'failed'; api.why = String(err.message || err); console.warn('Lego: ' + api.why); }
     return api.state;
   }
   const group = (layout, ...res) => device.createBindGroup({ layout, entries: res.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) });
@@ -222,21 +222,22 @@ const LEGO = (() => {
 })();
 
 // The colour of a piece of the stage, as the castle's shader wants what is behind it: linear rgb.
-const legoBack = (hex) => hexRgb(hex).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+const legoBack = (rgb) => rgb.map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
 // The castle in rect r of the stage. The picture is always made for the whole stage (so nothing is made anew while a
 // rect grows or moves) and placed so that the castle fits r, on the colour given as behind it. o is LEGO.render's, with:
-// a (how far it is in), radius (rounded corners), behind (that colour, as hex), res (the picture's pixels to one stage
+// a (how far it is in), radius (rounded corners), behind (that colour, as hex or as [r, g, b]), res (the picture's pixels to one stage
 // unit, at most; 1 unless said). False while there is no picture to draw: no WebGPU here, or it is still on its way.
 const LEGO_FIT = 0.87;   // how much of the picture's width the castle and its baseplate take, at most, as the camera goes round
 function drawLego(ctx, r, o) {
   if (LEGO.state !== 'ready') return false;
   if ((o.a ?? 1) <= 0.003) return true;
-  const s = Math.min(K, o.res || 1) * (FAST ? 0.6 : 1), behind = o.behind || C.bg;
+  const s = Math.min(K, o.res || 1) * (FAST ? 0.6 : 1), behind = Array.isArray(o.behind) ? o.behind : hexRgb(o.behind || C.bg);
   try { if (!LEGO.render({ ...LEGO.VIEW0, ...o, back: legoBack(behind), w: W * s, h: H * s })) return false; } catch (err) { console.error(err); return false; }
   if (!LEGO.shown) return false;
   const k = Math.min(r[3] / H, r[2] / (LEGO_FIT * W)), w = W * k, h = H * k;
   ctx.save(); rr(ctx, r[0], r[1], r[2], r[3], o.radius || 0); ctx.clip(); ctx.globalAlpha *= o.a ?? 1;
-  ctx.fillStyle = behind; ctx.fillRect(r[0], r[1], r[2], r[3]);
-  ctx.imageSmoothingEnabled = (o.pixel || 1) <= 1; ctx.drawImage(LEGO.canvas, r[0] + (r[2] - w) / 2, r[1] + (r[3] - h) / 2, w, h); ctx.restore();
+  ctx.fillStyle = rgba(behind); ctx.fillRect(r[0], r[1], r[2], r[3]);
+  ctx.imageSmoothingEnabled = (w * K) / LEGO.canvas.width < 1.5;   // big pixels stay sharp-edged; a picture made smaller is smoothed
+  ctx.drawImage(LEGO.canvas, r[0] + (r[2] - w) / 2, r[1] + (r[3] - h) / 2, w, h); ctx.restore();
   return true;
 }
