@@ -145,9 +145,9 @@ const BEATS = [
   { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.0, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
-  // "but we have missed something important here, who fills in these lists?": nothing changes, the loop carries on
-  // filling them by itself
-  { n: '36', name: 'who fills in these lists', run: still },
+  // "but we have missed something important here, gpu issues threads for every pixel each quad covers": nothing changes
+  // yet, the loop carries on
+  { n: '36', name: 'we have missed something', run: still },
   // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D). First the loop's
   // picture goes and comes back as the camera view with the image's pixels under it and the GPU's threads on the right;
   // the pixels are plain ("we shouldn't even have a color array thing, it's showing rasterizer output": no lists in
@@ -157,7 +157,7 @@ const BEATS = [
     Object.assign(PS, { gif: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
     tw('thA', 1, 0.45); await tw('quadsA', 1, 0.45);
     loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
-  { n: '36c', name: '40 for the yellow quad', run: () => tw('thY', 1, 2.6, { ease: linear }) },
+  { n: '36c', name: 'yellow covers 40: 40 threads', run: () => tw('thY', 1, 2.6, { ease: linear }) },
   { n: '36d', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
   // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
   { n: '36e', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },

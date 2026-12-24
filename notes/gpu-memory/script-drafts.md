@@ -329,3 +329,13 @@ remember this is supposed to be fullscreen captured for a youtube video, things 
 ```text
 add the above to the rules and whatever
 ```
+
+## Erfan's pushed edit: "some script edits" (24 Dec, commit a6087ab)
+
+The lines at beats 36 and 36b to 36e, as he left them:
+
+```text
+But we have missed something important here, gpu issues threads for every pixel each quad coverts
+
+The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] yellow covers 40 so it issues 40 threads for it, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
+```
