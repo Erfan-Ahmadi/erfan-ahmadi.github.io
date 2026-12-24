@@ -138,13 +138,39 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 > We basically added a lock around this process, so that only one thread accesses the array at a time.
 
 **43.** [Add a lock and unlock icon: the original lock thing, with the icons the same size.]
-> This is where things get interesting, and GPU specific... In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
+> In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
 
 **44.–44i.** [Continue what we did before, but make each step navigable; no repeat of what happens. When yellow is inserting, an animation pushes pink to the other slot. Built: with yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]
 > Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write.
 
 **45.** [Aside: the sticky is thinking "But why?!". The threads this time have a lock, the memory is still flickering, and the camera setup once again turns into the flickering castle. The code is traced, but in order: first the blue one, then the pink, then the yellow, and then all the way back.]
 > But we still get the flickering.
+
+**46.** [Everything except the threads and the memory they connect to fades away. Built: the race stops, and the list is no longer picked out in memory until 49 shows it.]
+> This is where things start to get interesting, and GPU specific.
+
+**47.–47b.** [Highlight the three threads with a rect around them or something; then highlight the GPU memory.]
+> Well, the whole setup with a bunch of threads [47b] and the GPU memory is not the whole truth.
+Suggested: The picture we've had all along, a bunch of threads [47b] and the GPU memory, is not the whole truth. (says the old picture was wrong all along)
+
+**48.** [Animation: to fill in. Built: the cache levels come in between the threads and memory, a small one under each thread and a larger one they share, because the next press copies the list into them.]
+> GPUs and cores within them have multiple cache levels; the caches closer to the cores are smaller but faster to access.
+Suggested: A GPU, and every core inside it, has several levels of cache. The closer a cache is to a core, the smaller it is, and the faster it is to reach. (one idea a sentence)
+
+**49.–49b.** [Show (fade in) the empty list in GPU memory; then copy it into the caches.]
+> Now your list doesn't live just in a single place: [49b] copies of it could live in each cache level.
+Suggested: So your list doesn't live in just one place. [49b] Copies of it could live at every cache level. (two short sentences)
+
+**50.** [Animation: to fill in.]
+> Let's see how that becomes problematic here.
+Suggested: Let's see why that's a problem here. (plainer)
+
+**51.** [Animation: to fill in.]
+> (to be written: some examples to show this better)
+
+**52.** [Animation: to fill in.]
+> You didn't have to worry about this on the CPU as a programmer, because CPUs make sure your loads and stores are coherent. But when programming on a GPU, you need to handle that yourself, or at least care about it...
+Suggested: On a CPU you never had to worry about this as a programmer: the CPU makes sure your loads and stores are coherent. On a GPU you have to handle that yourself, or at least care about it. (the contrast first)
 
 ## Not in the script: the flow
 
@@ -158,7 +184,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 45; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 52; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue): this comes right after the crossing, before the rays (beats 27b to 27h). Then the two rays (28 to 28f). So what do we do when every pixel needs its own order? The rays' hits are numbered in their order (29), and move to their places in the array once it shows up (30). Each pixel keeps a list, sorted in the order to blend. Blue goes into the first position; yellow goes to the beginning for the pixels where it is in front of blue and to the end where it is behind; similarly for pink. Then the list is merged and blended in order into the final output image. (beats 27b to 34)
@@ -168,8 +194,10 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Nothing stops the three from reading the empty list, inserting themselves first, and storing: a list with a single element is left. A classic race condition. (beats 38 to 39)
    - Aside: "this is nothing new", and it is the exact reason for the flickering. But we fixed that and still had the flickering. (beats 40 to 41)
    - How we fixed it: a lock around this process, so that only one thread accesses the array at a time. (beat 42)
-   - This is where things get interesting, and GPU specific. In theory the lock should have fixed the flickering: blue would read, insert, write, then pink, then yellow. (beats 43 to 44i)
-   - But we still get the flickering. Aside: "But why?!" (beat 45; what comes after is to write)
+   - In theory the lock should have fixed the flickering: blue would read, insert, write, then pink, then yellow. (beats 43 to 44i)
+   - But we still get the flickering. Aside: "But why?!" (beat 45)
+   - This is where things start to get interesting, and GPU specific: the setup with a bunch of threads and the GPU memory is not the whole truth. There are multiple cache levels, smaller and faster the closer to the cores, and copies of your list could live in each. (beats 46 to 49b)
+   - How that becomes problematic here: examples (to be written). Then: on the CPU you didn't have to worry about this, because CPUs keep your loads and stores coherent; on a GPU you handle it yourself, or at least care about it. (beats 50 to 52; what comes after is to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

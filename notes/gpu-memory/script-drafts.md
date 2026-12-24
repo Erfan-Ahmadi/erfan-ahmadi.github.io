@@ -540,3 +540,22 @@ in 88 code will be traced but in order, first the blue one then the pink then th
 ```text
 in 86 when yellow is inserting it should have an animation to push pink the other slot
 ```
+
+## After "But why?!": not the whole truth, the caches (24 Dec)
+
+```text
+after "but why?"
+
+(everything except the threads and memory it connects to fades away)
+
+This is things start to get interesting and gpu specific
+
+Suggest better way to write this (basically showing this mindset was wrong all along and then showing the fuller version):
+well the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and the gpu memory (highlight the gpu memory) is not the whole truth. GPUs and cores within them have multiple cache levels, the caches closer to the cores are smaller but faster to access. 
+now your list (show/fadein empty list in gpu memory) doesn't live just in a single place, copies of it (copy into caches) could live in each cache level.
+let's see how that becomes problematic here
+... I make some examples to show this better
+then tell them you didn't have to worry about this on cpu as a programmer because the cpus make sure your loads and stores are coherent, but when programming on a gpu, you need to handle that yourself. or at least care about it...
+
+GPUs have multiple cache hierarchies and you
+```

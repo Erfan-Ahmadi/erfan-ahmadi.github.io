@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 45) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 52) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -59,6 +59,10 @@ const PS_DEFAULTS = () => ({
   lockIcons: 0, lockFlick: 0, why: 0,
   // think2: in the first aside the thought's words change to "This is a classic race condition"
   think2: 0,
+  // after the second aside: camA and ruleA (the camera view and the upright line by it, which go), thMid (the threads
+  // and memory in the middle of the stage), listA (the list picked out in memory), hiT and hiM (a frame round the
+  // threads, round memory), tier (the fuller picture, with the caches), copies (the list copied into them)
+  camA: 1, ruleA: 1, thMid: 0, listA: 1, hiT: 0, hiM: 0, tier: 0, copies: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -268,6 +272,30 @@ const BEATS = [
   { n: '45', name: 'but we still get the flickering: but why?!', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1, lockFlick: 1 }); loopStart('race');
     tw('aside', 1, 1.1); tw('asCastle', 1, 1.3, { ease: linear, delay: 0.3 }); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
+  // "after 'but why?' (everything except the threads and memory it connects to fades away) This is [where] things start
+  // to get interesting and gpu specific": the aside closes; the castle, the camera view and the figure go; the race
+  // stops and the list is no longer picked out; the threads and memory move to the middle of the stage
+  { n: '46', name: 'only the threads and memory: interesting, and GPU specific', run: async () => {
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('camA', 0, 0.35); tw('ruleA', 0, 0.35); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); tw('listA', 0, 0.5); tw('thMid', 1, 1.2, { delay: 0.15 });
+    await tw('runA', 0, 0.35); Object.assign(PS, { lockFlick: 0, lk0: 0, lk1: 0, lk2: 0, runA: 1 }); } },
+  // "well the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and
+  // the gpu memory (highlight the gpu memory) is not the whole truth"
+  { n: '47', name: 'a bunch of threads', run: () => tw('hiT', 1, 0.6) },
+  { n: '47b', name: 'and the GPU memory: not the whole truth', run: () => tw('hiM', 1, 0.6) },
+  // "GPUs and cores within them have multiple cache levels, the caches closer to the cores are smaller but faster to
+  // access": no direction for the picture. The next press copies the list into the caches, so they come in here: the
+  // cards get smaller and go up, memory goes down, and between them a small cache under each thread and a larger one
+  // they share
+  { n: '48', name: 'cache levels', run: () => { tw('hiT', 0, 0.4); tw('hiM', 0, 0.4); return tw('tier', 1, 1.7, { ease: linear, delay: 0.25 }); } },
+  // "now your list (show/fadein empty list in gpu memory) doesn't live just in a single place, copies of it (copy into
+  // caches) could live in each cache level"
+  { n: '49', name: 'your list, in GPU memory', run: () => tw('listA', 1, 0.7) },
+  { n: '49b', name: 'copies of it in each cache level', run: () => tw('copies', 1, 2.4, { ease: linear }) },
+  // "let's see how that becomes problematic here"; "... I make some examples to show this better"; then what a CPU
+  // does for you and a GPU does not: nothing changes yet
+  { n: '50', name: 'how that becomes problematic', run: still },
+  { n: '51', name: 'examples (to be written)', run: still },
+  { n: '52', name: 'on a CPU you did not have to worry', run: still },
 ];
 
 // ---- drawing ----
@@ -541,11 +569,12 @@ function drawBase(ctx) {
   // draw. It stands still, in its opening view: "the camera shouldn't move or orbit". The
   // camera view goes, the threads get smaller and move right to make room, and the castle comes in, large enough to see
   const cas = PS.asCastle > 0.003 && LEGO.state === 'ready' ? PS.asCastle : 0, Q = quadsNow();
-  tqDraw(ctx, cas > 0 ? { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) } : Q);
+  tqDraw(ctx, { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) * PS.camA });   // camA: after the second aside the camera view does not come back
   if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
-  ctx.save(); if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads') });
+  ctx.save(); if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
+  if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hiT: PS.hiT, hiM: PS.hiM, tier: PS.tier, copies: PS.copies });
   ctx.restore();
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
