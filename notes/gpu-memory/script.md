@@ -30,7 +30,7 @@ The drafts, word for word, are in script-drafts.md.
 > The other was about getting consistent, correct results with a global prefix sum on the GPU.
 
 **6.** [Aside.]
-> And it isn't just these two. What you learn here applies to any algorithm where many threads read and write the same memory.
+> And it isn't just these two. The conversations I had with them applies to any algorithm where many threads read and write the same memory.
 
 **6b.** [Erfan: naming examples and showing their animations here, to see it applies to more. To fill in later.]
 > (to be written: the examples, by name.)
