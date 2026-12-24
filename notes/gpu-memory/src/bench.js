@@ -200,15 +200,16 @@ defScene({
   id: 'castle', tab: 'Castle',
   defaults: CASTLE_CFG,
   draw: (ctx, st) => {
-    if (st.orbit && !BENCH.paused) st.yaw = LEGO.VIEW0.yaw + 0.22 * (st.clock || 0);
+    const now = st.clock || 0, dt = Math.max(0, now - (st.seen ?? now)); st.seen = now;
+    if (st.orbit && !(st.reveal > 0 && st.reveal < 1)) st.yaw += PRES_LEGO.rate * dt;   // the camera holds still while the pieces come in
     const ok = drawLego(ctx, [0, 0, W, H], { mode: st.mode, yaw: st.yaw, sortYaw: st.frozen ?? undefined, reveal: st.reveal, lift: st.lift, pixel: +st.pixel, k: +st.k, spin: st.spin, opacity: st.opacity });
     if (!ok) wText(ctx, LEGO.state === 'failed' ? `The castle can\u2019t be drawn here: ${LEGO.why}.` : 'Loading the castle\u2026', W / 2, H / 2, { px: 34, align: 'center' });
   },
   actions: [
-    { id: 'replay', label: 'Pieces appear in drawing order', primary: true, run: (st) => { st.lift = 0; st.reveal = 0; btween(st, 'reveal', 1, 8.5).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'replay', label: 'Pieces appear in drawing order', primary: true, run: (st) => { st.lift = 0; st.reveal = 0.0001; tween(st, 'reveal', 1, PRES_LEGO.appear, { ease: linear, tag: 'bench' }); } },
     { id: 'freeze', label: 'Freeze the sort', run: (st) => { st.frozen = st.frozen == null ? st.yaw : null; } },
     { id: 'other', label: 'Go to the other side', run: (st) => { st.orbit = false; btween(st, 'yaw', st.yaw + Math.PI, 2.6); } },
-    { id: 'lift', label: 'Pieces leave upwards', run: (st) => { st.reveal = 1; st.lift = 0; btween(st, 'lift', 1, 3.4).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'lift', label: 'Pieces leave upwards', run: (st) => { st.reveal = 1; st.lift = 0; tween(st, 'lift', 1, PRES_LEGO.leave, { ease: linear, tag: 'bench' }); } },
     { id: 'back', label: 'Bring it back', run: (st) => { st.lift = 0; st.reveal = 1; } },
   ],
   params: [

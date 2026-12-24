@@ -4,7 +4,7 @@ Each numbered beat is one key press in presentation mode (<kbd>→</kbd> next, <
 
 How to read a beat:
 
-- `[...]` after the number is the animation, in Erfan's words. `[Animation: to fill in.]` is a place for Erfan to describe one. Its press is in the video all the same, and changes nothing yet.
+- `[...]` after the number is the animation, in Erfan's words. `[Animation: to fill in.]` is a place for Erfan to describe one. Its press is in the video all the same, and changes nothing yet, unless a `Built:` note after it says what the page does there for now (a step the next animation needs).
 - `>` is the narration, in Erfan's words. `(to be written: ...)` is a note from the draft where the words don't exist yet.
 - `Suggested:` is a wording offered and not accepted. It becomes part of the script only when Erfan moves it into the `>` line.
 
@@ -58,18 +58,18 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **21.** [Animation: to fill in.]
 > It looks like a simple ask, but it's usually challenging to get right.
 
-**22.** [The random order animation in that artifact.]
+**22.** [The random order animation in that artifact. Played at 1.5x the speed, and the orbit freezes until the pieces are done.]
 > For example, traditionally in computer graphics, if you drew these Lego pieces in a wrong order, you would get a weird look where you can't tell the inside and outside of something.
 Suggested: For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside. ("tell the inside and outside" reads as unfinished)
 
-**23.** [The sorted back to front animation.]
+**23.** [The sorted back to front animation. Played at 1.5x the speed, and the orbit freezes until the pieces are done.]
 > That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera.
 
 **24.** [Freeze, and go look from the other way around.]
 > If they didn't do the sorting every frame, then you would again get these weird looks. But that's not the only problem with sorting objects.
 Suggested: And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects. ("they" becomes "you", as in the lines before)
 
-**25.** [Move the Lego pieces upwards in a cool animation, and bring our 3 quads (pink, yellow, blue), evenly spaced, into the scene: like a 3D fade in, fade out, but the Lego pieces individually moved up.]
+**25.** [Move the Lego pieces upwards in a cool animation, the Lego pieces individually moved up, 2x faster than it was. Bring our 3 quads (pink, yellow, blue), evenly spaced, into the scene: they show up first, one by one, and not as if they're part of two different scenes. Once they do, a grid shows up fullscreen, and we move away, seeing the camera (which we were viewing from a moment ago).]
 > Let me show you a simpler scenario.
 
 **26.** [Eventually towards something similar to way 2C on the bench, worked on more: a camera instead of the eye; the image plane and everything else is cluttered. Start with the quads evenly spaced, and drawn one at a time from back to front with respect to the camera. Maybe the final image on the right, similar to 2B, synced with the camera view, but higher-res, not pixelated. Maybe the image plane also transitions, duplicates and morphs into that output image on the right.]
@@ -80,6 +80,21 @@ Suggested: And if you didn't sort every frame, you'd get these weird looks again
 
 **28.–28f.** [The ray moves forward step by step as I name the colors, similar to 2C, but the steps controlled by me.]
 > A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink.
+
+**29.–29b.** [At 29b: each object fades in, synced in both views, the screen and the 3D view.]
+> So what do we do when every pixel needs to blend the colors in a different order? The solution is simple: [29b] instead of blending objects as they come in,
+
+**30.** [Animation: to fill in. Built: the objects go, the screen grows and the 3D view makes way, and an empty list comes into every pixel of the screen.]
+> for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend.
+
+**31.** [Animation of what is said.]
+> Blue pixels show up and insert to their position in the list,
+
+**32.** [Animation: to fill in. Built: as for blue.]
+> yellow shows up and inserts its color to the correct position in the list,
+
+**33.–33c.** [For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying.]
+> and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else.
 
 ## Not in the script: the flow
 
@@ -93,11 +108,11 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 28f; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 33c; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
-   - To write, from the plan of 23 Dec: the screen that the ray passes through, and on the right a synced view of the screen with all the little arrays in it.
-   - To write: skip outputting to the hardware, and accumulate in a buffer where each screen pixel holds an array. Maybe shown: adding something inserts at different places.
+   - So what do we do when every pixel needs its own order? Instead of blending objects as they come in, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. (beats 29 to 33c)
+   - To write, from the plan of 23 Dec: skip outputting to the hardware; the list is then blended.
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

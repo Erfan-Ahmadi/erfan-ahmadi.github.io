@@ -4,7 +4,7 @@ The animations for the video about GPU memory, told through two conversations: o
 
 `gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it.
 
-The page opens on the **bench**: separate scenes, each a place to try an animation, not in the video's order. The **video** (<kbd>V</kbd>) plays the beats of `script.md`, one key press each: every press marked in the script is a beat, in the script's order. So far that is the cold open, part 1, and part 2 up to the two rays (beats 1 to 28f). A press whose animation the script leaves to be filled in changes nothing yet.
+The page opens on the **bench**: separate scenes, each a place to try an animation, not in the video's order. The **video** (<kbd>V</kbd>) plays the beats of `script.md`, one key press each: every press marked in the script is a beat, in the script's order. So far that is the cold open, part 1, and part 2 up to the list in every pixel (beats 1 to 33c). A press whose animation the script leaves to be filled in changes nothing yet.
 
 ## Build
 
@@ -60,7 +60,7 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 10 | Memory model | The picture so far, four threads over the one array, opens up: the threads go into two groups, each group gets a cache, a cache they share comes between, and then the array is in every one of them, each outlined the same way. | None; <kbd>←</kbd> <kbd>→</kbd> step through the five stages. | I |
 | 11 | Coherency | Two threads taking turns, a cache each, one memory: the yellow fragment first, the blue one, in front of it, second. Three ways it plays out. A write stays in its cache: blue never sees yellow, and later one lands on top of the other in memory (which one, changes every loop). A read of an old copy: yellow's write reaches memory, and blue is served from a copy made before it. Coherent: writes are sent on and reads go to memory, and the pixel comes out right. | What happens. | L |
 | 12 | Chained scan | Two blocks scan their own numbers at the same time, the first one slower: as a network, round by round, every number adding the one 1 and then 2 places before it, or as running sums. Then the first block writes its total into one cell; the next one reads that cell until the total is there and adds it. | Inside each block: the network or running sums. | A, and after L |
-| 13 | Three quads | Script beats 25 to 28f. A camera, its image plane and three see-through quads (pink nearest, then yellow, then blue), and beside them the image the camera gets: a copy of the image plane that leaves it and straightens out. The quads are drawn into the image one at a time, back to front. Then they go into each other and form a cross, and a ray from one pixel, then from another, steps from one quad to the next: pink, yellow, blue on one side; blue, yellow, pink on the other. <kbd>←</kbd> <kbd>→</kbd> step through it, one ray step at a time. | The image: as drawn object by object, back to front (pink ends up on top everywhere), or as it should look, every pixel in its own order. | flow 4 |
+| 13 | Three quads | The picture of script beats 26 to 28f, as a loop (the video's beats 25 to 33c drive the same picture from its state, `tqDraw`). A camera, its image plane and three see-through quads (pink nearest, then yellow, then blue), and beside them the image the camera gets, 16 pixels by 9: a copy of the image plane that leaves it and straightens out. The quads are drawn into the image one at a time, back to front. Then they go into each other, all meeting in one place, and a ray from one pixel, then from another, steps from one quad to the next. <kbd>←</kbd> <kbd>→</kbd> step through it, one ray step at a time. | The image: as drawn object by object, back to front (pink ends up on top everywhere), or as it should look, every pixel in its own order. | flow 4 |
 | 14 | Castle | The castle as the video draws it, on the whole stage: WebGPU in the page (below). Buttons play what the beats use: the pieces appearing in drawing order, the sort frozen, the camera going to the other side, the pieces leaving upwards. | Drawn with MLAB without the interlock, or ordinary blending with the pieces sorted or in a random order; the camera going round; resolution; MLAB's layers and race window; opacity. | flow 1, 3 |
 | 15 | Lego (live) | Erfan's artifact "MLAB without an interlock", shown live in place of the stage by the app's embed: the castle and the other models, MLAB with and without the interlock, sorted, random and frozen order. It runs only inside the Claude app; the built page opened from disk shows a link to it. The video (<kbd>V</kbd>) takes it away while it plays. | Its own. | flow 3 |
 
@@ -91,6 +91,7 @@ The video's castle is drawn in the page with WebGPU, by a cut-down port of Erfan
 - **What was added:** the pieces leaving upwards one by one, the top of the castle first; a colour behind the model, so its picture has no edge on the stage; and the picture read back from the GPU into an ordinary 2D canvas (`LEGO.canvas`), a frame or two after it is asked for, which the stage draws like any other picture.
 - **The data:** `lego/castle.json` is Erfan's model and `lego/parts.json` the parts it is built from, both as they are in the artifact. The parts are LDraw's ([ldraw.org](https://www.ldraw.org), CC BY 2.0): the video's description has to credit them.
 - **Where there is no WebGPU** the cold open shows the transparency picture it had before, and from beat 9b a line says the castle can't be drawn.
+- **Its speeds in the video** (`PRES_LEGO` in `src/intro.js`): the pieces appear at 1.5 times the artifact's speed with the camera held still until they are in, and leave in 1.7 seconds.
 - **The flicker** is a race between fragments on a real GPU. A software renderer shades pixels strictly in order, so it shows none: that is what the checks here ran on.
 
 ## The video
@@ -103,11 +104,12 @@ The video's castle is drawn in the page with WebGPU, by a cut-down port of Erfan
 | <kbd>R</kbd> | Replays the beat. |
 | <kbd>Home</kbd> | Beat 1, with the cold open from its first frame, so every take begins the same way. |
 | <kbd>N</kbd> | The notes. <kbd>T</kbd> resets their time. |
+| <kbd>I</kbd> | The beat counter in the lower left corner, on or off: the beat's number in the script, where it is among them all, its name, its part of the script, and the seconds since its press. It is there to point at when something needs fixing; take it off for a take. It is not on the canvas, so a rendered video never has it. |
 | <kbd>Q</kbd> | Fast drawing, at the screen's own pixels, for a machine that can't keep up. |
 | <kbd>F</kbd> | Full screen. |
 | <kbd>Esc</kbd> or <kbd>V</kbd> | Back to the bench. |
 
-Nothing but the stage is on the page while the video plays. `#present` opens the video, `#present-3b` at beat 3b. The video's two scenes have settings of their own (`PRES_OIT`, `PRES_SCAN` in `src/intro.js`), so what is tried on the bench never changes a take.
+Nothing but the stage and the beat counter is on the page while the video plays. `#present` opens the video, `#present-3b` at beat 3b. The video's two scenes have settings of their own (`PRES_OIT`, `PRES_SCAN` in `src/intro.js`), so what is tried on the bench never changes a take.
 
 ## The notes
 
@@ -127,7 +129,7 @@ The page has been stepped frame by frame through these hooks, at 1920 × 1080. E
 
 ## Not built yet
 
-- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20 and 21 are presses that change nothing yet.
+- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21 and 29 are presses that change nothing yet. Where the page does something at such a press because the next animation needs it (beat 30), the script says so after `Built:`.
 - Beats 3b, 8b and 8c were drawn for the transparency picture's array. With the castle in the card, what hung off that array hangs off the middle of the card's lower edge.
 
-- Everything after beat 28f.
+- Everything after beat 33c.

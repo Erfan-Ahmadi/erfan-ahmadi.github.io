@@ -44,6 +44,9 @@ kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line2
 #embedHost .embed { width: 100%; height: 100%; text-align: center; color: var(--fg2); font-size: 15px; }
 #embedHost .embed p { margin: 23% 0 10px; }
 #embedHost .embed a { color: var(--accent); }
+/* The beat counter while the video plays (main.js, hudTick): lower left, small, out of the way. */
+#hud { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 12px; align-items: baseline; padding: 5px 11px 6px; border-radius: 8px; background: rgba(20, 19, 17, .78); border: 1px solid var(--line2); font: 500 12.5px/1.2 var(--mono); color: var(--fg2); pointer-events: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hud b { color: var(--accent); font-size: 15px; }
 .ctl { display: grid; gap: 8px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .row1 { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .anims { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -111,7 +114,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
     <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
   </header>
-  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div></div></main>
+  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div><div id="hud" hidden></div></div></main>
   <footer class="ctl">
     <div class="row1">
       <div class="anims" id="anims" role="group" aria-label="This animation"></div>
@@ -1047,7 +1050,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 ]}</script>
 <script>
 'use strict';
-const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2c","part":"Part 1: the same conversation, twice","lines":["Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed."]},{"start":"3","end":"3c","part":"Part 1: the same conversation, twice","lines":["Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard."]},{"start":"4","end":"4b","part":"Part 1: the same conversation, twice","lines":["One was about order-independent transparency, [4b] and a weird flickering bug he had run into."]},{"start":"5","end":"5","part":"Part 1: the same conversation, twice","lines":["The other was about getting consistent, correct results with a global prefix sum on the GPU."]},{"start":"6","end":"6","part":"Part 1: the same conversation, twice","lines":["And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory."]},{"start":"6b","end":"6b","part":"Part 1: the same conversation, twice","lines":["(to be written: the examples, by name.)"]},{"start":"6c","end":"6c","part":"Part 1: the same conversation, twice","lines":["What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory."]},{"start":"8","end":"8e","part":"Part 1: the same conversation, twice","lines":["I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all."]},{"start":"8f","end":"8h","part":"Part 1: the same conversation, twice","lines":["My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful."]},{"start":"9","end":"9b","part":"Part 2: order-independent transparency","lines":["I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in a wrong order, you would get a weird look where you can't tell the inside and outside of something."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["If they didn't do the sorting every frame, then you would again get these weird looks. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26","part":"Part 2: order-independent transparency","lines":["Here everything looks fine,"]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]}];
+const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2c","part":"Part 1: the same conversation, twice","lines":["Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed."]},{"start":"3","end":"3c","part":"Part 1: the same conversation, twice","lines":["Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard."]},{"start":"4","end":"4b","part":"Part 1: the same conversation, twice","lines":["One was about order-independent transparency, [4b] and a weird flickering bug he had run into."]},{"start":"5","end":"5","part":"Part 1: the same conversation, twice","lines":["The other was about getting consistent, correct results with a global prefix sum on the GPU."]},{"start":"6","end":"6","part":"Part 1: the same conversation, twice","lines":["And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory."]},{"start":"6b","end":"6b","part":"Part 1: the same conversation, twice","lines":["(to be written: the examples, by name.)"]},{"start":"6c","end":"6c","part":"Part 1: the same conversation, twice","lines":["What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory."]},{"start":"8","end":"8e","part":"Part 1: the same conversation, twice","lines":["I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all."]},{"start":"8f","end":"8h","part":"Part 1: the same conversation, twice","lines":["My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful."]},{"start":"9","end":"9b","part":"Part 2: order-independent transparency","lines":["I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in a wrong order, you would get a weird look where you can't tell the inside and outside of something."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["If they didn't do the sorting every frame, then you would again get these weird looks. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26","part":"Part 2: order-independent transparency","lines":["Here everything looks fine,"]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29b","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order? The solution is simple: [29b] instead of blending objects as they come in,"]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert to their position in the list,"]},{"start":"32","end":"32","part":"Part 2: order-independent transparency","lines":["yellow shows up and inserts its color to the correct position in the list,"]},{"start":"33","end":"33c","part":"Part 2: order-independent transparency","lines":["and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else."]}];
 // GPU memory video: the stage, its clock, tweens and text. The stage is one canvas in 1080p units, drawn in the
 // look of the GPU-Driven Anything video (the blog's dark theme): a warm near-black stage, cards, threads as
 // rounded squares, memory as cells.
@@ -2992,12 +2995,20 @@ defWay('w-threads', 'from the pixels to a pool of threads (as built)', PT.T, (ct
 // Depth runs along X, the image plane stands at X = 0 (Z across it, to the left; Y up), the camera's eye at X = -E.
 // While they stand apart the quads are shifted sideways and up or down, so the image shows some of each; as they go
 // into each other they all come to the same place, and cross on one upright line through it.
-// The image is cut into pixels, 20 across and 14 down, and the two pixels the rays go through are two of those.
-const TQ = { E: 330, A: 150, B: 105, w: 170, h: 112, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-50, 0, 80], cols: [3, 1, 0], alpha: 0.6,
-  ox: 440, oy: 640, s: 1.25, out: [1262, 340, 600, 420], grid: [20, 14], pix: [[7, 6], [12, 6]] };
+// The image has the stage's shape, 16 to 9: seen through the camera, it is the whole stage. It is cut into pixels, 16
+// across and 9 down (large enough, in the image beside the 3D view, for each to hold a list of three), and the two
+// pixels the rays go through are two of those.
+const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6,
+  ox: 368, oy: 592, s: 1.06, out: [1030, 301, 850, 478], grid: [16, 9], pix: [[5, 4], [10, 4]],
+  wide: { ox: 212, oy: 560, s: 0.6, out: [600, 177, 1290, 725.625] } };   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
 // when things happen in the loop; the ray's steps are what a key press will do in the video
 const TQT = { morph: [1.5, 2.7], draw: [3.2, 4.4, 5.6], fade: 0.6, cross: [7.3, 9.3], ray: [10.0, 14.9], steps: [[10.4, 11.8, 13.2], [15.3, 16.7, 18.1]], step: 0.6, T: 21.6 };
 const tqP = (X, Y, Z) => [TQ.ox + TQ.s * (0.6 * X - 0.78 * Z), TQ.oy - TQ.s * (0.17 * X + 0.97 * Y + 0.15 * Z)];
+// The same, as the camera itself sees it: its image, filling the stage.
+const tqP1 = (X, Y, Z) => { const f = TQ.E / Math.max(X + TQ.E, 70); return [W / 2 - Z * f * (W / (2 * TQ.A)), H / 2 - Y * f * (H / (2 * TQ.B))]; };
+// Between the two: view 0 is through the camera, 1 the picture from outside. In between every point is on its way from
+// one to the other, which is what moving away from the camera to look at it comes to.
+const tqProj = (view) => (view >= 1 ? tqP : (X, Y, Z) => { const a = tqP1(X, Y, Z), b = tqP(X, Y, Z), m = smooth(clamp(view, 0, 1)); return [lerp(a[0], b[0], m), lerp(a[1], b[1], m)]; });
 const tqFar = (p) => 0.78 * p[0] - 0.23 * p[1] + 0.6 * p[2];   // how far a point is from whoever looks at the picture
 // The quads when they are k of the way into each other: each one's centre, the direction along it, its slope dX/dZ.
 function tqGeo(k) {
@@ -3017,7 +3028,7 @@ function tqRay(G, [u, v]) {
 }
 // A frame is where the image sits on the stage, corner by corner; a point of the image goes to a point of the frame.
 const tqMap = (F, u, v) => { const t = [lerp(F[0][0], F[1][0], u), lerp(F[0][1], F[1][1], u)], b = [lerp(F[3][0], F[2][0], u), lerp(F[3][1], F[2][1], u)]; return [lerp(t[0], b[0], v), lerp(t[1], b[1], v)]; };
-const tqPlaneFrame = () => [tqP(0, TQ.B, TQ.A), tqP(0, TQ.B, -TQ.A), tqP(0, -TQ.B, -TQ.A), tqP(0, -TQ.B, TQ.A)];
+const tqPlaneFrame = (P = tqP) => [P(0, TQ.B, TQ.A), P(0, TQ.B, -TQ.A), P(0, -TQ.B, -TQ.A), P(0, -TQ.B, TQ.A)];
 const tqOutFrame = () => { const [x, y, w, h] = TQ.out; return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; };
 function tqClip(poly, axis, lo, hi) {   // the part of a polygon with lo <= p[axis] <= hi
   for (const [bound, sign] of [[lo, 1], [hi, -1]]) {
@@ -3030,9 +3041,9 @@ function tqClip(poly, axis, lo, hi) {   // the part of a polygon with lo <= p[ax
 const tqPath = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, n) => (n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
 // The image, in a frame: the quads as the camera sees them, each as far in as a[i] says. Drawn object by object, back
 // to front (blue, yellow, pink), the way they were sorted while they stood apart; or exact, every pixel in its own order.
-function tqImage(ctx, F, G, a, exact, alpha = 1, grid = 1) {
+function tqImage(ctx, F, G, a, exact, { alpha = 1, grid = 1, back = 1, edge = 1 } = {}) {
   if (alpha <= 0.003) return;
-  tqPath(ctx, F); ctx.fillStyle = hexA(C.panel, alpha); ctx.fill();
+  tqPath(ctx, F); ctx.fillStyle = hexA(C.panel, alpha * back); ctx.fill();
   const polys = G.map((q) => tqCorners(q).map(tqUV)), sAt = (q, z0) => q.K / (TQ.E - q.m * z0);
   const cuts = [];
   if (exact) for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const d = G[j].K * G[i].m - G[i].K * G[j].m; if (Math.abs(d) > 1e-9) { const u = 0.5 - (TQ.E * (G[j].K - G[i].K)) / d / (2 * TQ.A); if (u > 0.001 && u < 0.999) cuts.push(u); } }
@@ -3049,8 +3060,8 @@ function tqImage(ctx, F, G, a, exact, alpha = 1, grid = 1) {
   const [gx, gy] = TQ.grid; ctx.beginPath();
   for (let i = 1; i < gx; i++) { const a0 = tqMap(F, i / gx, 0), a1 = tqMap(F, i / gx, 1); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); }
   for (let j = 1; j < gy; j++) { const a0 = tqMap(F, 0, j / gy), a1 = tqMap(F, 1, j / gy); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); }
-  ctx.lineWidth = 1; ctx.strokeStyle = hexA(C.fg, 0.16 * alpha * grid); ctx.stroke();
-  tqPath(ctx, F); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg2, 0.8 * alpha); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg, 0.2 * alpha * grid); ctx.stroke();
+  tqPath(ctx, F); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg2, 0.8 * alpha * edge); ctx.stroke();
 }
 // The camera, as the picture's viewer sees it: a body and, in front of it, a lens barrel that widens towards the scene.
 // Every face is drawn, the far ones first.
@@ -3068,42 +3079,81 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // 1); drawn (how far each quad is into the image: blue, yellow, pink, the order they are drawn in); cross (how far
 // the quads are into each other); rays ([{ on, step }] for the two pixels: on, the pixel and its ray showing; step,
 // how many of the quads the ray has got to, 0 to 3, a part of a step being a ray on its way); exact (the image with
-// every pixel in its own order, not as drawn).
+// every pixel in its own order, not as drawn). And for the lists (beats 29b to 33c): quadA (how far each quad itself
+// is in, in the 3D view: pink, yellow, blue); pic (how much of the blended picture shows); lists (a list in every pixel
+// of the image beside, in place of the picture); ins (how far each object's pixels are into their lists: blue,
+// yellow, and for pink first only showing up, then going in for the pixels where it is in front, then for those where
+// it is behind); focus (those two groups of pixels picked out, the rest greyed). And for coming to it from the castle
+// (beat 25): view (0: seen through the camera, the image filling the stage and nothing else; 1: from outside, the camera
+// in the picture); grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
+// layout: the 3D view small, the image large).
 function tqDraw(ctx, q) {
   if (q.a <= 0.003) return;
-  const G = tqGeo(q.cross), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]], plane = tqPlaneFrame();
+  const wide = smooth(clamp(q.wide || 0, 0, 1)), usual = { ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out };
+  if (wide > 0) Object.assign(TQ, { ox: lerp(usual.ox, TQ.wide.ox, wide), oy: lerp(usual.oy, TQ.wide.oy, wide), s: lerp(usual.s, TQ.wide.s, wide), out: lerpRect(usual.out, TQ.wide.out, wide) });
+  try { tqDrawNow(ctx, q); } finally { Object.assign(TQ, usual); }
+}
+function tqDrawNow(ctx, q) {
+  const QA = q.quadA || [1, 1, 1], pic = q.pic ?? 1, view = q.view ?? 1, P = tqProj(view), out3 = seg(view, 0.05, 0.6), grid = q.grid ?? 1;   // out3: how far the things in space are in, as we move away
+  const G = tqGeo(q.cross), E = [-TQ.E, 0, 0], inImage = [q.drawn[2], q.drawn[1], q.drawn[0]].map((v) => v * pic), plane = tqPlaneFrame(P);
   ctx.save(); ctx.globalAlpha *= q.a; ctx.lineCap = 'round';
   // the camera, and the edges of what it sees, to its image plane
-  const eye = tqP(...E);
-  ctx.strokeStyle = hexA(C.fg, 0.2); ctx.lineWidth = 1.5; ctx.beginPath(); for (const c of plane) { ctx.moveTo(eye[0], eye[1]); ctx.lineTo(c[0], c[1]); } ctx.stroke();
-  tqCamera(ctx);
+  const eye = P(...E), camA = seg(view, 0.3, 0.95);
+  ctx.strokeStyle = hexA(C.fg, 0.2 * camA); ctx.lineWidth = 1.5; ctx.beginPath(); for (const c of plane) { ctx.moveTo(eye[0], eye[1]); ctx.lineTo(c[0], c[1]); } ctx.stroke();
+  if (camA > 0.003) {   // the camera comes into the picture from where we were: large and low on the left, to its place
+    const at = tqP(-TQ.E - 80, 0, 0), k = 1 + 1.8 * (1 - smooth(view));
+    ctx.save(); ctx.globalAlpha *= camA; ctx.translate(at[0] - 380 * (1 - smooth(view)), at[1] + 300 * (1 - smooth(view))); ctx.scale(k, k); ctx.translate(-at[0], -at[1]); tqCamera(ctx); ctx.restore();
+  }
   // the image plane, with the image on it
-  tqImage(ctx, plane, G, inImage, q.exact);
+  tqImage(ctx, plane, G, inImage, q.exact, { grid, back: seg(view, 0, 0.4), edge: seg(view, 0, 0.3) });
   // the quads: each in two halves, the far halves first, so they show how they go through each other
   const halves = G.flatMap((quad) => [-1, 1].map((half) => ({ quad, pts: tqCorners(quad, half) })));
-  halves.sort((f, g) => g.pts.reduce((n, p) => n + tqFar(p), 0) - f.pts.reduce((n, p) => n + tqFar(p), 0)).forEach(({ quad, pts }) => { tqPath(ctx, pts.map((p) => tqP(...p))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[quad.i]], 0.34); ctx.fill(); });
+  halves.sort((f, g) => g.pts.reduce((n, p) => n + tqFar(p), 0) - f.pts.reduce((n, p) => n + tqFar(p), 0)).forEach(({ quad, pts }) => { tqPath(ctx, pts.map((p) => P(...p))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[quad.i]], 0.34 * QA[quad.i] * out3); ctx.fill(); });
   G.forEach((quad) => {
     const p = q.drawn[2 - quad.i], now = p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0;   // lit while it is the one being drawn
-    tqPath(ctx, tqCorners(quad).map((pt) => tqP(...pt))); ctx.lineWidth = 2.5 + 3.5 * now; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[quad.i]], C.fg, 0.55 * now, 0.95); ctx.stroke();
+    tqPath(ctx, tqCorners(quad).map((pt) => P(...pt))); ctx.lineWidth = 2.5 + 3.5 * now; ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[quad.i]], C.fg, 0.55 * now, 0.95 * QA[quad.i] * out3); ctx.stroke();
   });
-  if (q.cross > 0.5) { const top = tqP(TQ.Xc, TQ.h + 30, 0), bot = tqP(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
+  if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
   const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);
-  if (q.morph > 0) tqImage(ctx, F, G, inImage, q.exact);
+  if (q.morph > 0) tqImage(ctx, F, G, inImage, q.exact, { grid });
+  if (q.morph >= 1 && (q.lists || 0) > 0.003) tqLists(ctx, G, q);
   // two pixels, a ray through each, stepped from one thing it meets to the next
   TQ.pix.forEach((at, n) => {
     const { on, step } = q.rays[n]; if (on <= 0.003) return;
     const px = tqPixel(at), ray = tqRay(G, px.mid), stops = [1, ...ray.hits.map((hit) => hit.s)], i = Math.min(Math.floor(step), stops.length - 2), s = lerp(stops[i], stops[i + 1], clamp(step - i, 0, 1));
-    const p1 = tqP(...ray.at(1)), ps = tqP(...ray.at(s));
+    const p1 = P(...ray.at(1)), ps = P(...ray.at(s));
     ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
     if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
     ray.hits.forEach((hit, j) => {
       const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01) return;
-      const h = tqP(...ray.at(hit.s)); ctx.beginPath(); ctx.arc(h[0], h[1], 12 * pop, 0, TAU); ctx.fillStyle = hexA(OIT.cols[TQ.cols[hit.i]], on); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
+      const h = P(...ray.at(hit.s)); ctx.beginPath(); ctx.arc(h[0], h[1], 12 * pop, 0, TAU); ctx.fillStyle = hexA(OIT.cols[TQ.cols[hit.i]], on); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
     });
     for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }
   });
   ctx.restore();
+}
+// A list in every pixel of the image beside the 3D view: what the pixel has behind it, kept in order, the nearest
+// first. An object's pixels show up (the pixel takes its colour), then each goes into its list at its place, and what
+// is behind it there moves along. The pixels answer one after another, from the top left.
+function tqLists(ctx, G, q) {
+  const [x, y, w, h] = TQ.out, [gx, gy] = TQ.grid, cw = w / gx, ch = h / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, x0 = (cw - (3 * sw + 2 * gap)) / 2, y0 = (ch - sh) / 2;
+  const wave = (p, c, r) => clamp(p * 1.35 - (c + r) * 0.0233, 0, 1), I = q.ins, [fL, fR] = q.focus || [0, 0];
+  for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) {
+    const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5, pink = hits.includes(0);
+    const dim = Math.max(fL * (pink && left ? 0 : 1), fR * (pink && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = pink ? (left ? fL : fR) : 0;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al);
+    for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
+    // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
+    const prog = hits.map((i) => (i === 2 ? wave(I.blue, c, r) : i === 1 ? wave(I.yellow, c, r) : 0.45 * wave(I.pinkShow, c, r) + 0.55 * wave(left ? I.pinkL : I.pinkR, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    hits.forEach((i, n) => {
+      if (prog[n] <= 0.003) return;
+      const at = inList.slice(0, n).reduce((sum, v) => sum + v, 0);   // the nearer ones that are in already sit before it
+      const R = lerpRect([px + 5, py + 5, cw - 10, ch - 10], [px + x0 + at * (sw + gap) + 2.5, py + y0 + 2.5, sw - 5, sh - 5], inList[n]);
+      rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n])); ctx.fill();
+    });
+    if (lit > 0.003) { ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, 0.85 * lit * q.lists); ctx.strokeRect(px + 1.5, py + 1.5, cw - 3, ch - 3); }
+  }
 }
 // The bench's loop: the scene's state at time t.
 function drawQuads(ctx, t, cfg = {}) {
@@ -3544,14 +3594,16 @@ function drawLego(ctx, r, o) {
   return true;
 }
 
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 28f) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 33c) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
 // (MLAB without the interlock while it is the cold open's picture, at half resolution so the flicker shows; ordinary
 // blending once the video goes into it), the scan as a network, and, where there is no WebGPU, the transparency
 // picture with its numbers in the castle's place.
-const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 8, leave: 3.4 };
+// appear: how long the castle's pieces take to come in, in drawing order: 1.5 times the artifact's speed (Erfan, 24 Dec).
+// leave: how long they take to go, upwards: twice as fast as first built (Erfan, 24 Dec).
+const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 7.9 / 1.5, leave: 1.7 };
 // The camera's way round the castle. It goes on by itself, beat after beat, so it is kept here and moved every frame.
 const CAM = { yaw: LEGO.VIEW0.yaw };
 function presStart() { CAM.yaw = LEGO.VIEW0.yaw; }
@@ -3577,9 +3629,13 @@ const PS_DEFAULTS = () => ({
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
-  // the three quads: in, the image's copy on its way, the quads drawn into it (and that playing over and over), the
-  // quads into each other (and rocking in and out a little), the two rays
-  quadsA: 0, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
+  // the three quads: in, seen through the camera (view 0) or from outside (1), the image's pixel grid, the image's copy
+  // on its way, the quads drawn into it (and that playing over and over), the quads into each other (and rocking in and
+  // out a little), the two rays
+  quadsA: 0, view: 0, grid: 0, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
+  // the lists: each quad itself in the 3D view, the blended picture, a list in every pixel, each object's pixels into
+  // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -3613,16 +3669,28 @@ const BEATS = [
   // "The camera is orbiting around the castle. No flickering and no MLAB yet"
   { n: '20', name: 'what transparency means', run: still },
   { n: '21', name: 'a simple ask', run: still },
-  // "The random order animation in that artifact": the pieces appear again, in a random order, and stay that way
-  { n: '22', name: 'in a wrong order', run: () => { PS.random = 1; PS.reveal = 0; return tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); } },
+  // "The random order animation in that artifact": the pieces appear again, in a random order, and stay that way.
+  // "played with 1.5x the speed and the orbit needs to freeze until they're done"
+  { n: '22', name: 'in a wrong order', run: async () => { PS.random = 1; PS.reveal = 0; tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
   // "The sorted back to front animation"
-  { n: '23', name: 'sorted back to front', run: () => { PS.random = 0; PS.reveal = 0; return tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); } },
+  { n: '23', name: 'sorted back to front', run: async () => { PS.random = 0; PS.reveal = 0; tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
   // "Freeze, and go look from the other way around": the order stays the one for this view; the camera goes to the far side and waits there
   { n: '24', name: 'the sort frozen', run: () => { PS.reveal = 1; PS.frozen = 1; PS.frozenYaw = CAM.yaw; tw('orbit', 0, 0.8); return tw('swing', 1, 3.0); } },
-  // "Move the Lego pieces upwards ... and bring our 3 quads ..., evenly spaced, into the scene: like a 3D fade in, fade out"
-  { n: '25', name: 'a simpler scenario', run: () => { tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 1.0, { delay: PRES_LEGO.leave - 1.0 }); return tw('quadsA', 1, 1.3, { delay: PRES_LEGO.leave - 1.4 }); } },
-  // "the image plane also transitions, duplicates and morphs into that output image on the right"; "drawn one at a time from back to front"
-  { n: '26', name: 'everything looks fine', run: async () => { await tw('morph', 1, 1.2); await tw('d0', 1, 0.7, { ease: linear }); await tw('d1', 1, 0.7, { ease: linear, delay: 0.45 }); await tw('d2', 1, 0.7, { ease: linear, delay: 0.45 }); await sleep(1.8); loopStart('drawn'); PS.drawLoop = 1; } },
+  // "Move the Lego pieces upwards ... and bring our 3 quads ..., evenly spaced, into the scene". "the lego fade out needs
+  // to happen 2x faster, and the quads need to show up first one by one, and not look as if they're part of two
+  // different scenes, and once they do a grid shows up fullscreen and we move away seeing the camera (which we were
+  // viewing from a moment ago)". So: the pieces go; in the same view, through the camera, blue, yellow and pink come in,
+  // the farthest first; the image's pixel grid comes over the whole stage; then the view moves away from the camera.
+  { n: '25', name: 'a simpler scenario', run: async () => {
+    tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 0.5, { delay: PRES_LEGO.leave - 0.5 }); await sleep(PRES_LEGO.leave - 0.35);
+    PS.quadsA = 1;
+    await tw('d0', 1, 0.6, { ease: linear }); await tw('d1', 1, 0.6, { ease: linear, delay: 0.25 }); await tw('d2', 1, 0.6, { ease: linear, delay: 0.25 });
+    await tw('grid', 1, 0.6, { delay: 0.35 });
+    return tw('view', 1, 2.0, { delay: 0.35 });
+  } },
+  // "the image plane also transitions, duplicates and morphs into that output image on the right"; "drawn one at a time from
+  // back to front": the copy goes to the right, and then the three are drawn again and again, the farthest first
+  { n: '26', name: 'everything looks fine', run: async () => { await tw('morph', 1, 1.2); await sleep(0.5); loopStart('drawn'); PS.drawLoop = 1; } },
   // "The 3 quads go into each other and form a cross shape thing"
   { n: '27', name: 'no one correct order', run: () => { tw('drawLoop', 0, 0.3); loopStart('rock'); tw('rock', 1, 0.6, { delay: 2.1 }); return tw('cross', 1, 2.0); } },
   // "The ray moves forward step by step as I name the colors"
@@ -3632,6 +3700,25 @@ const BEATS = [
   { n: '28d', name: 'a pixel here: blue', run: () => { tw('rayR', 1, 0.4); return tw('stepR', 1, 0.6, { delay: 0.35 }); } },
   { n: '28e', name: 'then yellow', run: () => tw('stepR', 2, 0.6) },
   { n: '28f', name: 'then pink', run: () => tw('stepR', 3, 0.6) },
+  { n: '29', name: 'so what do we do', run: still },
+  // "each object fades in, synced in both views, the screen and the 3D view": the rays and the quads go first, then blue, yellow, pink come in, in both
+  { n: '29b', name: 'blended as they come in', run: async () => {
+    tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('rock', 0, 0.3); tw('qaP', 0, 0.45); tw('qaY', 0, 0.45); tw('qaB', 0, 0.45); tw('d0', 0, 0.45); tw('d1', 0, 0.45); await tw('d2', 0, 0.45);
+    PS.stepL = 0; PS.stepR = 0;
+    tw('qaB', 1, 0.7); await tw('d0', 1, 0.7, { ease: linear });
+    tw('qaY', 1, 0.7, { delay: 0.35 }); await tw('d1', 1, 0.7, { ease: linear, delay: 0.35 });
+    tw('qaP', 1, 0.7, { delay: 0.35 }); return tw('d2', 1, 0.7, { ease: linear, delay: 0.35 });
+  } },
+  // built for what follows: the objects go, the screen grows (a pixel needs room for its list) and the 3D view makes
+  // way, and an empty list comes into every pixel of the screen
+  { n: '30', name: 'a list for each pixel', run: () => { tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('pic', 0, 0.5); tw('wide', 1, 1.1, { delay: 0.2 }); return tw('lists', 1, 0.8, { delay: 1.0 }); } },
+  // "Blue pixels show up and insert to their position in the list"
+  { n: '31', name: 'blue goes in', run: () => { tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
+  { n: '32', name: 'yellow goes in', run: () => { tw('qaY', 1, 0.7); return tw('iY', 1, 2.0, { ease: linear }); } },
+  // "highlight the pixels I'm talking about and grey out the rest": pink shows up; then where it is in front; then where it is behind
+  { n: '33', name: 'pink shows up', run: () => { tw('qaP', 1, 0.7); return tw('iPs', 1, 1.2, { ease: linear }); } },
+  { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
 ];
 
 // ---- drawing ----
@@ -3775,7 +3862,8 @@ function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink come in, and a wait
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
-  return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false };
+  return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
+    view: PS.view, grid: PS.grid, wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.
@@ -4020,15 +4108,16 @@ defScene({
   id: 'castle', tab: 'Castle',
   defaults: CASTLE_CFG,
   draw: (ctx, st) => {
-    if (st.orbit && !BENCH.paused) st.yaw = LEGO.VIEW0.yaw + 0.22 * (st.clock || 0);
+    const now = st.clock || 0, dt = Math.max(0, now - (st.seen ?? now)); st.seen = now;
+    if (st.orbit && !(st.reveal > 0 && st.reveal < 1)) st.yaw += PRES_LEGO.rate * dt;   // the camera holds still while the pieces come in
     const ok = drawLego(ctx, [0, 0, W, H], { mode: st.mode, yaw: st.yaw, sortYaw: st.frozen ?? undefined, reveal: st.reveal, lift: st.lift, pixel: +st.pixel, k: +st.k, spin: st.spin, opacity: st.opacity });
     if (!ok) wText(ctx, LEGO.state === 'failed' ? `The castle can\u2019t be drawn here: ${LEGO.why}.` : 'Loading the castle\u2026', W / 2, H / 2, { px: 34, align: 'center' });
   },
   actions: [
-    { id: 'replay', label: 'Pieces appear in drawing order', primary: true, run: (st) => { st.lift = 0; st.reveal = 0; btween(st, 'reveal', 1, 8.5).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'replay', label: 'Pieces appear in drawing order', primary: true, run: (st) => { st.lift = 0; st.reveal = 0.0001; tween(st, 'reveal', 1, PRES_LEGO.appear, { ease: linear, tag: 'bench' }); } },
     { id: 'freeze', label: 'Freeze the sort', run: (st) => { st.frozen = st.frozen == null ? st.yaw : null; } },
     { id: 'other', label: 'Go to the other side', run: (st) => { st.orbit = false; btween(st, 'yaw', st.yaw + Math.PI, 2.6); } },
-    { id: 'lift', label: 'Pieces leave upwards', run: (st) => { st.reveal = 1; st.lift = 0; btween(st, 'lift', 1, 3.4).then(() => {}); tweens[tweens.length - 1].ease = linear; } },
+    { id: 'lift', label: 'Pieces leave upwards', run: (st) => { st.reveal = 1; st.lift = 0; tween(st, 'lift', 1, PRES_LEGO.leave, { ease: linear, tag: 'bench' }); } },
     { id: 'back', label: 'Bring it back', run: (st) => { st.lift = 0; st.reveal = 1; } },
   ],
   params: [
@@ -4354,7 +4443,7 @@ function stageLayer() {
 // The beats live in intro.js. Going to a beat any way but one step forward rebuilds the ones before it instantly, so
 // stepping back shows a beat the way it ends. A press is taken at once: if the beat before is still moving, it jumps to
 // its end and the next one starts. Beat 1 starts the cold open from its first frame, so every take begins the same way.
-const PRES = { on: false, paused: false, beat: -1, gen: 0 };
+const PRES = { on: false, paused: false, beat: -1, gen: 0, hud: true, at: 0 };   // hud: the beat counter in the lower left corner (I); at: when the beat on stage was pressed
 let TIME = 0;   // the presentation's clock, in seconds; it stops while paused and while the tab is hidden
 // Loops that start at a press (the scribble in the bubbles, the "?!") remember when, so a rebuild doesn't restart them.
 let LOOPS = {}, LOOPS_OLD = {};
@@ -4367,12 +4456,12 @@ function runBeat(k) { try { Promise.resolve(BEATS[k].run()).catch((err) => conso
 async function presGo(k, play) {
   k = clamp(k, 0, BEATS.length - 1); PRES.paused = false;
   if (k === 0 && play) { TIME = 0; LOOPS = {}; presStart(); }
-  if (play && k === PRES.beat + 1 && !tweening('pres')) { PRES.beat = k; LOOPS_OLD = {}; runBeat(k); return; }
+  if (play && k === PRES.beat + 1 && !tweening('pres')) { PRES.beat = k; PRES.at = TIME; LOOPS_OLD = {}; runBeat(k); return; }
   dropTweens('pres'); PRES.gen++;
   Object.assign(PS, PS_DEFAULTS()); LOOPS_OLD = LOOPS; LOOPS = {};
   instant++;
   try { for (let i = 0; i < (play ? k : k + 1); i++) await BEATS[i].run(); } catch (err) { console.error(err); } finally { instant--; }
-  PRES.beat = k; LOOPS_OLD = {};
+  PRES.beat = k; PRES.at = TIME; LOOPS_OLD = {};
   if (play) runBeat(k);
 }
 const presIndex = (n) => Math.max(0, BEATS.findIndex((b) => b.n === String(n).toLowerCase()));
@@ -4400,6 +4489,7 @@ function presKey(e) {
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'q' || k === 'Q') { FAST = !FAST; fitCanvas(); }
   else if (k === 'n' || k === 'N') notesToggle();
+  else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
   else return;
   e.preventDefault();
@@ -4423,7 +4513,20 @@ function step(dt) {
   ctx0.fillStyle = C.bg; ctx0.fillRect(0, 0, W, H);
   try { if (PRES.on) drawPresent(ctx0); else cur.draw(ctx0, cur.st); } catch (err) { console.error(err); }
   if (!PRES.on) benchLive();
+  hudTick();
   notesTick();
+}
+// The beat counter, in the stage's lower left corner while the video plays: the beat's number in the script, where it
+// is among them all, its name, the part of the script it is in, and how long ago it was pressed. There to point at
+// when something needs fixing; I takes it away for a take. It is not on the canvas, so a rendered video never has it.
+let hudSig = '';
+function hudTick() {
+  const el = $('hud'), on = PRES.on && PRES.hud && !RENDER.on && PRES.beat >= 0;
+  if (el.hidden === on) el.hidden = !on;
+  if (!on) return;
+  const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}`;
+  if (sig === hudSig) return; hudSig = sig;
+  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}</span>`;
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);

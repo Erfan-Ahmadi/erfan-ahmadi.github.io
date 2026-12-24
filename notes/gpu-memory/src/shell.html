@@ -42,6 +42,9 @@ kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line2
 #embedHost .embed { width: 100%; height: 100%; text-align: center; color: var(--fg2); font-size: 15px; }
 #embedHost .embed p { margin: 23% 0 10px; }
 #embedHost .embed a { color: var(--accent); }
+/* The beat counter while the video plays (main.js, hudTick): lower left, small, out of the way. */
+#hud { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 12px; align-items: baseline; padding: 5px 11px 6px; border-radius: 8px; background: rgba(20, 19, 17, .78); border: 1px solid var(--line2); font: 500 12.5px/1.2 var(--mono); color: var(--fg2); pointer-events: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hud b { color: var(--accent); font-size: 15px; }
 .ctl { display: grid; gap: 8px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .row1 { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .anims { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -109,7 +112,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
     <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>N</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
   </header>
-  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div></div></main>
+  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div><div id="hud" hidden></div></div></main>
   <footer class="ctl">
     <div class="row1">
       <div class="anims" id="anims" role="group" aria-label="This animation"></div>

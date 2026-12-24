@@ -165,3 +165,26 @@ push whatever you have
 ```text
 > And it isn't just these two. The conversations I had with them applies to any algorithm where many threads read and write the same memory.
 ```
+
+## A list for every pixel (24 Dec)
+
+```text
+So what do we do when every pixel needs to blend the colors in a different order?
+the solution is simple, instead of blending objects as they come in (each objects fades in, synced in both views, screen and the 3d view), for each pixel we keep a list and we make sure that list is sorted in the order we need to blend. blue pixels show up and insert to their position in the list (animation), yellow shows up and inserts it's color to the correct position in the list, and when pink shows up... for some pixels it inserts in the beginning where it's sitting in front of others, and for others it inserts itself at the end where it's sitting behind everything else. (for these two scenarios highlight the pixels I'm talking about and grey out the rest to focus on what I'm saying)
+```
+
+## Animation note on beats 22 and 23 (24 Dec)
+
+```text
+animation note, when random order or sorted order legos are playing they need to be played with 1.5x the speed and the orbit needs to freeze until they'r edone
+```
+
+## Beat 25 again, and a beat counter (24 Dec, two messages)
+
+```text
+the lego fade out needs to happen 2x faster, and the quads need to show up first one by one, and not look as if they're part of two different scenes, and once they do a grid shows up fullscreen and we move away seeing the camera (which we were viewing from a moment ago)
+```
+
+```text
+also I need beat and scene counter and info on the lower left corner just like my other volumetrics video so I can communicate fixes better to you.
+```

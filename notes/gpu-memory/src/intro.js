@@ -1,11 +1,13 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 28f) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 33c) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
 // (MLAB without the interlock while it is the cold open's picture, at half resolution so the flicker shows; ordinary
 // blending once the video goes into it), the scan as a network, and, where there is no WebGPU, the transparency
 // picture with its numbers in the castle's place.
-const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 8, leave: 3.4 };
+// appear: how long the castle's pieces take to come in, in drawing order: 1.5 times the artifact's speed (Erfan, 24 Dec).
+// leave: how long they take to go, upwards: twice as fast as first built (Erfan, 24 Dec).
+const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 7.9 / 1.5, leave: 1.7 };
 // The camera's way round the castle. It goes on by itself, beat after beat, so it is kept here and moved every frame.
 const CAM = { yaw: LEGO.VIEW0.yaw };
 function presStart() { CAM.yaw = LEGO.VIEW0.yaw; }
@@ -31,9 +33,13 @@ const PS_DEFAULTS = () => ({
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
-  // the three quads: in, the image's copy on its way, the quads drawn into it (and that playing over and over), the
-  // quads into each other (and rocking in and out a little), the two rays
-  quadsA: 0, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
+  // the three quads: in, seen through the camera (view 0) or from outside (1), the image's pixel grid, the image's copy
+  // on its way, the quads drawn into it (and that playing over and over), the quads into each other (and rocking in and
+  // out a little), the two rays
+  quadsA: 0, view: 0, grid: 0, morph: 0, d0: 0, d1: 0, d2: 0, drawLoop: 0, cross: 0, rock: 0, rayL: 0, stepL: 0, rayR: 0, stepR: 0,
+  // the lists: each quad itself in the 3D view, the blended picture, a list in every pixel, each object's pixels into
+  // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -67,16 +73,28 @@ const BEATS = [
   // "The camera is orbiting around the castle. No flickering and no MLAB yet"
   { n: '20', name: 'what transparency means', run: still },
   { n: '21', name: 'a simple ask', run: still },
-  // "The random order animation in that artifact": the pieces appear again, in a random order, and stay that way
-  { n: '22', name: 'in a wrong order', run: () => { PS.random = 1; PS.reveal = 0; return tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); } },
+  // "The random order animation in that artifact": the pieces appear again, in a random order, and stay that way.
+  // "played with 1.5x the speed and the orbit needs to freeze until they're done"
+  { n: '22', name: 'in a wrong order', run: async () => { PS.random = 1; PS.reveal = 0; tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
   // "The sorted back to front animation"
-  { n: '23', name: 'sorted back to front', run: () => { PS.random = 0; PS.reveal = 0; return tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); } },
+  { n: '23', name: 'sorted back to front', run: async () => { PS.random = 0; PS.reveal = 0; tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
   // "Freeze, and go look from the other way around": the order stays the one for this view; the camera goes to the far side and waits there
   { n: '24', name: 'the sort frozen', run: () => { PS.reveal = 1; PS.frozen = 1; PS.frozenYaw = CAM.yaw; tw('orbit', 0, 0.8); return tw('swing', 1, 3.0); } },
-  // "Move the Lego pieces upwards ... and bring our 3 quads ..., evenly spaced, into the scene: like a 3D fade in, fade out"
-  { n: '25', name: 'a simpler scenario', run: () => { tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 1.0, { delay: PRES_LEGO.leave - 1.0 }); return tw('quadsA', 1, 1.3, { delay: PRES_LEGO.leave - 1.4 }); } },
-  // "the image plane also transitions, duplicates and morphs into that output image on the right"; "drawn one at a time from back to front"
-  { n: '26', name: 'everything looks fine', run: async () => { await tw('morph', 1, 1.2); await tw('d0', 1, 0.7, { ease: linear }); await tw('d1', 1, 0.7, { ease: linear, delay: 0.45 }); await tw('d2', 1, 0.7, { ease: linear, delay: 0.45 }); await sleep(1.8); loopStart('drawn'); PS.drawLoop = 1; } },
+  // "Move the Lego pieces upwards ... and bring our 3 quads ..., evenly spaced, into the scene". "the lego fade out needs
+  // to happen 2x faster, and the quads need to show up first one by one, and not look as if they're part of two
+  // different scenes, and once they do a grid shows up fullscreen and we move away seeing the camera (which we were
+  // viewing from a moment ago)". So: the pieces go; in the same view, through the camera, blue, yellow and pink come in,
+  // the farthest first; the image's pixel grid comes over the whole stage; then the view moves away from the camera.
+  { n: '25', name: 'a simpler scenario', run: async () => {
+    tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 0.5, { delay: PRES_LEGO.leave - 0.5 }); await sleep(PRES_LEGO.leave - 0.35);
+    PS.quadsA = 1;
+    await tw('d0', 1, 0.6, { ease: linear }); await tw('d1', 1, 0.6, { ease: linear, delay: 0.25 }); await tw('d2', 1, 0.6, { ease: linear, delay: 0.25 });
+    await tw('grid', 1, 0.6, { delay: 0.35 });
+    return tw('view', 1, 2.0, { delay: 0.35 });
+  } },
+  // "the image plane also transitions, duplicates and morphs into that output image on the right"; "drawn one at a time from
+  // back to front": the copy goes to the right, and then the three are drawn again and again, the farthest first
+  { n: '26', name: 'everything looks fine', run: async () => { await tw('morph', 1, 1.2); await sleep(0.5); loopStart('drawn'); PS.drawLoop = 1; } },
   // "The 3 quads go into each other and form a cross shape thing"
   { n: '27', name: 'no one correct order', run: () => { tw('drawLoop', 0, 0.3); loopStart('rock'); tw('rock', 1, 0.6, { delay: 2.1 }); return tw('cross', 1, 2.0); } },
   // "The ray moves forward step by step as I name the colors"
@@ -86,6 +104,25 @@ const BEATS = [
   { n: '28d', name: 'a pixel here: blue', run: () => { tw('rayR', 1, 0.4); return tw('stepR', 1, 0.6, { delay: 0.35 }); } },
   { n: '28e', name: 'then yellow', run: () => tw('stepR', 2, 0.6) },
   { n: '28f', name: 'then pink', run: () => tw('stepR', 3, 0.6) },
+  { n: '29', name: 'so what do we do', run: still },
+  // "each object fades in, synced in both views, the screen and the 3D view": the rays and the quads go first, then blue, yellow, pink come in, in both
+  { n: '29b', name: 'blended as they come in', run: async () => {
+    tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('rock', 0, 0.3); tw('qaP', 0, 0.45); tw('qaY', 0, 0.45); tw('qaB', 0, 0.45); tw('d0', 0, 0.45); tw('d1', 0, 0.45); await tw('d2', 0, 0.45);
+    PS.stepL = 0; PS.stepR = 0;
+    tw('qaB', 1, 0.7); await tw('d0', 1, 0.7, { ease: linear });
+    tw('qaY', 1, 0.7, { delay: 0.35 }); await tw('d1', 1, 0.7, { ease: linear, delay: 0.35 });
+    tw('qaP', 1, 0.7, { delay: 0.35 }); return tw('d2', 1, 0.7, { ease: linear, delay: 0.35 });
+  } },
+  // built for what follows: the objects go, the screen grows (a pixel needs room for its list) and the 3D view makes
+  // way, and an empty list comes into every pixel of the screen
+  { n: '30', name: 'a list for each pixel', run: () => { tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('pic', 0, 0.5); tw('wide', 1, 1.1, { delay: 0.2 }); return tw('lists', 1, 0.8, { delay: 1.0 }); } },
+  // "Blue pixels show up and insert to their position in the list"
+  { n: '31', name: 'blue goes in', run: () => { tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
+  { n: '32', name: 'yellow goes in', run: () => { tw('qaY', 1, 0.7); return tw('iY', 1, 2.0, { ease: linear }); } },
+  // "highlight the pixels I'm talking about and grey out the rest": pink shows up; then where it is in front; then where it is behind
+  { n: '33', name: 'pink shows up', run: () => { tw('qaP', 1, 0.7); return tw('iPs', 1, 1.2, { ease: linear }); } },
+  { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
 ];
 
 // ---- drawing ----
@@ -229,7 +266,8 @@ function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink come in, and a wait
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
-  return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false };
+  return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
+    view: PS.view, grid: PS.grid, wide: PS.wide, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.

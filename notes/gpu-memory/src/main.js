@@ -27,7 +27,7 @@ function stageLayer() {
 // The beats live in intro.js. Going to a beat any way but one step forward rebuilds the ones before it instantly, so
 // stepping back shows a beat the way it ends. A press is taken at once: if the beat before is still moving, it jumps to
 // its end and the next one starts. Beat 1 starts the cold open from its first frame, so every take begins the same way.
-const PRES = { on: false, paused: false, beat: -1, gen: 0 };
+const PRES = { on: false, paused: false, beat: -1, gen: 0, hud: true, at: 0 };   // hud: the beat counter in the lower left corner (I); at: when the beat on stage was pressed
 let TIME = 0;   // the presentation's clock, in seconds; it stops while paused and while the tab is hidden
 // Loops that start at a press (the scribble in the bubbles, the "?!") remember when, so a rebuild doesn't restart them.
 let LOOPS = {}, LOOPS_OLD = {};
@@ -40,12 +40,12 @@ function runBeat(k) { try { Promise.resolve(BEATS[k].run()).catch((err) => conso
 async function presGo(k, play) {
   k = clamp(k, 0, BEATS.length - 1); PRES.paused = false;
   if (k === 0 && play) { TIME = 0; LOOPS = {}; presStart(); }
-  if (play && k === PRES.beat + 1 && !tweening('pres')) { PRES.beat = k; LOOPS_OLD = {}; runBeat(k); return; }
+  if (play && k === PRES.beat + 1 && !tweening('pres')) { PRES.beat = k; PRES.at = TIME; LOOPS_OLD = {}; runBeat(k); return; }
   dropTweens('pres'); PRES.gen++;
   Object.assign(PS, PS_DEFAULTS()); LOOPS_OLD = LOOPS; LOOPS = {};
   instant++;
   try { for (let i = 0; i < (play ? k : k + 1); i++) await BEATS[i].run(); } catch (err) { console.error(err); } finally { instant--; }
-  PRES.beat = k; LOOPS_OLD = {};
+  PRES.beat = k; PRES.at = TIME; LOOPS_OLD = {};
   if (play) runBeat(k);
 }
 const presIndex = (n) => Math.max(0, BEATS.findIndex((b) => b.n === String(n).toLowerCase()));
@@ -73,6 +73,7 @@ function presKey(e) {
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'q' || k === 'Q') { FAST = !FAST; fitCanvas(); }
   else if (k === 'n' || k === 'N') notesToggle();
+  else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
   else return;
   e.preventDefault();
@@ -96,7 +97,20 @@ function step(dt) {
   ctx0.fillStyle = C.bg; ctx0.fillRect(0, 0, W, H);
   try { if (PRES.on) drawPresent(ctx0); else cur.draw(ctx0, cur.st); } catch (err) { console.error(err); }
   if (!PRES.on) benchLive();
+  hudTick();
   notesTick();
+}
+// The beat counter, in the stage's lower left corner while the video plays: the beat's number in the script, where it
+// is among them all, its name, the part of the script it is in, and how long ago it was pressed. There to point at
+// when something needs fixing; I takes it away for a take. It is not on the canvas, so a rendered video never has it.
+let hudSig = '';
+function hudTick() {
+  const el = $('hud'), on = PRES.on && PRES.hud && !RENDER.on && PRES.beat >= 0;
+  if (el.hidden === on) el.hidden = !on;
+  if (!on) return;
+  const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}`;
+  if (sig === hudSig) return; hudSig = sig;
+  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}</span>`;
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
