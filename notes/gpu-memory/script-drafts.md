@@ -360,3 +360,9 @@ store(x, y, list)
 
 let's go with this
 ```
+
+## Note on the draw loop, counter 30 (24 Dec)
+
+```text
+in 30 when they appear you highlight them, they should also fade in and appear in the camera view
+```
