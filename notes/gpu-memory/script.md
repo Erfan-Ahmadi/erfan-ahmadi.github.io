@@ -127,7 +127,7 @@ Suggested: It shows all of the blue pixels going in first, [35c] then all of the
 **39.** [Animation: to fill in.]
 > This is a classic race condition, when data shared between multiple threads is not protected and the accesses aren't ordered.
 
-**40.–40b.** [Aside: the sticky with a cloud thought appears. The thought is "this is nothing new", not the whole card. The sticky is drawn 2.5 times as fast. At 40b the sticky cloud reads "this is a classic race condition", and the camera setup on the left turns into the castle, flickering inside the aside. Instead of walking through the code step by step, light the connection to memory in random order and make the list inside the GPU memory flicker: 1, 2, sometimes 3 objects. The list is always ordered in that flickering, but which items are in there is random; make it look genuine. Built: as in the first aside, the picture goes into a card. The flicker is a real race played fast: a thread's store puts what it read, with itself, over what is there.]
+**40.–40b.** [Aside: the sticky with a cloud thought appears. The thought is "this is nothing new", not the whole card. The sticky is drawn 2.5 times as fast. At 40b the sticky cloud reads "this is a classic race condition", and the camera setup on the left turns into the castle, flickering inside the aside. Instead of walking through the code step by step, light the connection to memory in random order and make the list inside the GPU memory flicker: 1, 2, sometimes 3 objects. The list is always ordered in that flickering, but which items are in there is random; make it look genuine. The code also gets traced and highlighted for each thread, in a random fashion. Built: as in the first aside, the picture goes into a card. The flicker is a real race played fast: a thread's store puts what it read, with itself, over what is there.]
 > "This is nothing new", you might say here. [40b] "This is the exact reason the flickering appears: this is exactly why you're getting flickering, the race condition. And it's nothing new: we have the same thing with CPU threads and the memory there."
 Suggested: "This is nothing new", you might say here. [40b] "This race condition is exactly why you're getting the flickering, and we have the same thing with CPU threads and their memory."
 
@@ -137,13 +137,13 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 **42.** [The pseudo code adds a different color thing around the code: beginPixelLock() and endPixelLock(). Built: the aside closes and memory is empty again.]
 > We basically added a lock around this process, so that only one thread accesses the array at a time.
 
-**43.** [Add a lock and unlock icon.]
+**43.** [Add a lock and unlock icon: the original lock thing, with the icons the same size.]
 > This is where things get interesting, and GPU specific... In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
 
 **44.–44i.** [Continue what we did before, but make each step navigable; no repeat of what happens. Built: with yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]
 > Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write.
 
-**45.** [Aside: the sticky is thinking "But why?!". The threads this time have a lock, the memory is still flickering, and the camera setup once again turns into the flickering castle.]
+**45.** [Aside: the sticky is thinking "But why?!". The threads this time have a lock, the memory is still flickering, and the camera setup once again turns into the flickering castle. The code is traced, but in order: first the blue one, then the pink, then the yellow, and then all the way back.]
 > But we still get the flickering.
 
 ## Not in the script: the flow

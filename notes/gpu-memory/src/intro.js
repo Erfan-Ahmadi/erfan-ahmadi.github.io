@@ -427,35 +427,53 @@ const MIX_END = 0.8, MIX_T = 0.55 + MIX_END * 3.55;
 // inserted, stored), what it read, what memory holds, how present its card is. A store has landed in memory from 2.9 on.
 const TH_ORDER = [0, 2, 1];
 // The race as it looks from outside (in the asides): frame after frame the three threads get to the list in a random
-// order, each lighting its line to memory as its store lands, and the list flickers: one entry, two, sometimes all
-// three, always in order. It is a real race played fast: a thread reads at some moment before its store, and its store
-// puts what it read, with itself in its place, over whatever is there. With the lock (locked) they go strictly one
-// after another, and it still goes wrong: what a thread reads is not always what the one before it stored.
+// order; each goes through its three lines at its own pace ("the code will also get traced and highlighted for each
+// thread in a random fashion"), lights its line to memory when it loads and when its store lands, and the list flickers:
+// one entry, two, sometimes all three, always in order. It is a real race played fast: a thread reads at some moment
+// before its store, and its store puts what it read, with itself in its place, over whatever is there. With the lock
+// (locked) they go strictly one after another, and it still goes wrong: what a thread reads is not always what the
+// one before it stored.
+const FLICK_STEP = { lock: 0.09, line: 0.11 };   // under the lock: how long a thread is at each of the lock's two lines, and at each of its three
 function flickerRun(locked) {
   const rnd = (k, i) => { const v = Math.sin(k * 127.1 + i * 311.7 + (locked ? 91.3 : 5.3)) * 43758.5453; return v - Math.floor(v); };
-  const stores = []; let t = 0;
+  const stores = [], runs = [[], [], []]; let t = 0;   // runs: for each thread, when it reads and when its store lands, frame after frame
   for (let k = 0; k < 64; k++) {
-    const T = (locked ? 0.62 : 0.42) + 0.36 * rnd(k, 0), order = [0, 1, 2].sort((a, b) => rnd(k, 1 + a) - rnd(k, 1 + b));
-    if (locked) {
-      const hist = [[]];   // memory at this frame's start, and after each of its stores
-      order.forEach((b, i) => { const r = rnd(k, 7 + b), read = i === 0 || r < 0.5 ? hist[i] : r < 0.8 ? hist[i - 1] : hist[0], mem = [...read, b].sort((x, y) => x - y); hist.push(mem); stores.push({ at: t + T * (0.1 + 0.27 * i) + 0.04 * rnd(k, 10 + i), b, mem }); });
+    let T = 0.56 + 0.38 * rnd(k, 0); const order = [0, 1, 2].sort((a, b) => rnd(k, 1 + a) - rnd(k, 1 + b));
+    if (locked) {   // "code will be traced but in order, first the blue one then the pink then the yellow and then all the way back": from the left, each takes the lock, goes down its three lines, lets go
+      const hist = [[]]; let at = 0.06;   // hist: memory at this frame's start, and after each of its stores
+      TH_ORDER.forEach((b, i) => {
+        const r = rnd(k, 7 + b), read = i === 0 || r < 0.5 ? hist[i] : r < 0.8 ? hist[i - 1] : hist[0], mem = [...read, b].sort((x, y) => x - y);
+        const begins = at, reads = begins + FLICK_STEP.lock, lands = reads + 3 * FLICK_STEP.line, ends = lands + FLICK_STEP.lock;
+        hist.push(mem); stores.push({ at: t + lands, b, mem }); runs[b].push([t + reads, t + lands, t + begins, t + ends]); at = ends + 0.02;
+      });
+      T = at + 0.1;
     } else {
-      const cuts = [rnd(k, 4), rnd(k, 5), rnd(k, 6)].sort((a, b) => a - b).map((u, i) => T * (0.08 + 0.56 * u) + i * 0.05), ev = [];
-      order.forEach((b, i) => ev.push([cuts[i] * rnd(k, 7 + b), b, 0], [cuts[i], b, 1]));   // its read, somewhere before its store
+      const cuts = [rnd(k, 4), rnd(k, 5), rnd(k, 6)].sort((a, b) => a - b).map((u, i) => T * (0.1 + 0.6 * u) + i * 0.05), ev = [];
+      order.forEach((b, i) => { const reads = cuts[i] * rnd(k, 7 + b); ev.push([reads, b, 0], [cuts[i], b, 1]); runs[b].push([t + reads, t + cuts[i]]); });   // its read, somewhere before its store
       ev.sort((x, y) => x[0] - y[0] || x[2] - y[2]);
       let mem = []; const snap = [[], [], []];
       for (const [when, b, lands] of ev) { if (!lands) snap[b] = mem; else { mem = [...snap[b], b].sort((x, y) => x - y); stores.push({ at: t + when, b, mem }); } }
     }
     t += T;
   }
-  return { stores, total: t, decay: locked ? 0.2 : 0.3 };
+  return { stores, runs, total: t, decay: locked ? 0.2 : 0.3 };
 }
 const FLICK = [flickerRun(false), flickerRun(true)];
-// what memory holds now, and how lit each thread's line to it is; `first` is what is there until the first store lands
+// what memory holds now, how lit each thread's line to it is, the line of code each thread is at (-1: none), and,
+// under the lock, which of the lock's two lines it is at ('b', 'e') and whether it holds the lock; `first` is what
+// is there until the first store lands
 function flickerNow(F, first) {
-  const raw = loopT('race'), tt = raw % F.total, link = [0, 0, 0]; let cur = null;
+  const raw = loopT('race'), tt = raw % F.total, link = [0, 0, 0], trace = [-1, -1, -1], lockLine = [null, null, null], hold = [0, 0, 0]; let cur = null;
   for (const st of F.stores) { if (st.at > tt) break; cur = st; const d = tt - st.at; if (d < F.decay) link[st.b] = Math.max(link[st.b], 1 - d / F.decay); }
-  return { mem: cur ? cur.mem : raw < F.total ? first : F.stores[F.stores.length - 1].mem, link, flash: Math.max(...link) };
+  F.runs.forEach((list, b) => {
+    for (const [reads, lands, begins, ends] of list) {
+      if ((begins ?? reads) > tt) break;
+      if (tt >= reads && tt < lands) trace[b] = Math.min(2, Math.floor((3 * (tt - reads)) / Math.max(1e-6, lands - reads)));
+      if (begins != null && tt < ends) { hold[b] = 1; if (tt < reads) lockLine[b] = 'b'; else if (tt >= lands) lockLine[b] = 'e'; }
+      const d = tt - reads; if (d >= 0 && d < 0.18) link[b] = Math.max(link[b], 0.55 * (1 - d / 0.18));
+    }
+  });
+  return { mem: cur ? cur.mem : raw < F.total ? first : F.stores[F.stores.length - 1].mem, link, trace, lockLine, hold, flash: Math.max(...link) };
 }
 // Through the lock, one at a time, from the left: each reads what the ones before it stored. steps: how far the first,
 // the second and the third to go are (0 to 3). o: what else the cards should know (lock, icons, style, ...).
@@ -469,10 +487,10 @@ function threadsRun() {
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
   if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
     const f = flickerNow(FLICK[1], [0, 1, 2]);
-    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.link, link: f.link, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
+    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.hold, released: f.lockLine.map((v) => (v === 'e' ? 1 : 0)), lockLine: f.lockLine, link: f.link, trace: f.trace, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
   }
   if (PS.lockOn > 0.5) return lockRun([PS.lk0, PS.lk1, PS.lk2], { memA: PS.memFade, lock: PS.lock, icons: PS.lockIcons, a: PS.runA });
-  if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
+  if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, trace: f.trace, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
   if (PS.raceOn > 0.5) {   // all three at once, a press a step; they store from the left, one over the other, so yellow's is what is left
     const prog = [0, 1, 2].map((b) => store(PS.race, TH.slot[b])); let mem = [];
     TH_ORDER.forEach((b) => { if (landed(prog[b])) mem = [b]; });

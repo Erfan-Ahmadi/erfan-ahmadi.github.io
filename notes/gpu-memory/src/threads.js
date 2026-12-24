@@ -41,15 +41,24 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // low, side (where the camera view is: the lines to the picked threads start at its ray's points),
 // time (what the running threads go by).
 // A padlock: shut (open 0) or open (1: its shackle lifted out on one side), or on its way between the two. (x, y) is
-// its middle.
+// its middle, s its size. It is drawn once, opaque, on a canvas of its own and placed from there, so that when it is
+// dim its shackle does not show through its body ("don't have these weird overlap sections").
+const TH_LOCKS = new Map();
 function thPadlock(ctx, x, y, s, open, col, a) {
   if (a <= 0.003) return;
-  const o = clamp(+open, 0, 1), bw = s * 0.84, bh = s * 0.56, top = y - s * 0.06, r = s * 0.25, sy = top - s * 0.14 - o * s * 0.17;
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.13; ctx.strokeStyle = hexA(col, a);
-  ctx.beginPath(); ctx.moveTo(x - r, top + 2); ctx.lineTo(x - r, sy); ctx.arc(x, sy, r, Math.PI, 0); ctx.lineTo(x + r, lerp(top + 2, sy + s * 0.07, o)); ctx.stroke();
-  rr(ctx, x - bw / 2, top, bw, bh, s * 0.12); ctx.fillStyle = hexA(col, a); ctx.fill();
-  ctx.beginPath(); ctx.arc(x, top + bh * 0.48, s * 0.075, 0, TAU); ctx.fillStyle = hexA(C.panel, a); ctx.fill();
-  ctx.restore();
+  const o = Math.round(clamp(+open, 0, 1) * 16) / 16, R = 100, S = 128, key = o + col;
+  let im = TH_LOCKS.get(key);
+  if (!im) {
+    im = document.createElement('canvas'); im.width = im.height = 2 * R; const c = im.getContext('2d');
+    const bw = S * 0.84, bh = S * 0.56, top = R - S * 0.06, r = S * 0.25, sy = top - S * 0.14 - o * S * 0.17;
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = S * 0.13; c.strokeStyle = col; c.fillStyle = col;
+    c.beginPath(); c.moveTo(R - r, top + 4); c.lineTo(R - r, sy); c.arc(R, sy, r, Math.PI, 0); c.lineTo(R + r, lerp(top + 4, sy + S * 0.07, o)); c.stroke();
+    c.beginPath(); c.roundRect(R - bw / 2, top, bw, bh, S * 0.12); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(R, top + bh * 0.48, S * 0.075, 0, TAU); c.fill();   // the keyhole is a hole
+    TH_LOCKS.set(key, im);
+  }
+  const k = s / S;
+  ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x - R * k, y - R * k, 2 * R * k, 2 * R * k); ctx.restore();
 }
 // A key: a ring, a shaft, two teeth. (x, y) is its middle.
 function thKey(ctx, x, y, s, col, a) {
@@ -86,7 +95,8 @@ function thDraw(ctx, q) {
   // the three cards, in the middle of the stage, under the threads that have moved to them. What the threads do on
   // them is q.run: how far each is (prog, 0 to 3: read, inserted, stored), what each read (snap: the list as it was
   // then), what memory holds (mem), how present each card is (dim), whether the lock's two lines are there (lock) and
-  // their icons (icons), how lit each thread's line to memory is (link), and, for the bench's lock ideas, another way
+  // their icons (icons), how lit each thread's line to memory is (link), the line each is at where that is given
+  // outright (trace), and, for the bench's lock ideas, another way
   // to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
@@ -145,7 +155,7 @@ function thDraw(ctx, q) {
     let lit = 0;
     F.filter(mine).forEach((f) => {
       const b = f.b, cx = cardX(b), col = colOf(f), p = R.prog[b]; if (popOf(b) <= 0.01) return;
-      const at = p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1, tx = cx - K.w / 2 + 26 + 14 * L;   // the line it is at
+      const at = R.trace ? R.trace[b] : p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1, tx = cx - K.w / 2 + 26 + 14 * L;   // the line it is at
       inCard(b, () => {
         TH.lines.forEach((line, i) => {
           const on = i === at, ly = lineY(i);
@@ -154,16 +164,17 @@ function thDraw(ctx, q) {
         });
         // the lock: two lines in another colour around the three, and a bar down their side, heavier while this thread is inside it
         if (L > 0.003) {
-          const la = L, bx = cx - K.w / 2 + 18, inside = R.inside ? R.inside[b] : 0;
+          const la = L, bx = cx - K.w / 2 + 18, inside = R.inside ? R.inside[b] : 0, lockAt = R.lockLine ? R.lockLine[b] : null;
+          if (lockAt && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12, (lockAt === 'b' ? line0 - pitch : line0 + 3 * pitch) - pitch * 0.38, K.w - 24, pitch * 0.76, 8); ctx.fillStyle = hexA(C.accent, 0.24 * runA * la); ctx.fill(); }   // the thread is at one of the lock's two lines
           wText(ctx, 'beginPixelLock()', cx - K.w / 2 + 26, line0 - pitch, { px: 22, family: MONO, color: C.accent, a: la });
           wText(ctx, 'endPixelLock()', cx - K.w / 2 + 26, line0 + 3 * pitch, { px: 22, family: MONO, color: C.accent, a: la });
           ctx.strokeStyle = hexA(C.accent, la); ctx.lineWidth = 3 + 2 * inside; ctx.beginPath(); ctx.moveTo(bx, line0 - pitch + 20); ctx.lineTo(bx, line0 + 3 * pitch - 20); ctx.stroke();
-          // what the two lines do, as icons: a closed padlock after the first, brighter while this thread holds the lock; an open one after the last, brighter once it has let go
+          // what the two lines do, as icons (Erfan's pick, over the bench's other ideas): a closed padlock after the first, brighter while this thread holds the lock; an open one after the last, brighter once it has let go
           const ic = (R.icons || 0) * la;
           if (ic > 0.003) {
-            font(ctx, 22, 500, MONO); const x0 = cx - K.w / 2 + 26, done = seg(p, 2.88, 3);
-            thPadlock(ctx, x0 + ctx.measureText('beginPixelLock()').width + 28, line0 - pitch, 24 * (1 + 0.14 * inside), false, C.accent, ic * lerp(0.6, 1, inside));
-            thPadlock(ctx, x0 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 24 * (1 + 0.14 * done), true, C.accent, ic * lerp(0.6, 1, done));
+            font(ctx, 22, 500, MONO); const x0 = cx - K.w / 2 + 26, done = R.released ? R.released[b] : seg(p, 2.88, 3);
+            thPadlock(ctx, x0 + ctx.measureText('beginPixelLock()').width + 28, line0 - pitch, 26, 0, C.accent, ic * lerp(0.6, 1, inside));   // both the same size ("make sure the icons are same sized")
+            thPadlock(ctx, x0 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 26, 1, C.accent, ic * lerp(0.6, 1, done));
           }
           // (the bench's lock ideas) one padlock for the thread, by its square: shut while it waits, open for the one whose turn it is
           if (R.style === 'thread') thPadlock(ctx, cx + K.w / 2 - 64, chipY, 48 * (1 + 0.12 * inside), inside, C.accent, la * lerp(0.7, 1, inside));

@@ -3357,15 +3357,24 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // low, side (where the camera view is: the lines to the picked threads start at its ray's points),
 // time (what the running threads go by).
 // A padlock: shut (open 0) or open (1: its shackle lifted out on one side), or on its way between the two. (x, y) is
-// its middle.
+// its middle, s its size. It is drawn once, opaque, on a canvas of its own and placed from there, so that when it is
+// dim its shackle does not show through its body ("don't have these weird overlap sections").
+const TH_LOCKS = new Map();
 function thPadlock(ctx, x, y, s, open, col, a) {
   if (a <= 0.003) return;
-  const o = clamp(+open, 0, 1), bw = s * 0.84, bh = s * 0.56, top = y - s * 0.06, r = s * 0.25, sy = top - s * 0.14 - o * s * 0.17;
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.13; ctx.strokeStyle = hexA(col, a);
-  ctx.beginPath(); ctx.moveTo(x - r, top + 2); ctx.lineTo(x - r, sy); ctx.arc(x, sy, r, Math.PI, 0); ctx.lineTo(x + r, lerp(top + 2, sy + s * 0.07, o)); ctx.stroke();
-  rr(ctx, x - bw / 2, top, bw, bh, s * 0.12); ctx.fillStyle = hexA(col, a); ctx.fill();
-  ctx.beginPath(); ctx.arc(x, top + bh * 0.48, s * 0.075, 0, TAU); ctx.fillStyle = hexA(C.panel, a); ctx.fill();
-  ctx.restore();
+  const o = Math.round(clamp(+open, 0, 1) * 16) / 16, R = 100, S = 128, key = o + col;
+  let im = TH_LOCKS.get(key);
+  if (!im) {
+    im = document.createElement('canvas'); im.width = im.height = 2 * R; const c = im.getContext('2d');
+    const bw = S * 0.84, bh = S * 0.56, top = R - S * 0.06, r = S * 0.25, sy = top - S * 0.14 - o * S * 0.17;
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = S * 0.13; c.strokeStyle = col; c.fillStyle = col;
+    c.beginPath(); c.moveTo(R - r, top + 4); c.lineTo(R - r, sy); c.arc(R, sy, r, Math.PI, 0); c.lineTo(R + r, lerp(top + 4, sy + S * 0.07, o)); c.stroke();
+    c.beginPath(); c.roundRect(R - bw / 2, top, bw, bh, S * 0.12); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(R, top + bh * 0.48, S * 0.075, 0, TAU); c.fill();   // the keyhole is a hole
+    TH_LOCKS.set(key, im);
+  }
+  const k = s / S;
+  ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x - R * k, y - R * k, 2 * R * k, 2 * R * k); ctx.restore();
 }
 // A key: a ring, a shaft, two teeth. (x, y) is its middle.
 function thKey(ctx, x, y, s, col, a) {
@@ -3402,7 +3411,8 @@ function thDraw(ctx, q) {
   // the three cards, in the middle of the stage, under the threads that have moved to them. What the threads do on
   // them is q.run: how far each is (prog, 0 to 3: read, inserted, stored), what each read (snap: the list as it was
   // then), what memory holds (mem), how present each card is (dim), whether the lock's two lines are there (lock) and
-  // their icons (icons), how lit each thread's line to memory is (link), and, for the bench's lock ideas, another way
+  // their icons (icons), how lit each thread's line to memory is (link), the line each is at where that is given
+  // outright (trace), and, for the bench's lock ideas, another way
   // to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
@@ -3461,7 +3471,7 @@ function thDraw(ctx, q) {
     let lit = 0;
     F.filter(mine).forEach((f) => {
       const b = f.b, cx = cardX(b), col = colOf(f), p = R.prog[b]; if (popOf(b) <= 0.01) return;
-      const at = p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1, tx = cx - K.w / 2 + 26 + 14 * L;   // the line it is at
+      const at = R.trace ? R.trace[b] : p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1, tx = cx - K.w / 2 + 26 + 14 * L;   // the line it is at
       inCard(b, () => {
         TH.lines.forEach((line, i) => {
           const on = i === at, ly = lineY(i);
@@ -3470,16 +3480,17 @@ function thDraw(ctx, q) {
         });
         // the lock: two lines in another colour around the three, and a bar down their side, heavier while this thread is inside it
         if (L > 0.003) {
-          const la = L, bx = cx - K.w / 2 + 18, inside = R.inside ? R.inside[b] : 0;
+          const la = L, bx = cx - K.w / 2 + 18, inside = R.inside ? R.inside[b] : 0, lockAt = R.lockLine ? R.lockLine[b] : null;
+          if (lockAt && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12, (lockAt === 'b' ? line0 - pitch : line0 + 3 * pitch) - pitch * 0.38, K.w - 24, pitch * 0.76, 8); ctx.fillStyle = hexA(C.accent, 0.24 * runA * la); ctx.fill(); }   // the thread is at one of the lock's two lines
           wText(ctx, 'beginPixelLock()', cx - K.w / 2 + 26, line0 - pitch, { px: 22, family: MONO, color: C.accent, a: la });
           wText(ctx, 'endPixelLock()', cx - K.w / 2 + 26, line0 + 3 * pitch, { px: 22, family: MONO, color: C.accent, a: la });
           ctx.strokeStyle = hexA(C.accent, la); ctx.lineWidth = 3 + 2 * inside; ctx.beginPath(); ctx.moveTo(bx, line0 - pitch + 20); ctx.lineTo(bx, line0 + 3 * pitch - 20); ctx.stroke();
-          // what the two lines do, as icons: a closed padlock after the first, brighter while this thread holds the lock; an open one after the last, brighter once it has let go
+          // what the two lines do, as icons (Erfan's pick, over the bench's other ideas): a closed padlock after the first, brighter while this thread holds the lock; an open one after the last, brighter once it has let go
           const ic = (R.icons || 0) * la;
           if (ic > 0.003) {
-            font(ctx, 22, 500, MONO); const x0 = cx - K.w / 2 + 26, done = seg(p, 2.88, 3);
-            thPadlock(ctx, x0 + ctx.measureText('beginPixelLock()').width + 28, line0 - pitch, 24 * (1 + 0.14 * inside), false, C.accent, ic * lerp(0.6, 1, inside));
-            thPadlock(ctx, x0 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 24 * (1 + 0.14 * done), true, C.accent, ic * lerp(0.6, 1, done));
+            font(ctx, 22, 500, MONO); const x0 = cx - K.w / 2 + 26, done = R.released ? R.released[b] : seg(p, 2.88, 3);
+            thPadlock(ctx, x0 + ctx.measureText('beginPixelLock()').width + 28, line0 - pitch, 26, 0, C.accent, ic * lerp(0.6, 1, inside));   // both the same size ("make sure the icons are same sized")
+            thPadlock(ctx, x0 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 26, 1, C.accent, ic * lerp(0.6, 1, done));
           }
           // (the bench's lock ideas) one padlock for the thread, by its square: shut while it waits, open for the one whose turn it is
           if (R.style === 'thread') thPadlock(ctx, cx + K.w / 2 - 64, chipY, 48 * (1 + 0.12 * inside), inside, C.accent, la * lerp(0.7, 1, inside));
@@ -4387,35 +4398,53 @@ const MIX_END = 0.8, MIX_T = 0.55 + MIX_END * 3.55;
 // inserted, stored), what it read, what memory holds, how present its card is. A store has landed in memory from 2.9 on.
 const TH_ORDER = [0, 2, 1];
 // The race as it looks from outside (in the asides): frame after frame the three threads get to the list in a random
-// order, each lighting its line to memory as its store lands, and the list flickers: one entry, two, sometimes all
-// three, always in order. It is a real race played fast: a thread reads at some moment before its store, and its store
-// puts what it read, with itself in its place, over whatever is there. With the lock (locked) they go strictly one
-// after another, and it still goes wrong: what a thread reads is not always what the one before it stored.
+// order; each goes through its three lines at its own pace ("the code will also get traced and highlighted for each
+// thread in a random fashion"), lights its line to memory when it loads and when its store lands, and the list flickers:
+// one entry, two, sometimes all three, always in order. It is a real race played fast: a thread reads at some moment
+// before its store, and its store puts what it read, with itself in its place, over whatever is there. With the lock
+// (locked) they go strictly one after another, and it still goes wrong: what a thread reads is not always what the
+// one before it stored.
+const FLICK_STEP = { lock: 0.09, line: 0.11 };   // under the lock: how long a thread is at each of the lock's two lines, and at each of its three
 function flickerRun(locked) {
   const rnd = (k, i) => { const v = Math.sin(k * 127.1 + i * 311.7 + (locked ? 91.3 : 5.3)) * 43758.5453; return v - Math.floor(v); };
-  const stores = []; let t = 0;
+  const stores = [], runs = [[], [], []]; let t = 0;   // runs: for each thread, when it reads and when its store lands, frame after frame
   for (let k = 0; k < 64; k++) {
-    const T = (locked ? 0.62 : 0.42) + 0.36 * rnd(k, 0), order = [0, 1, 2].sort((a, b) => rnd(k, 1 + a) - rnd(k, 1 + b));
-    if (locked) {
-      const hist = [[]];   // memory at this frame's start, and after each of its stores
-      order.forEach((b, i) => { const r = rnd(k, 7 + b), read = i === 0 || r < 0.5 ? hist[i] : r < 0.8 ? hist[i - 1] : hist[0], mem = [...read, b].sort((x, y) => x - y); hist.push(mem); stores.push({ at: t + T * (0.1 + 0.27 * i) + 0.04 * rnd(k, 10 + i), b, mem }); });
+    let T = 0.56 + 0.38 * rnd(k, 0); const order = [0, 1, 2].sort((a, b) => rnd(k, 1 + a) - rnd(k, 1 + b));
+    if (locked) {   // "code will be traced but in order, first the blue one then the pink then the yellow and then all the way back": from the left, each takes the lock, goes down its three lines, lets go
+      const hist = [[]]; let at = 0.06;   // hist: memory at this frame's start, and after each of its stores
+      TH_ORDER.forEach((b, i) => {
+        const r = rnd(k, 7 + b), read = i === 0 || r < 0.5 ? hist[i] : r < 0.8 ? hist[i - 1] : hist[0], mem = [...read, b].sort((x, y) => x - y);
+        const begins = at, reads = begins + FLICK_STEP.lock, lands = reads + 3 * FLICK_STEP.line, ends = lands + FLICK_STEP.lock;
+        hist.push(mem); stores.push({ at: t + lands, b, mem }); runs[b].push([t + reads, t + lands, t + begins, t + ends]); at = ends + 0.02;
+      });
+      T = at + 0.1;
     } else {
-      const cuts = [rnd(k, 4), rnd(k, 5), rnd(k, 6)].sort((a, b) => a - b).map((u, i) => T * (0.08 + 0.56 * u) + i * 0.05), ev = [];
-      order.forEach((b, i) => ev.push([cuts[i] * rnd(k, 7 + b), b, 0], [cuts[i], b, 1]));   // its read, somewhere before its store
+      const cuts = [rnd(k, 4), rnd(k, 5), rnd(k, 6)].sort((a, b) => a - b).map((u, i) => T * (0.1 + 0.6 * u) + i * 0.05), ev = [];
+      order.forEach((b, i) => { const reads = cuts[i] * rnd(k, 7 + b); ev.push([reads, b, 0], [cuts[i], b, 1]); runs[b].push([t + reads, t + cuts[i]]); });   // its read, somewhere before its store
       ev.sort((x, y) => x[0] - y[0] || x[2] - y[2]);
       let mem = []; const snap = [[], [], []];
       for (const [when, b, lands] of ev) { if (!lands) snap[b] = mem; else { mem = [...snap[b], b].sort((x, y) => x - y); stores.push({ at: t + when, b, mem }); } }
     }
     t += T;
   }
-  return { stores, total: t, decay: locked ? 0.2 : 0.3 };
+  return { stores, runs, total: t, decay: locked ? 0.2 : 0.3 };
 }
 const FLICK = [flickerRun(false), flickerRun(true)];
-// what memory holds now, and how lit each thread's line to it is; `first` is what is there until the first store lands
+// what memory holds now, how lit each thread's line to it is, the line of code each thread is at (-1: none), and,
+// under the lock, which of the lock's two lines it is at ('b', 'e') and whether it holds the lock; `first` is what
+// is there until the first store lands
 function flickerNow(F, first) {
-  const raw = loopT('race'), tt = raw % F.total, link = [0, 0, 0]; let cur = null;
+  const raw = loopT('race'), tt = raw % F.total, link = [0, 0, 0], trace = [-1, -1, -1], lockLine = [null, null, null], hold = [0, 0, 0]; let cur = null;
   for (const st of F.stores) { if (st.at > tt) break; cur = st; const d = tt - st.at; if (d < F.decay) link[st.b] = Math.max(link[st.b], 1 - d / F.decay); }
-  return { mem: cur ? cur.mem : raw < F.total ? first : F.stores[F.stores.length - 1].mem, link, flash: Math.max(...link) };
+  F.runs.forEach((list, b) => {
+    for (const [reads, lands, begins, ends] of list) {
+      if ((begins ?? reads) > tt) break;
+      if (tt >= reads && tt < lands) trace[b] = Math.min(2, Math.floor((3 * (tt - reads)) / Math.max(1e-6, lands - reads)));
+      if (begins != null && tt < ends) { hold[b] = 1; if (tt < reads) lockLine[b] = 'b'; else if (tt >= lands) lockLine[b] = 'e'; }
+      const d = tt - reads; if (d >= 0 && d < 0.18) link[b] = Math.max(link[b], 0.55 * (1 - d / 0.18));
+    }
+  });
+  return { mem: cur ? cur.mem : raw < F.total ? first : F.stores[F.stores.length - 1].mem, link, trace, lockLine, hold, flash: Math.max(...link) };
 }
 // Through the lock, one at a time, from the left: each reads what the ones before it stored. steps: how far the first,
 // the second and the third to go are (0 to 3). o: what else the cards should know (lock, icons, style, ...).
@@ -4429,10 +4458,10 @@ function threadsRun() {
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
   if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
     const f = flickerNow(FLICK[1], [0, 1, 2]);
-    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.link, link: f.link, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
+    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.hold, released: f.lockLine.map((v) => (v === 'e' ? 1 : 0)), lockLine: f.lockLine, link: f.link, trace: f.trace, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
   }
   if (PS.lockOn > 0.5) return lockRun([PS.lk0, PS.lk1, PS.lk2], { memA: PS.memFade, lock: PS.lock, icons: PS.lockIcons, a: PS.runA });
-  if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
+  if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, trace: f.trace, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
   if (PS.raceOn > 0.5) {   // all three at once, a press a step; they store from the left, one over the other, so yellow's is what is left
     const prog = [0, 1, 2].map((b) => store(PS.race, TH.slot[b])); let mem = [];
     TH_ORDER.forEach((b) => { if (landed(prog[b])) mem = [b]; });

@@ -518,3 +518,21 @@ what's the point of 77 to 81? why am I seeing repeat of what happens?
 (with a screenshot of the second aside: the castle on the left, the three threads with their locks on the right)
 in all the flickering views where you've got the flickering on the left and threads on the right, the camera shouldn't move or orbit.
 ```
+
+```text
+I liked C but it's misleading, as if it's locking the memory but that's not right, I also lliked A but that's not how locks work. I don't like the key at all. I don't like B as well because I want it to sit inside the threads not in the memory so it's less misleading
+```
+
+```text
+in 40b the code will also get traced and highlighted for each thread in a random fashion as well
+```
+
+```text
+(with a close screenshot of the three cards and their lock icons)
+continue, I think I like the original lock thing 
+just make sure the icons are same sized and don't have these weird overlap sections to them
+```
+
+```text
+in 88 code will be traced but in order, first the blue one then the pink then the yellow and then all the way back
+```
