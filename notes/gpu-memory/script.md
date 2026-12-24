@@ -105,10 +105,10 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 > This is the idea behind most order-independent transparency algorithms.
 
 **36.** [Animation: to fill in. Built: the loop's picture goes and comes back as the camera view with the color arrays, empty, under it.]
-> But we have missed something important here: who fills in these lists?
+> But we have missed something important here, gpu issues threads for every pixel each quad coverts
 
 **36b.–36e.** [Synced with animation. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working. I also need the camera view as well.]
-> The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] 40 for the yellow quad, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
+> The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] yellow covers 40 so it issues 40 threads for it, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
 
 **37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. When we say we want to focus on a single pixel, I also want to see it in the camera view as well: the intersection of the ray and the quads around that point gets highlighted, and other stuff fades away a bit. From 57 to 58, when the threads are picked, it should run slower: every other thread fades away, and those three move in place.]
 > (to be written) [37b] (to be written)
