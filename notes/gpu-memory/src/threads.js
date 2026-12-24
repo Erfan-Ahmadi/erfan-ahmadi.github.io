@@ -5,14 +5,14 @@
 // among the GPU's threads on the right, which starts running: 96 of them in the end, all at the same time (the
 // bench's 4D, for the three quads). Then one pixel location is picked out with its three threads, one from each quad:
 // the camera view shows that pixel's ray and where it meets the quads, and the color arrays, which only take up space
-// now, go. Every other thing fades away, the three threads move to the middle of the stage, and each gets a card with
-// the same three lines, over that pixel's one list in memory. The first of them is then followed, a press a line,
+// now, go. The other threads fade away (the camera view stays), the three move to the middle of the stage, and each
+// gets a card with the same three lines, over that pixel's one list in memory. The first of them is then followed, a press a line,
 // once: it reads the list (a small copy of it comes into the thread), inserts itself (the copy moves down a line and
 // takes the thread's colour), and stores it back (the copy is written to memory).
 const TH = {
   pool: { x: 980, y: 280, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers
   band: [2, 1, 0],                                         // the quads in the order they get their threads: blue, yellow, pink
-  card: { w: 480, h: 360, gap: 30, top: 250 }, mem: { y: 800, cw: 110, ch: 88 }, mini: { cw: 32, ch: 40 },
+  card: { w: 480, h: 360, gap: 30, top: 440 }, mem: { y: 950, cw: 110, ch: 88 }, mini: { cw: 32, ch: 40 },   // under the camera view, which stays
   lines: ['list = lists[x][y]', 'insert(list, my_color)', 'lists[x][y] = list'],
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.

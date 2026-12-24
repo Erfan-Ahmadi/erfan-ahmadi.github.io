@@ -162,7 +162,8 @@ const BEATS = [
   { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); tw('outA', 0, 0.7); return tw('thF', 1, 0.7); } },
   // "fade the other elements away and transition it so that the thread thing sits in focus near the middle of screen";
   // "should run slower, every other thread fades away and those three move in place"
-  { n: '37b', name: 'the three threads, in the middle', run: () => { tw('quadsA', 0, 0.9); return tw('thC', 1, 2.8, { ease: linear }); } },
+  // (the camera view stays: "I don't want the camera setup to go away after 59, I want it to stay for now")
+  { n: '37b', name: 'the three threads, in the middle', run: () => tw('thC', 1, 2.8, { ease: linear }) },
   // "(focus on the first gpu thread.) Every thread, reads it's array" (a mini copy of the pixel's array inside the thread),
   // "inserts itself to the right position" (the next line; the copy moves down and shows the insertion), "and then stores
   // it back into memory" (the copy is written back). Once: "these threads will run once and finish"

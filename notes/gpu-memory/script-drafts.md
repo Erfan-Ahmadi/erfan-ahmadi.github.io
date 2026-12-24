@@ -288,3 +288,9 @@ Every thread, reads it's array (the pseudo code better to show it's reading list
 inserts itself to the right  position (goes to next line and the copy moves down and shows insertion) and then stores it back into memory. (the copy will be written back)
 also the color array just takes up space here when we're focusing on a single pixel. once you fade it away, transition fade the other elements away and transition it so that the thread thing sits in focus near the middle of screen)
 ```
+
+## Note on the camera view after the focus, counter 59 (24 Dec)
+
+```text
+I don't want the camera setup to go away after 59, I want it to stay for now
+```
