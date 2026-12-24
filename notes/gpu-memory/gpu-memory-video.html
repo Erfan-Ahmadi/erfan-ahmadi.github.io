@@ -1050,7 +1050,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 ]}</script>
 <script>
 'use strict';
-const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2c","part":"Part 1: the same conversation, twice","lines":["Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed."]},{"start":"3","end":"3c","part":"Part 1: the same conversation, twice","lines":["Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard."]},{"start":"4","end":"4b","part":"Part 1: the same conversation, twice","lines":["One was about order-independent transparency, [4b] and a weird flickering bug he had run into."]},{"start":"5","end":"5","part":"Part 1: the same conversation, twice","lines":["The other was about getting consistent, correct results with a global prefix sum on the GPU."]},{"start":"6","end":"6","part":"Part 1: the same conversation, twice","lines":["And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory."]},{"start":"6b","end":"6b","part":"Part 1: the same conversation, twice","lines":["(to be written: the examples, by name.)"]},{"start":"6c","end":"6c","part":"Part 1: the same conversation, twice","lines":["What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory."]},{"start":"8","end":"8e","part":"Part 1: the same conversation, twice","lines":["I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all."]},{"start":"8f","end":"8h","part":"Part 1: the same conversation, twice","lines":["My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful."]},{"start":"9","end":"9b","part":"Part 2: order-independent transparency","lines":["I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in a wrong order, you would get a weird look where you can't tell the inside and outside of something."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["If they didn't do the sorting every frame, then you would again get these weird looks. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26","part":"Part 2: order-independent transparency","lines":["Here everything looks fine,"]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order?"]},{"start":"29b","end":"29h","part":"Part 2: order-independent transparency","lines":["If you blend them as they come in, they'll look wrong no matter the order they come in: [29c] blue, [29d] yellow, [29e] pink, or [29f] pink, [29g] yellow, [29h] blue."]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert to their position in the list,"]},{"start":"32","end":"32","part":"Part 2: order-independent transparency","lines":["yellow shows up and inserts its color to the correct position in the list,"]},{"start":"33","end":"33c","part":"Part 2: order-independent transparency","lines":["and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else."]},{"start":"34","end":"34","part":"Part 2: order-independent transparency","lines":["Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image."]}];
+const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2c","part":"Part 1: the same conversation, twice","lines":["Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed."]},{"start":"3","end":"3c","part":"Part 1: the same conversation, twice","lines":["Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard."]},{"start":"4","end":"4b","part":"Part 1: the same conversation, twice","lines":["One was about order-independent transparency, [4b] and a weird flickering bug he had run into."]},{"start":"5","end":"5","part":"Part 1: the same conversation, twice","lines":["The other was about getting consistent, correct results with a global prefix sum on the GPU."]},{"start":"6","end":"6","part":"Part 1: the same conversation, twice","lines":["And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory."]},{"start":"6b","end":"6b","part":"Part 1: the same conversation, twice","lines":["(to be written: the examples, by name.)"]},{"start":"6c","end":"6c","part":"Part 1: the same conversation, twice","lines":["What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory."]},{"start":"8","end":"8e","part":"Part 1: the same conversation, twice","lines":["I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all."]},{"start":"8f","end":"8h","part":"Part 1: the same conversation, twice","lines":["My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful."]},{"start":"9","end":"9b","part":"Part 2: order-independent transparency","lines":["I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26","part":"Part 2: order-independent transparency","lines":["Here everything looks fine,"]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order?"]},{"start":"29b","end":"29h","part":"Part 2: order-independent transparency","lines":["If you blend them as they come in, they'll look wrong no matter the order they come in: [29c] blue, [29d] yellow, [29e] pink, or [29f] pink, [29g] yellow, [29h] blue."]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert to their position in the list,"]},{"start":"32","end":"32","part":"Part 2: order-independent transparency","lines":["yellow shows up and inserts its color to the correct position in the list,"]},{"start":"33","end":"33c","part":"Part 2: order-independent transparency","lines":["and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else."]},{"start":"34","end":"34","part":"Part 2: order-independent transparency","lines":["Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image."]},{"start":"35","end":"35","part":"Part 2: order-independent transparency","lines":["This is the idea behind most order-independent transparency algorithms."]}];
 // GPU memory video: the stage, its clock, tweens and text. The stage is one canvas in 1080p units, drawn in the
 // look of the GPU-Driven Anything video (the blog's dark theme): a warm near-black stage, cards, threads as
 // rounded squares, memory as cells.
@@ -2998,9 +2998,9 @@ defWay('w-threads', 'from the pixels to a pool of threads (as built)', PT.T, (ct
 // The image has the stage's shape, 16 to 9: seen through the camera, it is the whole stage. It is cut into pixels, 16
 // across and 9 down (large enough, in the image beside the 3D view, for each to hold a list of three), and the two
 // pixels the rays go through are two of those.
-const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6, above: 340,
+const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6, above: 340, fine: 5,
   ox: 368, oy: 592, s: 1.06, out: [1030, 301, 850, 478], grid: [16, 9], pix: [[5, 4], [10, 4]],
-  wide: { ox: 212, oy: 560, s: 0.6, out: [600, 177, 1290, 725.625] } };   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
+  wide: { ox: 212, oy: 560, s: 0.6, out: [605, 180, 1280, 720] } };   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
 // when things happen in the loop; the ray's steps are what a key press will do in the video
 const TQT = { morph: [1.5, 2.7], draw: [3.2, 4.4, 5.6], fade: 0.6, cross: [7.3, 9.3], ray: [10.0, 14.9], steps: [[10.4, 11.8, 13.2], [15.3, 16.7, 18.1]], step: 0.6, T: 21.6 };
 const tqP = (X, Y, Z) => [TQ.ox + TQ.s * (0.6 * X - 0.78 * Z), TQ.oy - TQ.s * (0.17 * X + 0.97 * Y + 0.15 * Z)];
@@ -3121,10 +3121,10 @@ function tqDrawNow(ctx, q) {
   if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
   const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);
-  if (q.morph > 0) tqImage(ctx, F, G, inImage, q.exact, { grid, order: q.order });
+  if (q.morph > 0) tqImage(ctx, F, G, inImage, q.exact, { grid: grid * (1 - (q.lists || 0) * seg(q.blend || 0, 0.42, 0.62)), order: q.order });   // blended, the lists draw the grid over their colours themselves
   if (q.morph >= 1 && (q.lists || 0) > 0.003) tqLists(ctx, G, q);
   // what the image beside is, written small above it: the output image, or, while it holds the lists, the color arrays
-  const lab = (q.label ?? 1) * seg(q.morph, 0.85, 1), arrays = (q.lists || 0) * (1 - seg(q.blend || 0, 0.7, 1));
+  const lab = (q.label ?? 1) * seg(q.morph, 0.85, 1), arrays = (q.lists || 0) * (1 - seg(q.blend || 0, 0.3, 0.6));
   if (lab > 0.003) { const [lx, ly] = [TQ.out[0] + 2, TQ.out[1] - 20]; wText(ctx, 'output image', lx, ly, { px: 26, color: C.fg2, a: lab * (1 - seg(arrays, 0, 0.45)) }); wText(ctx, 'color arrays', lx, ly, { px: 26, color: C.fg2, a: lab * seg(arrays, 0.55, 1) }); }   // one goes before the other comes
   // two pixels, a ray through each, stepped from one thing it meets to the next
   TQ.pix.forEach((at, n) => {
@@ -3141,38 +3141,60 @@ function tqDrawNow(ctx, q) {
   });
   ctx.restore();
 }
-// A list in every pixel of the image beside the 3D view: what the pixel has behind it, kept in order, the nearest
-// first. An object's pixels show up (the pixel takes its colour), then each goes into its list at its place, and what
-// is behind it there moves along. The pixels answer one after another, from the top left.
+// What a pixel's list (nearest first) blends to, over the image's own dark: the farthest goes down first.
+function tqBlendRgb(hits) { let c = hexRgb(C.panel); for (let n = hits.length - 1; n >= 0; n--) c = mixRgb(c, hexRgb(OIT.cols[TQ.cols[hits[n]]]), TQ.alpha); return c; }
+// The image at TQ.fine times its resolution, every pixel the colour its own list blends to. Drawn once for a state of
+// the quads, and kept.
+let TQ_FINE = null;
+function tqFine(G) {
+  const [gx, gy] = TQ.grid, W = gx * TQ.fine, H = gy * TQ.fine;
+  const key = JSON.stringify([W, H, C.panel, TQ.cols.map((c) => OIT.cols[c]), G.map((g) => [...g.c, g.hx, g.hz].map((v) => +v.toFixed(3)))]);
+  if (TQ_FINE && TQ_FINE.key === key) return TQ_FINE.cv;
+  const cv = TQ_FINE ? TQ_FINE.cv : document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c2 = cv.getContext('2d'); c2.fillStyle = C.panel; c2.fillRect(0, 0, W, H);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const hits = tqRay(G, [(c + 0.5) / W, (r + 0.5) / H]).hits.map((hit) => hit.i);
+    if (hits.length) { c2.fillStyle = rgba(tqBlendRgb(hits)); c2.fillRect(c, r, 1, 1); }
+  }
+  TQ_FINE = { key, cv }; return cv;
+}
+// The lists: one in every pixel of the image beside, three slots each. An object's pixels show up, then go into their
+// lists, each at its place: the nearer ones that are in already move along. Blended (q.blend): in every pixel at once
+// the entries go together and the pixel's colour appears in one go, and in the same move the image turns finer.
 function tqLists(ctx, G, q) {
   const [x, y, w, h] = TQ.out, [gx, gy] = TQ.grid, cw = w / gx, ch = h / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, x0 = (cw - (3 * sw + 2 * gap)) / 2, y0 = (ch - sh) / 2;
   const lag = 0.0233, wave = (p, c, r) => clamp(p * (1 + lag * (gx + gy - 2)) - (c + r) * lag, 0, 1);   // a pixel starts later the further right and down it is; all are done when p is 1
   const I = q.ins, [fL, fR] = q.focus || [0, 0], B = q.blend || 0;
+  const together = seg(B, 0, 0.36), shown = seg(B, 0.3, 0.42), grown = seg(B, 0.3, 0.56), chips = 1 - seg(B, 0.34, 0.48), finer = seg(B, 0.52, 1), over = seg(B, 0.42, 0.62);
   for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) {
     const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5, pink = hits.includes(0);
     const dim = Math.max(fL * (pink && left ? 0 : 1), fR * (pink && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = pink ? (left ? fL : fR) : 0;
-    const b = wave(B, c, r);   // the list merging into the pixel's colour
-    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - b));
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - seg(B, 0, 0.3)));
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
     // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
     const prog = hits.map((i) => (i === 2 ? wave(I.blue, c, r) : i === 1 ? wave(I.yellow, c, r) : 0.45 * wave(I.pinkShow, c, r) + 0.55 * wave(left ? I.pinkL : I.pinkR, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
-    for (let n = hits.length - 1; n >= 0; n--) {   // the farthest first, so that merged they lie over each other the right way
+    const meet = [px + x0 + sw + gap + 2.5, py + y0 + 2.5, sw - 5, sh - 5];   // where the entries go together: the middle of the pixel
+    for (let n = hits.length - 1; n >= 0 && chips > 0.003; n--) {   // the farthest first, the nearest on top
       if (prog[n] <= 0.003) continue;
       const i = hits[n], at = inList.slice(0, n).reduce((sum, v) => sum + v, 0);   // the nearer ones that are in already sit before it
-      const slot = [px + x0 + at * (sw + gap) + 2.5, py + y0 + 2.5, sw - 5, sh - 5], m = smooth(clamp(b * hits.length - (hits.length - 1 - n), 0, 1));   // merging: the farthest entry spreads over the pixel first, then the next one over it
-      const R = m > 0 ? lerpRect(slot, [px, py, cw, ch], m) : lerpRect([px + 5, py + 5, cw - 10, ch - 10], slot, inList[n]);
-      rr(ctx, R[0], R[1], R[2], R[3], 4 * (1 - m)); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n]) * lerp(1, TQ.alpha, m)); ctx.fill();
+      const slot = [px + x0 + at * (sw + gap) + 2.5, py + y0 + 2.5, sw - 5, sh - 5];
+      const R = together > 0 ? lerpRect(slot, meet, together) : lerpRect([px + 5, py + 5, cw - 10, ch - 10], slot, inList[n]);
+      rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n]) * chips); ctx.fill();
     }
+    // the pixel's colour, all of it at once: it comes out of where they met
+    if (hits.length && shown > 0.003) { const R = lerpRect(meet, [px, py, cw, ch], grown); rr(ctx, R[0], R[1], R[2], R[3], 4 * (1 - grown)); ctx.fillStyle = rgba(tqBlendRgb(hits), al * shown); ctx.fill(); }
     if (lit > 0.003) { ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, 0.85 * lit * q.lists); ctx.strokeRect(px + 1.5, py + 1.5, cw - 3, ch - 3); }
   }
-  // merged, it is the image again: its pixel grid comes back over the colours
-  const over = q.lists * seg(B, 0.6, 1);
-  if (over > 0.003) {
+  // in the same move the image turns finer, and its grid with it
+  if (finer > 0.003) { ctx.save(); ctx.beginPath(); ctx.rect(x + 1.25, y + 1.25, w - 2.5, h - 2.5); ctx.clip(); ctx.globalAlpha *= q.lists * finer; ctx.imageSmoothingEnabled = false; ctx.drawImage(tqFine(G), x, y, w, h); ctx.restore(); }
+  const lines = (step, skip, a) => {
+    if (a <= 0.003) return;
     ctx.beginPath();
-    for (let i = 1; i < gx; i++) { ctx.moveTo(x + i * cw, y); ctx.lineTo(x + i * cw, y + h); }
-    for (let j = 1; j < gy; j++) { ctx.moveTo(x, y + j * ch); ctx.lineTo(x + w, y + j * ch); }
-    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg, 0.2 * over); ctx.stroke();
-  }
+    for (let i = 1; i < gx * step; i++) if (!skip || i % skip) { ctx.moveTo(x + (i * cw) / step, y); ctx.lineTo(x + (i * cw) / step, y + h); }
+    for (let j = 1; j < gy * step; j++) if (!skip || j % skip) { ctx.moveTo(x, y + (j * ch) / step); ctx.lineTo(x + w, y + (j * ch) / step); }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg, 0.2 * a); ctx.stroke();
+  };
+  lines(1, 0, q.lists * over); lines(TQ.fine, TQ.fine, q.lists * finer);   // the pixels' lines over the colours, then the ones between them
 }
 // The bench's loop: the scene's state at time t.
 function drawQuads(ctx, t, cfg = {}) {
@@ -3613,7 +3635,7 @@ function drawLego(ctx, r, o) {
   return true;
 }
 
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 34) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 35) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -3657,7 +3679,7 @@ const PS_DEFAULTS = () => ({
   // the lists: each quad itself in the 3D view, the blended picture (order2: blended pink first, blue last), a list in
   // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
-  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0,
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, gif: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -3745,8 +3767,11 @@ const BEATS = [
   { n: '33', name: 'pink shows up', run: () => { tw('qaP', 1, 0.7); return tw('iPs', 1, 1.2, { ease: linear }); } },
   { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
-  // "blend and turn the array into final image": every pixel is itself again, and its list merges, the farthest entry first, into its colour
-  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.8, { ease: linear }); } },
+  // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
+  // final color appear at once ... in the same process becomes higher res and shows with grids"
+  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 1.9, { ease: linear }); } },
+  // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
+  { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
 ];
 
 // ---- drawing ----
@@ -3886,12 +3911,24 @@ function drawLinks(ctx) {
   curve([GEO.memS[0] + GEO.memS[2] / 2, GEO.memS[1] + GEO.memS[3] + 13], GEO.chipB);
 }
 // The three quads, as the beats have them now: for tqDraw.
+// Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
+// it goes and the empty lists come; blue, yellow, pink go in (pink at the beginning for some pixels, at the end for
+// the others); the lists blend into the image; it stays a while.
+const GIF_T = 11.6;
+function listsGif(t) {
+  const u = t % GIF_T, s = (a, b, ease) => seg(u, a, b, ease);
+  if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1 }; }
+  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(7.7, 9.4, linear),
+    ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: s(3.9, 4.7, linear), pinkL: s(5.0, 6.0, linear), pinkR: s(6.3, 7.3, linear) },
+    focus: [s(4.7, 5.0) * (1 - s(6.0, 6.3)), s(6.0, 6.3) * (1 - s(7.3, 7.6))] };
+}
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink come in, and a wait
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR],
+    ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.

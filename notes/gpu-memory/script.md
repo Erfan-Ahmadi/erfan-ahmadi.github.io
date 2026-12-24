@@ -65,7 +65,7 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 > That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera.
 
 **24.** [Freeze, and go look from the other way around.]
-> And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects. 
+> And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects.
 
 **25.** [Move the Lego pieces upwards in a cool animation, the Lego pieces individually moved up, 2x faster than it was. Bring our 3 quads (pink, yellow, blue), evenly spaced, into the scene: they show up first, one by one, coming from top to bottom (because the Legos faded away to the top), and not as if they're part of two different scenes. Once they do, a grid shows up fullscreen, and we move away, seeing the camera (which we were viewing from a moment ago).]
 > Let me show you a simpler scenario.
@@ -97,9 +97,12 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **33.–33c.** [For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying.]
 > and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else.
 
-**34.** [Blend, and turn the array into the final image.]
+**34.** [Blend, and turn the array into the final image. It should just go together, and the final color appear at once, rather than incremental merging. In the same process it becomes higher res, and shows with grids.]
 > Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image.
 Suggested: Once we have the sorted list, there is nothing left but to merge it together and blend in order, to get the final output image. (I read "nothing left to" as "nothing left but to")
+
+**35.** [A looped animation of things from 46 up to 52 (beats 30 to 34), but playing like a gif or something.]
+> This is the idea behind most order-independent transparency algorithms.
 
 ## Not in the script: the flow
 
@@ -113,10 +116,11 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 34; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 35; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
+   - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

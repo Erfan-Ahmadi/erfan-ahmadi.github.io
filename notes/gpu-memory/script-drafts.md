@@ -215,3 +215,31 @@ I need to say:
 
 Once we have the sorted list, there is nothing left to merge it togehter and blend in order to get the final output image. (blend and turn the array into final image)
 ```
+
+## Erfan's pushed edit: "take some suggestions" (24 Dec, commit 7b54079)
+
+The lines at beats 22 and 24, as he left them:
+
+```text
+For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside.
+
+And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects. 
+```
+
+## Animation notes on the blend, counter 52 / 52, and the loop after it (24 Dec)
+
+```text
+in 52 the merging is weird, it should just go together and the final color appear at once rather than incremental mergin, also in the same process becomes higher res and shows with grids
+```
+
+```text
+now a looped animation of things from 46 up to 52 but playing like a gif or something
+```
+
+## After the lists: threads (24 Dec)
+
+```text
+this is the idea behind most order independant transparency algorithms.
+but we have missed something important. pixel shader runs a thread for each quad's pixel (I need to explain and show this better, give me ideas), so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels.
+(then I will make them focus on a single pixel location and show something like 4B, I don't like 4A C but I like 4D as well, maybe show them  how they will all map to GPU threads running at the same time, and then focus on a few to show 4B, but I also need help with script and what to say exactly so it's understandable)
+```

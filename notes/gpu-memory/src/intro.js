@@ -1,4 +1,4 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 34) ----------
+// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 35) ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
@@ -42,7 +42,7 @@ const PS_DEFAULTS = () => ({
   // the lists: each quad itself in the 3D view, the blended picture (order2: blended pink first, blue last), a list in
   // every pixel, the lists merged into the final image (blend), each object's pixels into
   // their lists (pink first only showing up, then going in on the left, then on the right), and those two groups picked out
-  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0,
+  qaP: 1, qaY: 1, qaB: 1, pic: 1, order2: 0, wide: 0, lists: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, gif: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -130,8 +130,11 @@ const BEATS = [
   { n: '33', name: 'pink shows up', run: () => { tw('qaP', 1, 0.7); return tw('iPs', 1, 1.2, { ease: linear }); } },
   { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
-  // "blend and turn the array into final image": every pixel is itself again, and its list merges, the farthest entry first, into its colour
-  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.8, { ease: linear }); } },
+  // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
+  // final color appear at once ... in the same process becomes higher res and shows with grids"
+  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 1.9, { ease: linear }); } },
+  // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
+  { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
 ];
 
 // ---- drawing ----
@@ -271,12 +274,24 @@ function drawLinks(ctx) {
   curve([GEO.memS[0] + GEO.memS[2] / 2, GEO.memS[1] + GEO.memS[3] + 13], GEO.chipB);
 }
 // The three quads, as the beats have them now: for tqDraw.
+// Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
+// it goes and the empty lists come; blue, yellow, pink go in (pink at the beginning for some pixels, at the end for
+// the others); the lists blend into the image; it stays a while.
+const GIF_T = 11.6;
+function listsGif(t) {
+  const u = t % GIF_T, s = (a, b, ease) => seg(u, a, b, ease);
+  if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1 }; }
+  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(7.7, 9.4, linear),
+    ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: s(3.9, 4.7, linear), pinkL: s(5.0, 6.0, linear), pinkR: s(6.3, 7.3, linear) },
+    focus: [s(4.7, 5.0) * (1 - s(6.0, 6.3)), s(6.0, 6.3) * (1 - s(7.3, 7.6))] };
+}
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink come in, and a wait
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR] };
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR],
+    ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.
