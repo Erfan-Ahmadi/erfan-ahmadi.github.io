@@ -51,6 +51,8 @@ const PS_DEFAULTS = () => ({
   outA: 1, thFirst: 0, thStep: 0,
   // ordL, ordR: the numbering of what each ray meets; fly: those dots on their way into their pixels' lists; pre: there
   ordL: 0, ordR: 0, fly: 0, pre: 0,
+  // qMul: what the quads in the camera view are multiplied by (down for a moment where the loop hands over)
+  qMul: 1,
   // low: the camera view down at the middle of the stage's height (at the focus); side: smaller and to the left (its threads grow)
   low: 0, side: 0,
 });
@@ -159,8 +161,17 @@ const BEATS = [
   { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.0, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
-  // "but we have missed something important here, gpu issues threads for every pixel each quad covers": nothing changes
-  // yet, the loop carries on
+  // "something in this animation is a lie, I show all of the blue pixels inserting first, then all the yellow and then
+  // all the pink" ("again navigatable blue->yellow->pink without the yellow specialization"): the loop's lists go and
+  // come back empty, then blue goes in; yellow and pink on their own presses, each a plain insert
+  { n: '35b', name: 'the lie: all of blue first', run: async () => {
+    tw('qMul', 0, 0.3); await tw('outA', 0, 0.3);
+    Object.assign(PS, { gif: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, qaP: 0, qaY: 0, qaB: 0, lists: 1, pre: 0, qMul: 1 });
+    await tw('outA', 1, 0.35);
+    tw('qaB', 1, 0.6); return tw('iB', 1, 1.8, { ease: linear }); } },
+  { n: '35c', name: 'then all the yellow', run: () => { tw('qaY', 1, 0.6); tw('iYs', 1, 1.8, { ease: linear }); tw('iYL', 1, 1.8, { ease: linear }); return tw('iYR', 1, 1.8, { ease: linear }); } },
+  { n: '35d', name: 'then all the pink', run: () => { tw('qaP', 1, 0.6); return tw('iP', 1, 1.8, { ease: linear }); } },
+  // "but we have missed something important here": nothing changes yet
   { n: '36', name: 'we have missed something', run: still },
   // "55 needs a beat that shows nothing and is frozen, and then blue things appear": the loop's picture goes and comes
   // back as the camera view with the image's pixels under it and the GPU's threads on the right, nothing in them yet
@@ -351,7 +362,7 @@ function quadsNow() {
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
   if (threads) S.label = 0;
-  S.quadA = S.quadA.map((v, i) => v * (1 - 0.6 * Math.max(...now.filter((_, k) => k !== i))));   // while one quad's pixels get their threads, the other two step back
+  S.quadA = S.quadA.map((v, i) => v * PS.qMul * (1 - 0.6 * Math.max(...now.filter((_, k) => k !== i))));   // while one quad's pixels get their threads, the other two step back
   return S;
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and

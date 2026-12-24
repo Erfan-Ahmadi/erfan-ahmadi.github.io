@@ -418,3 +418,11 @@ give me a few different designs in a tab and then I'll let you know how to bring
 I like B let's use that
 also you have stale data showing here
 ```
+
+## The lie in the animation, before 36 (24 Dec)
+
+```text
+(again navigatable blue->yellow->pink without the yellow specializatio)
+> I have to admit, something in this animation is a lie, I show all of the blue pixels inserting first, then all the yellow and then all the pink. this is rarely what happens in the gpu. [next beat] The gpu issues threads  for every pixel each quad covers
+I think this a good thing to say and add before 36. you got ideas/suggestions to improve it?
+```
