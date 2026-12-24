@@ -49,8 +49,8 @@ const PS_DEFAULTS = () => ({
   // outA: the image beside the camera view (the color arrays), which goes when one pixel location is picked out;
   // thFirst: the first of the three threads followed; thStep: how far it is (1 read, 2 inserted, 3 stored)
   outA: 1, thFirst: 0, thStep: 0,
-  // low: the camera view a bit smaller, at the bottom of the stage, in the middle (from the focus on)
-  low: 0,
+  // low: the camera view down at the middle of the stage's height (at the focus); side: smaller and to the left (its threads grow)
+  low: 0, side: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -161,15 +161,14 @@ const BEATS = [
   { n: '36d', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
   // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
   { n: '36e', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },
-  // "focus on a single pixel location", "in that view as well when the intersection of the ray and the quads around that
-  // point gets highlighted and other stuff fades away a bit": the pixel's ray and where it meets the quads, and its three
-  // threads, tied to those points; "the color array just takes up space here when we're focusing on a single pixel": it
-  // goes, "altogether", and the camera is "a bit smaller here ... on the bottom and centered"
-  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); tw('outA', 0, 0.6); tw('low', 1, 1.3, { ease: linear }); return tw('thF', 1, 0.6, { delay: 1.0 }); } },
-  // "fade the other elements away and transition it so that the thread thing sits in focus near the middle of screen";
-  // "should run slower, every other thread fades away and those three move in place"
-  // (the camera view stays: "I don't want the camera setup to go away after 59, I want it to stay for now")
-  { n: '37b', name: 'the three threads, in the middle', run: () => tw('thC', 1, 2.8, { ease: linear }) },
+  // "after 58, the camera gets centered vertically (minimal movement) the ray appears and the stuff gets highlighted and
+  // annotated": the pixels under it go (as one thing), it comes straight down, and the pixel's ray, the points where it
+  // meets the quads and its three threads show, each point tied to its thread; the quads step back a bit
+  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('outA', 0, 0.6); tw('low', 1, 0.9); tw('rayR', 1, 0.6, { delay: 0.5 }); tw('qaP', 0.42, 0.6, { delay: 0.5 }); tw('qaY', 0.42, 0.6, { delay: 0.5 }); tw('qaB', 0.42, 0.6, { delay: 0.5 }); return tw('thF', 1, 0.6, { delay: 0.9 }); } },
+  // "then it gets smaller and to the left and the threads will become larger, like they do now. placed properly": every
+  // other thread fades away, those three move into place and get their cards, over "GPU Memory ... like one of those
+  // gpu memory things at the beginning and the list in it"
+  { n: '37b', name: 'the three threads, and GPU memory', run: () => { tw('side', 1, 1.4); return tw('thC', 1, 2.8, { ease: linear }); } },
   // "(focus on the first gpu thread.) Every thread, reads it's array" (a mini copy of the pixel's array inside the thread),
   // "inserts itself to the right position" (the next line; the copy moves down and shows the insertion), "and then stores
   // it back into memory" (the copy is written back). Once: "these threads will run once and finish"
@@ -331,7 +330,7 @@ function quadsNow() {
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side,
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
@@ -358,7 +357,7 @@ function drawBase(ctx) {
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
   tqDraw(ctx, quadsNow());
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, first: PS.thFirst, step: PS.thStep, low: PS.low, time: loopT('threads') });
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, first: PS.thFirst, step: PS.thStep, low: PS.low, side: PS.side, time: loopT('threads') });
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

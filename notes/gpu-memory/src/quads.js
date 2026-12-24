@@ -13,7 +13,8 @@ const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], 
   ox: 368, oy: 592, s: 1.06, out: [1030, 301, 850, 478], grid: [16, 9], pix: [[5, 4], [10, 4]],
   wide: { ox: 212, oy: 560, s: 0.6, out: [605, 180, 1280, 720] },   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
   work: { ox: 330, oy: 285, s: 1, out: [40, 460, 800, 450] },   // for the threads: the 3D view top left, the pixels under it, the right half free for the GPU's threads
-  low: { ox: 894, oy: 856, s: 0.8 } };   // with one pixel location picked out: the 3D view a bit smaller, low, in the middle (it ends at 944 of 1080: the strip under it is YouTube's)
+  low: { ox: 330, oy: 557, s: 1 },   // with one pixel location picked out: the 3D view straight down to the middle of the stage's height
+  side: { ox: 220, oy: 556, s: 0.55 } };   // then smaller and to the left, to make room for that pixel's threads
 // when things happen in the loop; the ray's steps are what a key press will do in the video
 const TQT = { morph: [1.5, 2.7], draw: [3.2, 4.4, 5.6], fade: 0.6, cross: [7.3, 9.3], ray: [10.0, 14.9], steps: [[10.4, 11.8, 13.2], [15.3, 16.7, 18.1]], step: 0.6, T: 21.6 };
 const tqP = (X, Y, Z) => [TQ.ox + TQ.s * (0.6 * X - 0.78 * Z), TQ.oy - TQ.s * (0.17 * X + 0.97 * Y + 0.15 * Z)];
@@ -105,7 +106,7 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // merged into the pixels' colours, 0 to 1); label (the small writing above the image beside, 0 to 1 in);
 // arrays (what the small writing says, if not what the lists say: 1 the color arrays); outA (how much of the image
 // beside is there: it can go on its own); low (how far the picture has moved to where it sits with one pixel
-// location picked out); work (how far the picture has moved to the threads' layout);
+// location picked out); side (how far it has made room for that pixel's threads); work (how far the picture has moved to the threads' layout);
 // grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
 // layout: the 3D view small, the image large).
 function tqDraw(ctx, q) {
@@ -115,12 +116,10 @@ function tqDraw(ctx, q) {
   try { tqDrawNow(ctx, q); } finally { Object.assign(TQ, usual); }
 }
 // Where the 3D view and the image beside it sit: the usual place; then for the lists (wide), for the threads (work),
-// and with one pixel location picked out (low), each 0 to 1 of the way there.
+// with one pixel location picked out (low), and with room made for its threads (side), each 0 to 1 of the way there.
 function tqLayout(q) {
   const to = (A, B, t) => ({ ox: lerp(A.ox, B.ox, t), oy: lerp(A.oy, B.oy, t), s: lerp(A.s, B.s, t), out: lerpRect(A.out, B.out || A.out, t) }), sm = (v) => smooth(clamp(v || 0, 0, 1));
-  const L = to(to({ ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out }, TQ.wide, sm(q.wide)), TQ.work, sm(q.work)), t = clamp(q.low || 0, 0, 1);
-  // to the bottom it goes down first and then across, so that it never passes over the GPU's threads
-  return t <= 0 ? L : { ox: lerp(L.ox, TQ.low.ox, sm((t - 0.35) / 0.65)), oy: lerp(L.oy, TQ.low.oy, sm(t / 0.7)), s: lerp(L.s, TQ.low.s, sm(t)), out: L.out };
+  return to(to(to(to({ ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out }, TQ.wide, sm(q.wide)), TQ.work, sm(q.work)), TQ.low, sm(q.low)), TQ.side, sm(q.side));
 }
 // A clear sheet the size of the stage's canvas: a group of things is drawn on it and put down as one, so that it can
 // fade as one.

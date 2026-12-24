@@ -339,3 +339,10 @@ But we have missed something important here, gpu issues threads for every pixel 
 
 The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36c] yellow covers 40 so it issues 40 threads for it, [36d] and 28 more for the pink one, [36e] and all 96 of them could potentially run at the same time.
 ```
+
+## After 58: the camera, the threads, GPU memory (24 Dec)
+
+```text
+after 58, the camera gets centered vertically (minimal movement) the ray appears and the stuff gets highlightyed and annotated.
+then it gets smaller and to the left and the threads will become larger, like they do now. placed properly, and instead of lists[x][y] we write GPU Memory or show something larger like one of those gpu memory things at the beginning and the list in it
+```

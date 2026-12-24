@@ -4,16 +4,18 @@
 // turn (blue, yellow, pink) tints the pixels it covers, and from every one of them a dot goes to a thread of its own
 // among the GPU's threads on the right, which starts running: 96 of them in the end, all at the same time (the
 // bench's 4D, for the three quads). Then one pixel location is picked out with its three threads, one from each quad:
-// the camera view shows that pixel's ray and where it meets the quads; the pixels, which only take up space now, go,
-// while the camera view, a bit smaller, moves to the bottom of the stage, in the middle. The other threads fade away,
-// the three move to the middle of the stage, and each gets a card with the same three lines, over that pixel's one
-// list in memory. The first of them is then followed, a press a line, once: it reads the list (a small copy of it
-// comes into the thread), inserts itself (the copy moves down a line and takes the thread's colour), and stores it
-// back (the copy is written to memory).
+// the pixels go, the camera view comes straight down to the middle of the stage's height and shows that pixel's ray
+// and where it meets the quads, each of those points tied to its thread. Then the camera view gets smaller and goes
+// to the left, the other threads fade away, and the three grow into three cards with the same three lines, over GPU
+// memory: a block like the one of the video's start, with that pixel's list in it. The first of the three is then
+// followed, a press a line, once: it reads the list (a small copy of it comes into the thread), inserts itself (the
+// copy moves down a line and takes the thread's colour), and stores it back (the copy is written to memory).
 const TH = {
-  pool: { x: 980, y: 130, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers (they end at 662, over where the camera view comes to sit)
+  pool: { x: 980, y: 244, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers
   band: [2, 1, 0],                                         // the quads in the order they get their threads: blue, yellow, pink
-  card: { w: 480, h: 335, gap: 30, top: 110 }, mem: { y: 572, cw: 110, ch: 88 }, mini: { cw: 32, ch: 40 },   // over the camera view, which stays, low on the stage
+  card: { w: 430, h: 335, gap: 30, top: 180, cx: 1185 },   // the three threads' cards, right of the camera view once it is small
+  mem: { x: 805, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
+  mini: { cw: 30, ch: 38 },
   lines: ['list = lists[x][y]', 'insert(list, my_color)', 'lists[x][y] = list'],
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -35,7 +37,7 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // together once: 0 to 1), focus (one pixel location picked out: the second ray pixel), cards (every other thing gone,
 // its three threads moved to the middle, a card for each, the pixel's list under them), first (the first of the three
 // followed, the other two held back), step (how far the first is: up to 1 it reads, to 2 it inserts, to 3 it stores),
-// low (the camera view moved to the bottom of the stage: its threads' lines start there),
+// low, side (where the camera view is: the lines to the picked threads start at its ray's points),
 // time (what the running threads go by).
 function thDraw(ctx, q) {
   if (q.a <= 0.003) return;
@@ -63,12 +65,12 @@ function thDraw(ctx, q) {
 
   // the three cards, in the middle of the stage, under the threads that have moved to them; while the first thread is
   // followed, the other two are held back
-  const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => W / 2 + (b - 1) * (K.w + K.gap), first = clamp(q.first || 0, 0, 1), step = q.step || 0;
+  const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (b - 1) * (K.w + K.gap), first = clamp(q.first || 0, 0, 1), step = q.step || 0;
   const held = (b) => (b === 0 ? 1 : 1 - 0.62 * first), popOf = (b) => backOut(seg(cards, 0.62 + b * 0.05, 0.86 + b * 0.05, linear));
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, K.h]));
   // where the picked pixel's ray meets each quad, in the camera view: its threads are tied to those points
-  const hitAt = ring > 0.003 ? tqInLayout(tqLayout({ wide: 1, work: 1, low: q.low }), () => { const ray = tqRay(tqGeo(1), tqPixel(TQ.pix[1]).mid); return Object.fromEntries(ray.hits.map((hit) => [hit.i, tqP(...ray.at(hit.s))])); }) : {};
+  const hitAt = ring > 0.003 ? tqInLayout(tqLayout({ wide: 1, work: 1, low: q.low, side: q.side }), () => { const ray = tqRay(tqGeo(1), tqPixel(TQ.pix[1]).mid); return Object.fromEntries(ray.hits.map((hit) => [hit.i, tqP(...ray.at(hit.s))])); }) : {};
   // the GPU's threads: empty slots, and the ones a pixel has reached, which run (three lines, one of them lit, each at its own pace)
   F.forEach((f, i) => {
     const me = mine(f), a = poolA * (me ? held(f.b) : dim * others); if (a <= 0.003) return;
@@ -93,27 +95,38 @@ function thDraw(ctx, q) {
     ctx.beginPath(); ctx.arc(P[0], P[1], 7, 0, TAU); ctx.fillStyle = colOf(f); ctx.fill();
   }
 
-  // one pixel location: its three threads on three cards, the same three lines on each, over the pixel's one list in memory
+  // one pixel location: its three threads on three cards, the same three lines on each, over GPU memory with that pixel's list in it
   if (cards > 0.003) {
-    const ax = W / 2, { y: ay, cw: acw, ch: ach } = TH.mem, memA = seg(cards, 0.82, 1), mc = TH.mini, lineY = (i) => top + 150 + i * 70;
+    const M = TH.mem, memA = seg(cards, 0.78, 1), mc = TH.mini, lineY = (i) => top + 150 + i * 70;
+    const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, ax = mx0 + (M.at + 1.5) * M.cw;   // the cells' left end, their middle height, the middle of the list
     const lit = step > 0 && step < 3 ? clamp(Math.ceil(step) - 1, 0, 2) : step >= 3 ? 2 : -1;   // the line the first thread is at
+    // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
+    if (memA > 0.003) {
+      ctx.save(); ctx.globalAlpha *= memA; ctx.translate(0, 26 * (1 - memA));
+      ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
+      for (let i = 0; i < 34; i++) { const px = M.x + 30 + i * ((M.w - 60) / 33); ctx.moveTo(px, M.y + M.h); ctx.lineTo(px, M.y + M.h + 16); }
+      ctx.stroke(); ctx.lineCap = 'round';
+      rr(ctx, M.x, M.y, M.w, M.h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.stroke();
+      wText(ctx, 'GPU memory', mx0, M.y + 34, { px: 22, family: MONO, color: C.muted });
+      for (let i = 0; i < M.n; i++) if (i < M.at || i >= M.at + 3) drawCell(ctx, mx0 + (i + 0.5) * M.cw, my, M.cw, M.ch, { a: 0.55 });
+      ctx.restore();
+    }
     F.filter(mine).forEach((f) => {
       const b = f.b, cx = cardX(b), col = colOf(f); if (popOf(b) <= 0.01) return;
       inCard(b, () => TH.lines.forEach((line, i) => {
         const on = b === 0 && i === lit, ly = lineY(i);
-        if (on) { rr(ctx, cx - K.w / 2 + 14, ly - 27, K.w - 28, 54, 8); ctx.fillStyle = hexA(col, 0.3); ctx.fill(); }
-        wText(ctx, line, cx - K.w / 2 + 28, ly, { px: 21, family: MONO, color: on ? C.fg : C.muted });
+        if (on) { rr(ctx, cx - K.w / 2 + 12, ly - 27, K.w - 24, 54, 8); ctx.fillStyle = hexA(col, 0.3); ctx.fill(); }
+        wText(ctx, line, cx - K.w / 2 + 26, ly, { px: 20, family: MONO, color: on ? C.fg : C.muted });
       }));
-      ctx.strokeStyle = hexA(col, 0.35 * memA * held(b)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + K.h); ctx.lineTo(ax + (b - 1) * 80, ay - ach / 2 - 14); ctx.stroke();
+      ctx.strokeStyle = hexA(col, 0.35 * memA * held(b)); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, top + K.h); ctx.lineTo(ax + (b - 1) * 60, my - M.ch / 2 - 14); ctx.stroke();
     });
-    // the pixel's list in memory: empty, until the first thread has stored its own back
+    // the pixel's list, in memory: empty, until the first thread has stored its own back
     const stored = seg(step, 2.8, 3), mine0 = TQ.cols[TH.band[0]];
-    wArray(ctx, ax, ay, acw, ach, 3, stored > 0.003 ? [{ q: mine0, at: 0, a: stored }] : [], { a: memA, lit: Math.max(bump(step, 0.03, 0.5), bump(step, 2.5, 0.5)), outline: 1, time: q.time });
-    wText(ctx, 'lists[x][y]', ax - 1.5 * acw - 24, ay, { px: 26, family: MONO, align: 'right', a: memA });
+    wArray(ctx, ax, my, M.cw, M.ch, 3, stored > 0.003 ? [{ q: mine0, at: 0, a: stored }] : [], { a: memA, lit: Math.max(bump(step, 0.03, 0.5), bump(step, 2.5, 0.5)), outline: 1, time: q.time });
     // the first thread's own copy of the list: read out of memory to its first line, moved down a line and added to,
     // written back to memory from its third
     if (step > 0.003 && step < 3) {
-      const cx = cardX(0), big = [ax - 1.5 * acw, ay - ach / 2, 3 * acw, ach], small = (i) => [cx + K.w / 2 - 34 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
+      const cx = cardX(0), big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => [cx + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
       let R, a = 1;
       if (step <= 1) { R = lerpRect(big, small(0), smooth(seg(step, 0.1, 0.9, linear))); a = seg(step, 0.03, 0.2); }
       else if (step <= 2) R = lerpRect(small(0), small(1), smooth(seg(step, 1.05, 1.45, linear)));
