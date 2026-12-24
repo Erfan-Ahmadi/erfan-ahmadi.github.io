@@ -24,7 +24,7 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 - `src/pixels.js`: the slice through the glass, and the pixels sending fragments to a pool of threads.
 - `src/ways.js`: the compare view (several ways of showing one thing, as tiles) and what the ways share. `src/ways-order.js`, `ways-pixel.js`, `ways-buffer.js`, `ways-threads.js` and `ways-race.js` hold the ways of each part; `ways-end.js` names the parts and adds, last in each, what was built before.
 - `src/quads.js`: the three quads: a camera, its image plane, the image beside it, the quads crossing, two rays stepped through them, a list in every pixel, and the lists blended into the image.
-- `src/threads.js`: a thread for each quad's pixel (beats 36b to 37b): each quad's pixels get a thread among the GPU's threads (the bench's 4D, for the three quads), then one pixel location and its three threads as three cards with the same code (the bench's 4B).
+- `src/threads.js`: a thread for every pixel a quad covers (beats 36b to 37b), drawn over the three quads picture in its third layout (the camera view top left, the pixels with their empty lists under it): each quad's pixels get a thread among the GPU's threads (the bench's 4D, for the three quads); then one pixel location, lit in the camera view too (its ray, and the pieces of the quads it meets), and its three threads as three cards with the same code (the bench's 4B).
 - `src/lego.js`, `src/lego-wgsl.js`: the castle, drawn with WebGPU (see "The castle" below).
 - `src/intro.js`: the video's beats so far, and where things sit on its stage.
 - `src/bench.js`: the bench's scenes, their buttons and settings, its keys.

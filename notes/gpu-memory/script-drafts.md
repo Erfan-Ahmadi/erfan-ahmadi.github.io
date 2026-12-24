@@ -243,3 +243,20 @@ this is the idea behind most order independant transparency algorithms.
 but we have missed something important. pixel shader runs a thread for each quad's pixel (I need to explain and show this better, give me ideas), so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels.
 (then I will make them focus on a single pixel location and show something like 4B, I don't like 4A C but I like 4D as well, maybe show them  how they will all map to GPU threads running at the same time, and then focus on a few to show 4B, but I also need help with script and what to say exactly so it's understandable)
 ```
+
+## The threads lines, a second try, and notes on 52 and 55 to 58 (24 Dec)
+
+```text
+Hmmm lemme try again:
+But we have missed something important. who fills in those list? the pixel shader doesn't run once, the gpu issues a thread for every pixel a quad covers. (I don't like the word copy here)
+So when the blue quad gets one thread for each pixel it covers, then .... and the...
+all could potentially run at the sae time.
+
+I still don't feel good about it, let's try different ways to approach this
+
+no like 52 should render as highest resolution and the increased grid will fade away, I don't want it to look blocky I want it to look correct. in  55, it won;t be the output image anymore because the threads are working, also I need the camera view as well and when we say we want to focus on a single pixel I also want to see it in that view as well when the intersection of the ray and the quads around that point gets highlighted and other stuff fades away a but
+```
+
+```text
+57->58 when threads are picked should run slower, every other thread fades away and those three move in place
+```

@@ -46,6 +46,8 @@ const PS_DEFAULTS = () => ({
   // a thread for each quad's pixel: the picture in, the grid moved to the left, blue's, yellow's and pink's pixels
   // getting their threads, one pixel location picked out, its three threads turned into cards
   thA: 0, thIn: 0, thB: 0, thY: 0, thP: 0, thF: 0, thC: 0,
+  // spot: the pieces of the quads that the picked pixel sees, lit in the camera view
+  spot: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -134,20 +136,29 @@ const BEATS = [
   { n: '33b', name: 'at the beginning', run: () => { tw('fL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
-  // final color appear at once ... in the same process becomes higher res and shows with grids"
-  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 1.9, { ease: linear }); } },
+  // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
+  // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"
+  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 3.0, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
-  // "but we have missed something important": nothing changes yet, the loop carries on
+  // "but we have missed something important. who fills in those lists?": nothing changes yet, the loop carries on
   { n: '36', name: 'we have missed something', run: still },
-  // "pixel shader runs a thread for each quad's pixel ... show them how they will all map to GPU threads running at the
-  // same time" (the bench's 4D): the image's pixels move over, the GPU's threads come in, each of blue's pixels gets one
-  { n: '36b', name: "a thread for each quad's pixel", run: async () => { tw('quadsA', 0, 0.5); await tw('thA', 1, 0.5); await tw('thIn', 1, 1.0); loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
-  // "so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels"
-  { n: '36c', name: "yellow's and pink's, all in parallel", run: () => { tw('thY', 1, 2.6, { ease: linear }); return tw('thP', 1, 2.4, { ease: linear, delay: 1.5 }); } },
-  // "focus on a single pixel location and show something like 4B": the pixel and its three threads, then the same code on each
-  { n: '37', name: 'one pixel location', run: () => tw('thF', 1, 0.7) },
-  { n: '37b', name: 'the same code on each thread', run: () => { loopStart('code'); return tw('thC', 1, 1.2); } },
+  // "the gpu issues a thread for every pixel a quad covers ... show them how they will all map to GPU threads running at
+  // the same time" (the bench's 4D), with "the camera view as well", and the pixels no output image "because the threads
+  // are working": the loop's picture goes, and comes back as the camera view with the empty color arrays under it and
+  // the GPU's threads on the right; then every pixel the blue quad covers gets a thread
+  { n: '36b', name: 'a thread for every pixel a quad covers', run: async () => {
+    await tw('quadsA', 0, 0.4);
+    Object.assign(PS, { gif: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 1, thIn: 1, thA: 0.001 });
+    tw('thA', 1, 0.6); await tw('quadsA', 1, 0.6);
+    loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear, delay: 0.2 }); } },
+  // "then [yellow] and the [pink], all could potentially run at the same time"
+  { n: '36c', name: "yellow's and pink's, all at the same time", run: () => { tw('thY', 1, 2.6, { ease: linear }); return tw('thP', 1, 2.4, { ease: linear, delay: 1.5 }); } },
+  // "focus on a single pixel location", "in that view as well when the intersection of the ray and the quads around that
+  // point gets highlighted and other stuff fades away a bit": the pixel, its ray and the pieces of the quads it meets, its three threads
+  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('spot', 1, 0.6, { delay: 0.25 }); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); return tw('thF', 1, 0.7); } },
+  // "show something like 4B"; "should run slower, every other thread fades away and those three move in place"
+  { n: '37b', name: 'the same code on each thread', run: async () => { await tw('thC', 1, 2.8, { ease: linear }); loopStart('code'); } },
 ];
 
 // ---- drawing ----
@@ -290,11 +301,11 @@ function drawLinks(ctx) {
 // Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
 // it goes and the empty lists come; blue, yellow, pink go in (pink at the beginning for some pixels, at the end for
 // the others); the lists blend into the image; it stays a while.
-const GIF_T = 11.6;
+const GIF_T = 12.9;
 function listsGif(t) {
   const u = t % GIF_T, s = (a, b, ease) => seg(u, a, b, ease);
   if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1 }; }
-  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(7.7, 9.4, linear),
+  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(7.7, 10.6, linear),
     ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: s(3.9, 4.7, linear), pinkL: s(5.0, 6.0, linear), pinkR: s(6.3, 7.3, linear) },
     focus: [s(4.7, 5.0) * (1 - s(6.0, 6.3)), s(6.0, 6.3) * (1 - s(7.3, 7.6))] };
 }
@@ -302,9 +313,14 @@ function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink come in, and a wait
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
-  return { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR],
+  const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], spots: [0, PS.spot],
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
+  // while the threads work, the pixels are the color arrays, whatever their lists hold
+  const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
+  if (threads) S.arrays = 1;
+  S.quadA = S.quadA.map((v, i) => v * (1 - 0.6 * Math.max(...now.filter((_, k) => k !== i))));   // while one quad's pixels get their threads, the other two step back
+  return S;
 }
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.

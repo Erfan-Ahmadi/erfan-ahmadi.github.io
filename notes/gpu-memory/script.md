@@ -97,7 +97,7 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **33.–33c.** [For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying.]
 > and when pink shows up... [33b] for some pixels it inserts in the beginning, where it's sitting in front of others, [33c] and for others it inserts itself at the end, where it's sitting behind everything else.
 
-**34.** [Blend, and turn the array into the final image. It should just go together, and the final color appear at once, rather than incremental merging. In the same process it becomes higher res, and shows with grids.]
+**34.** [Blend, and turn the array into the final image. It should just go together, and the final color appear at once, rather than incremental merging. In the same process it becomes higher res: it should render as highest resolution, and the increased grid will fade away. I don't want it to look blocky, I want it to look correct.]
 > Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image.
 Suggested: Once we have the sorted list, there is nothing left but to merge it together and blend in order, to get the final output image. (I read "nothing left to" as "nothing left but to")
 
@@ -105,13 +105,13 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 > This is the idea behind most order-independent transparency algorithms.
 
 **36.** [Animation: to fill in.]
-> But we have missed something important.
+> But we have missed something important. Who fills in those lists?
 
-**36b.–36c.** [Maybe show them how they will all map to GPU threads running at the same time (I like 4D). I need to explain and show this better.]
-> The pixel shader runs a thread for each quad's pixel, [36c] so all blue quad pixels run in parallel to all the yellow quad pixels and the pink quad pixels.
-Suggested: The pixel shader runs on a thread of its own for every pixel of every quad, [36c] so all of the blue quad's pixels run in parallel with all of the yellow quad's pixels and all of the pink quad's.
+**36b.–36c.** [Maybe show them how they will all map to GPU threads running at the same time (I like 4D). I need to explain and show this better. In 55 it won't be the output image anymore, because the threads are working. I also need the camera view as well.]
+> The pixel shader doesn't run once: the GPU issues a thread for every pixel a quad covers. [36c] So when the blue quad gets one thread for each pixel it covers, then (to be written) and the (to be written), all could potentially run at the same time.
+Suggested: The pixel shader doesn't run once: the GPU issues a thread for every pixel a quad covers. [36c] So the blue quad gets one thread for each pixel it covers, then the yellow quad does, and the pink quad, and all of them could potentially run at the same time.
 
-**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads.]
+**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. When we say we want to focus on a single pixel, I also want to see it in the camera view as well: the intersection of the ray and the quads around that point gets highlighted, and other stuff fades away a bit. From 57 to 58, when the threads are picked, it should run slower: every other thread fades away, and those three move in place.]
 > (to be written) [37b] (to be written)
 
 ## Not in the script: the flow
@@ -131,7 +131,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - So what do we do when every pixel needs its own order? Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue). Instead, each pixel keeps a list, sorted in the order to blend. Blue, then yellow insert; pink goes to the beginning for some pixels and to the end for others. Then the list is merged and blended in order into the final output image. (beats 29 to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
-   - But we have missed something important: the pixel shader runs a thread for each quad's pixel, so all the blue quad's pixels run in parallel to the yellow quad's and the pink quad's. Then one pixel location, and its threads. (beats 36 to 37b; the words at 37 are to write)
+   - But we have missed something important: who fills in those lists? The pixel shader doesn't run once; the GPU issues a thread for every pixel a quad covers, and all of them could potentially run at the same time. Then one pixel location, and its threads. (beats 36 to 37b; Erfan is still trying ways to say this, and the words at 37 are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).
