@@ -59,15 +59,13 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 > It looks like a simple ask, but it's usually challenging to get right.
 
 **22.** [The random order animation in that artifact. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done.]
-> For example, traditionally in computer graphics, if you drew these Lego pieces in a wrong order, you would get a weird look where you can't tell the inside and outside of something.
-Suggested: For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside. ("tell the inside and outside" reads as unfinished)
+> For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside.
 
 **23.** [The sorted back to front animation. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done.]
 > That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera.
 
 **24.** [Freeze, and go look from the other way around.]
-> If they didn't do the sorting every frame, then you would again get these weird looks. But that's not the only problem with sorting objects.
-Suggested: And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects. ("they" becomes "you", as in the lines before)
+> And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects. 
 
 **25.** [Move the Lego pieces upwards in a cool animation, the Lego pieces individually moved up, 2x faster than it was. Bring our 3 quads (pink, yellow, blue), evenly spaced, into the scene: they show up first, one by one, coming from top to bottom (because the Legos faded away to the top), and not as if they're part of two different scenes. Once they do, a grid shows up fullscreen, and we move away, seeing the camera (which we were viewing from a moment ago).]
 > Let me show you a simpler scenario.
