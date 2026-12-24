@@ -99,7 +99,7 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // is in, in the 3D view: pink, yellow, blue); pic (how much of the blended picture shows); lists (a list in every pixel
 // of the image beside, in place of the picture); ins (how far each object's pixels are into their lists: blue;
 // yellow, which where blue is in the list already first only shows up, then goes in for the pixels where it is in
-// front of blue, then for those where it is behind it; pink); focus (those two groups of pixels picked out, the rest
+// front of blue, then for those where it is behind it; pink; or, mixed, every entry at a time of its own); focus (those two groups of pixels picked out, the rest
 // greyed). And for coming to it from the castle
 // (beat 25): view (0: seen through the camera, the image filling the stage and nothing else; 1: from outside, the camera
 // in the picture); fall (how far each quad has come down to its place from above the picture: pink, yellow, blue);
@@ -209,7 +209,9 @@ function tqLists(ctx, G, q) {
     const both = hits.includes(1) && hits.includes(2);   // yellow comes to a list that blue is in already: it goes before it, or after it
     const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = both ? (left ? fL : fR) : 0;
     const ahead = TQ.pix.some(([pc, pr]) => pc === c && pr === r) ? clamp(q.pre || 0, 0, 1) : 0;   // how much of the list that came from this pixel's ray is there (the two ray pixels; it is cleared before the objects go in)
-    const prog = hits.map((i) => (i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
+    // mixed (I.mixOn): every entry of every list goes in at a time of its own, whatever its object, I.mix of the way through
+    const mixed = (i) => { const v = Math.sin(c * 12.9898 + r * 78.233 + i * 37.719) * 43758.5453; return clamp((I.mix - (v - Math.floor(v)) * 0.7) / 0.3, 0, 1); };
+    const prog = hits.map((i) => (I.mixOn ? mixed(i) : i === 2 ? wave(I.blue, c, r) : i === 0 ? wave(I.pink, c, r) : both ? 0.45 * wave(I.yellowShow, c, r) + 0.55 * wave(left ? I.yellowL : I.yellowR, c, r) : wave(I.yellowShow, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
     const slots = al * (1 - seg(B, 0, 0.26));   // the three slots
     ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, slots);
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);

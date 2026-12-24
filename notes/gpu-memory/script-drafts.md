@@ -426,3 +426,10 @@ also you have stale data showing here
 > I have to admit, something in this animation is a lie, I show all of the blue pixels inserting first, then all the yellow and then all the pink. this is rarely what happens in the gpu. [next beat] The gpu issues threads  for every pixel each quad covers
 I think this a good thing to say and add before 36. you got ideas/suggestions to improve it?
 ```
+
+## The mixed insert (24 Dec)
+
+```text
+> One idea for the picture: at "rarely what happens", play the three inserts once more with blue, yellow and pink going in mixed, all at the same time.
+yea that's good idea let's try that
+```

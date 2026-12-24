@@ -108,9 +108,9 @@ Suggested: Once we have the sorted list, there is nothing left but to merge it t
 **35.** [A looped animation of things from 46 up to 52 (beats 30 to 34), but playing like a gif or something. It shouldn't do the pink left and right specialization: pink is added like the others.]
 > This is the idea behind most order-independent transparency algorithms. I have to admit, something in this animation is a lie:
 
-**35b.–35d.** [Again navigable: blue, then yellow, then pink, without the yellow specialization. Built: at 35b the loop's lists first go and come back empty.]
-> I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. This is rarely what happens in the GPU.
-Suggested: It shows all of the blue pixels going in first, [35c] then all of the yellow, [35d] and then all of the pink. That is rarely what happens on a GPU.
+**35b.–35e.** [Again navigable: blue, then yellow, then pink, without the yellow specialization. At "rarely what happens", the three inserts play once more with blue, yellow and pink going in mixed, all at the same time (Claude's idea, which I took). Built: at 35b the loop's lists first go and come back empty; the mixed insert plays again and again until the next press.]
+> I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. [35e] This is rarely what happens in the GPU.
+Suggested: It shows all of the blue pixels going in first, [35c] then all of the yellow, [35d] and then all of the pink. [35e] That is rarely what happens on a GPU.
 
 **36.** [Animation: to fill in.]
 > But we have missed something important here:
@@ -141,7 +141,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue): this comes right after the crossing, before the rays (beats 27b to 27h). Then the two rays (28 to 28f). So what do we do when every pixel needs its own order? The rays' hits are numbered in their order (29), and move to their places in the array once it shows up (30). Each pixel keeps a list, sorted in the order to blend. Blue goes into the first position; yellow goes to the beginning for the pixels where it is in front of blue and to the end where it is behind; similarly for pink. Then the list is merged and blended in order into the final output image. (beats 27b to 34)
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
-   - Something in this animation is a lie: all of blue first, then all the yellow, then all the pink, which is rarely what happens in the GPU. (beats 35b to 35d)
+   - Something in this animation is a lie: all of blue first, then all the yellow, then all the pink, which is rarely what happens in the GPU: there they go in mixed, all at the same time. (beats 35b to 35e)
    - But we have missed something important here: the GPU issues threads for every pixel each quad covers. The blue quad covers 28 pixels, so 28 threads; yellow covers 40, so 40; 28 more for the pink one; and all 96 could potentially run at the same time. Then one pixel location and its three threads; every thread reads its array, inserts itself to the right position, and stores it back into memory. (beats 36 to 37e; the words at 37 and 37b are to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.

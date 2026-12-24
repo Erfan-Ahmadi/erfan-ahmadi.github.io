@@ -52,7 +52,8 @@ const PS_DEFAULTS = () => ({
   // ordL, ordR: the numbering of what each ray meets; fly: those dots on their way into their pixels' lists; pre: there
   ordL: 0, ordR: 0, fly: 0, pre: 0,
   // qMul: what the quads in the camera view are multiplied by (down for a moment where the loop hands over)
-  qMul: 1,
+  // mixLoop: the lists filling again and again with every entry at a time of its own
+  qMul: 1, mixLoop: 0,
   // low: the camera view down at the middle of the stage's height (at the focus); side: smaller and to the left (its threads grow)
   low: 0, side: 0,
 });
@@ -171,6 +172,9 @@ const BEATS = [
     tw('qaB', 1, 0.6); return tw('iB', 1, 1.8, { ease: linear }); } },
   { n: '35c', name: 'then all the yellow', run: () => { tw('qaY', 1, 0.6); tw('iYs', 1, 1.8, { ease: linear }); tw('iYL', 1, 1.8, { ease: linear }); return tw('iYR', 1, 1.8, { ease: linear }); } },
   { n: '35d', name: 'then all the pink', run: () => { tw('qaP', 1, 0.6); return tw('iP', 1, 1.8, { ease: linear }); } },
+  // "this is rarely what happens in the gpu": the three inserts once more, blue, yellow and pink going in mixed, all at
+  // the same time (Claude's idea, taken by Erfan); it plays again and again until the next press
+  { n: '35e', name: 'rarely what happens: mixed, all at once', run: () => { loopStart('mix'); PS.mixLoop = 1; } },
   // "but we have missed something important here": nothing changes yet
   { n: '36', name: 'we have missed something', run: still },
   // "55 needs a beat that shows nothing and is frozen, and then blue things appear": the loop's picture goes and comes
@@ -179,7 +183,7 @@ const BEATS = [
   // output": no lists in them, no title)
   { n: '36b', name: 'the camera, the pixels, the GPU threads', run: async () => {
     await tw('quadsA', 0, 0.35);
-    Object.assign(PS, { gif: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
+    Object.assign(PS, { gif: 0, mixLoop: 0, iB: 0, iYs: 0, iYL: 0, iYR: 0, iP: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
     tw('thA', 1, 0.55); return tw('quadsA', 1, 0.55); } },
   // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D): "the blue quad
   // covers 28 pixels, so the gpu issues 28 threads for it", then yellow's 40, then pink's 28
@@ -351,6 +355,7 @@ function listsGif(t) {
   return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(5.5, 7.5, linear), focus: [0, 0], pre: 0,
     ins: { blue: s(1.3, 2.5, linear), yellowShow: yellow, yellowL: yellow, yellowR: yellow, pink: s(3.9, 5.1, linear) } };
 }
+const MIX_T = 6.2;   // a turn of the mixed insert: out, in empty, fill, hold
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink
   // come in, and a wait. They go and come in the camera view as well, not only in the image (Erfan, 24 Dec)
@@ -359,6 +364,8 @@ function quadsNow() {
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
     view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pink: PS.iP }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre, idx: 'both',   // the lists' slots are numbered 0, 1, 2: Erfan's pick of the bench's four designs (B)
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
+  // the mixed insert, again and again: the full lists go, come back empty, and fill with every entry at its own time
+  if (PS.mixLoop > 0.5) { const m = loopT('mix') % MIX_T; S.ins = { ...S.ins, mixOn: true, mix: m < 0.35 ? 1 : seg(m, 0.75, 4.3, linear) }; S.lists *= m < 0.35 ? 1 - seg(m, 0, 0.35) : seg(m, 0.35, 0.7); S.arrays = 1; }
   // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
   if (threads) S.label = 0;
