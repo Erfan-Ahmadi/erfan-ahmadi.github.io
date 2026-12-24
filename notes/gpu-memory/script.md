@@ -86,14 +86,15 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 > So what do we do when every pixel needs to blend the colors in a different order?
 
 **30.** [Then move them to their place in the array, once the array shows up. When the image transforms into the array thing, the small writing above it says "color arrays". Built: the screen grows and the 3D view makes way, an empty list comes into every pixel, the rays' numbered dots go into their two pixels' lists, and then the objects and the rays go.]
-> The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend.
+> The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean.
 
 (Beats 29b to 29h became 27b to 27h; their old numbers are not used again.)
 
 **31.** [Animation of what is said.]
-> Blue pixels show up and insert to their position in the list,
+> Blue pixels show up and insert to themselves to the first position in the list,
 
 **32.** [Animation: to fill in. Built: as for blue.]
+Request for claude: let's describe yellow like we did for pink and explain it and highlight the ones that insert differently and everything. remove this comment, update the animations and text and keep pink simple (something like: similarly for pink ...).
 > yellow shows up and inserts its color to the correct position in the list,
 
 **33.–33c.** [For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying.]
