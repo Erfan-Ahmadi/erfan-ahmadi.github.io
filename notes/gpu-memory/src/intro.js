@@ -49,6 +49,8 @@ const PS_DEFAULTS = () => ({
   // outA: the image beside the camera view (the color arrays), which goes when one pixel location is picked out;
   // thFirst: the first of the three threads followed; thStep: how far it is (1 read, 2 inserted, 3 stored)
   outA: 1, thFirst: 0, thStep: 0,
+  // low: the camera view a bit smaller, at the bottom of the stage, in the middle (from the focus on)
+  low: 0,
 });
 const PS = PS_DEFAULTS();
 const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
@@ -138,28 +140,32 @@ const BEATS = [
   { n: '33c', name: 'at the end', run: () => { tw('fL', 0, 0.5); tw('fR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
   // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
-  // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"
-  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 3.0, { ease: linear }); } },
+  // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
+  // step increasing resolution, I want it to fade to highest resolution quickly"
+  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.0, { ease: linear }); } },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
   { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
-  // "but we have missed something important here, who fills in these lists?": built for what follows, the loop's
-  // picture goes and comes back as the camera view with the empty color arrays under it (no output image "because the
-  // threads are working", and "the camera view as well")
-  { n: '36', name: 'who fills in these lists', run: async () => {
-    await tw('quadsA', 0, 0.4);
-    Object.assign(PS, { gif: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 1, thIn: 1, thA: 0.001 });
-    tw('thA', 1, 0.6); return tw('quadsA', 1, 0.6); } },
-  // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D): "the blue quad
-  // covers 28 pixels, so the gpu issues 28 threads for it", the GPU's threads coming in with them
-  { n: '36b', name: 'the blue quad: 28 threads', run: () => { loopStart('threads'); tw('thPool', 1, 0.5); return tw('thB', 1, 2.4, { ease: linear }); } },
+  // "but we have missed something important here, who fills in these lists?": nothing changes, the loop carries on
+  // filling them by itself
+  { n: '36', name: 'who fills in these lists', run: still },
+  // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D). First the loop's
+  // picture goes and comes back as the camera view with the image's pixels under it and the GPU's threads on the right;
+  // the pixels are plain ("we shouldn't even have a color array thing, it's showing rasterizer output": no lists in
+  // them, no title). Then "the blue quad covers 28 pixels, so the gpu issues 28 threads for it"
+  { n: '36b', name: 'the blue quad: 28 threads', run: async () => {
+    await tw('quadsA', 0, 0.3);
+    Object.assign(PS, { gif: 0, iB: 0, iY: 0, iPs: 0, iPL: 0, iPR: 0, fL: 0, fR: 0, blend: 0, qaP: 1, qaY: 1, qaB: 1, lists: 0, thIn: 1, thA: 0.001, thPool: 1 });
+    tw('thA', 1, 0.45); await tw('quadsA', 1, 0.45);
+    loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
   { n: '36c', name: '40 for the yellow quad', run: () => tw('thY', 1, 2.6, { ease: linear }) },
   { n: '36d', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
   // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
   { n: '36e', name: 'all 96 at the same time', run: () => tw('thAll', 1, 1.0, { ease: linear }) },
   // "focus on a single pixel location", "in that view as well when the intersection of the ray and the quads around that
   // point gets highlighted and other stuff fades away a bit": the pixel's ray and where it meets the quads, and its three
-  // threads, tied to those points; "the color array just takes up space here when we're focusing on a single pixel": it goes
-  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); tw('outA', 0, 0.7); return tw('thF', 1, 0.7); } },
+  // threads, tied to those points; "the color array just takes up space here when we're focusing on a single pixel": it
+  // goes, "altogether", and the camera is "a bit smaller here ... on the bottom and centered"
+  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('rayR', 1, 0.6); tw('qaP', 0.42, 0.6); tw('qaY', 0.42, 0.6); tw('qaB', 0.42, 0.6); tw('outA', 0, 0.6); tw('low', 1, 1.3, { ease: linear }); return tw('thF', 1, 0.6, { delay: 1.0 }); } },
   // "fade the other elements away and transition it so that the thread thing sits in focus near the middle of screen";
   // "should run slower, every other thread fades away and those three move in place"
   // (the camera view stays: "I don't want the camera setup to go away after 59, I want it to stay for now")
@@ -310,26 +316,26 @@ function drawLinks(ctx) {
 }
 // The three quads, as the beats have them now: for tqDraw.
 // Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
-// it goes and the empty lists come; blue, yellow, pink go in (pink at the beginning for some pixels, at the end for
-// the others); the lists blend into the image; it stays a while.
-const GIF_T = 12.9;
+// it goes and the empty lists come; blue, yellow, pink go in, each the same way (no picking out of pink's two groups
+// here); the lists blend into the image; it stays a while.
+const GIF_T = 10.0;
 function listsGif(t) {
   const u = t % GIF_T, s = (a, b, ease) => seg(u, a, b, ease);
   if (u < 0.5) { const a = 1 - s(0, 0.45); return { lists: a, quadA: [a, a, a], ins: { blue: 1, yellow: 1, pinkShow: 1, pinkL: 1, pinkR: 1 }, focus: [0, 0], blend: 1 }; }
-  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(7.7, 10.6, linear),
-    ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: s(3.9, 4.7, linear), pinkL: s(5.0, 6.0, linear), pinkR: s(6.3, 7.3, linear) },
-    focus: [s(4.7, 5.0) * (1 - s(6.0, 6.3)), s(6.0, 6.3) * (1 - s(7.3, 7.6))] };
+  const pink = s(3.9, 5.1, linear);
+  return { lists: s(0.55, 1.1), quadA: [s(3.9, 4.3), s(2.6, 3.0), s(1.3, 1.7)], blend: s(5.5, 7.5, linear), focus: [0, 0],
+    ins: { blue: s(1.3, 2.5, linear), yellow: s(2.6, 3.8, linear), pinkShow: pink, pinkL: pink, pinkR: pink } };
 }
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink come in, and a wait
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
   const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB], pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellow: PS.iY, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], outA: PS.outA, low: PS.low,
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
-  // while the threads work, the pixels are the color arrays, whatever their lists hold
+  // while the threads work, the pixels under the camera view are what the rasterizer gives: no lists, no title
   const threads = PS.thA > 0, now = threads ? thNow([PS.thB, PS.thY, PS.thP]) : [0, 0, 0];
-  if (threads) S.arrays = 1;
+  if (threads) S.label = 0;
   S.quadA = S.quadA.map((v, i) => v * (1 - 0.6 * Math.max(...now.filter((_, k) => k !== i))));   // while one quad's pixels get their threads, the other two step back
   return S;
 }
@@ -352,7 +358,7 @@ function drawBase(ctx) {
   }
   if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
   tqDraw(ctx, quadsNow());
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, first: PS.thFirst, step: PS.thStep, time: loopT('threads') });
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, first: PS.thFirst, step: PS.thStep, low: PS.low, time: loopT('threads') });
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

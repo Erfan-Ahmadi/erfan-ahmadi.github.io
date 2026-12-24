@@ -24,7 +24,7 @@ Edit `src/` and `script.md`, never the built page. The fonts come from the blog'
 - `src/pixels.js`: the slice through the glass, and the pixels sending fragments to a pool of threads.
 - `src/ways.js`: the compare view (several ways of showing one thing, as tiles) and what the ways share. `src/ways-order.js`, `ways-pixel.js`, `ways-buffer.js`, `ways-threads.js` and `ways-race.js` hold the ways of each part; `ways-end.js` names the parts and adds, last in each, what was built before.
 - `src/quads.js`: the three quads: a camera, its image plane, the image beside it, the quads crossing, two rays stepped through them, a list in every pixel, and the lists blended into the image.
-- `src/threads.js`: a thread for every pixel a quad covers (beats 36b to 37e), drawn over the three quads picture in its third layout (the camera view top left, the pixels with their empty lists under it): each quad's pixels get a thread among the GPU's threads, counted (the bench's 4D, for the three quads); then one pixel location, shown in the camera view (its ray and where it meets the quads), with its three threads; those move to the middle of the stage, under the camera view, as three cards with the same three lines over the pixel's list in memory, and the first one is followed once, a press a line: it reads the list into a small copy, inserts itself, stores it back.
+- `src/threads.js`: a thread for every pixel a quad covers (beats 36b to 37e), drawn over the three quads picture in its third layout (the camera view top left, the image's plain pixels under it: what the rasterizer gives, no lists, no title): each quad's pixels get a thread among the GPU's threads, counted (the bench's 4D, for the three quads); then one pixel location, shown in the camera view (its ray and where it meets the quads), which comes to sit low and centred while the pixels go, with its three threads; those move to the middle of the stage as three cards with the same three lines over the pixel's list in memory, and the first one is followed once, a press a line: it reads the list into a small copy, inserts itself, stores it back. The layouts keep the bottom strip of the stage clear, for YouTube's own overlays.
 - `src/lego.js`, `src/lego-wgsl.js`: the castle, drawn with WebGPU (see "The castle" below).
 - `src/intro.js`: the video's beats so far, and where things sit on its stage.
 - `src/bench.js`: the bench's scenes, their buttons and settings, its keys.
@@ -130,7 +130,7 @@ The page has been stepped frame by frame through these hooks, at 1920 × 1080. E
 
 ## Not built yet
 
-- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21 and 29 are presses that change nothing yet. Where the page does something at a press because the next animation needs it (beats 29b, 30 and 36), the script says so after `Built:`.
+- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21, 29 and 36 are presses that change nothing yet. Where the page does something at a press because the next animation needs it (beats 29b, 30 and 36b), the script says so after `Built:`.
 - Beats 3b, 8b and 8c were drawn for the transparency picture's array. With the castle in the card, what hung off that array hangs off the middle of the card's lower edge.
 
 - Everything after beat 37e.

@@ -294,3 +294,38 @@ also the color array just takes up space here when we're focusing on a single pi
 ```text
 I don't want the camera setup to go away after 59, I want it to stay for now
 ```
+
+## Notes on 58 to 59: the color array's fade, and where the camera sits (24 Dec)
+
+```text
+58->59 the color array fades away weird
+```
+
+```text
+it should fade away alltoghether and the camera to move down and get centered
+hmm now that I think about it, the camera is weirdly placed, maybe it should be a bit smaller here and be on the bottom and  centered
+```
+
+## Notes on 52 and 53 (24 Dec)
+
+```text
+52 blending into final image and getting highres is werid, it's like step by step increasing resolution, I want it to fade to highest resolution quickly
+```
+
+```text
+53 gif shouldn't do the pink left and right specialization, it should be added like the others
+```
+
+```text
+in 56 we shoudn't even have a color array thing, it's showing rasterizer output, remove the array thingy inside the pixels and remove "color array" title for it
+```
+
+## A rule for every layout: fullscreen for YouTube (24 Dec)
+
+```text
+remember this is supposed to be fullscreen captured for a youtube video, things in focus should be placed properly and some things shoudn't sit behind the ui overlays of youtube
+```
+
+```text
+add the above to the rules and whatever
+```

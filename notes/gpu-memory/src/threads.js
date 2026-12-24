@@ -1,18 +1,19 @@
 // ---------- a thread for every pixel a quad covers (script beats 36b to 37e) ----------
-// Drawn over the three quads picture, which by now has the camera view top left and the image's pixels under it, each
-// with its empty list (the color arrays: they are no output image while the threads are working). Here: each quad in
+// Drawn over the three quads picture, which by now has the camera view top left and the image's pixels under it:
+// plain pixels, no lists in them and no title, since what they show is what the rasterizer gives. Here: each quad in
 // turn (blue, yellow, pink) tints the pixels it covers, and from every one of them a dot goes to a thread of its own
 // among the GPU's threads on the right, which starts running: 96 of them in the end, all at the same time (the
 // bench's 4D, for the three quads). Then one pixel location is picked out with its three threads, one from each quad:
-// the camera view shows that pixel's ray and where it meets the quads, and the color arrays, which only take up space
-// now, go. The other threads fade away (the camera view stays), the three move to the middle of the stage, and each
-// gets a card with the same three lines, over that pixel's one list in memory. The first of them is then followed, a press a line,
-// once: it reads the list (a small copy of it comes into the thread), inserts itself (the copy moves down a line and
-// takes the thread's colour), and stores it back (the copy is written to memory).
+// the camera view shows that pixel's ray and where it meets the quads; the pixels, which only take up space now, go,
+// while the camera view, a bit smaller, moves to the bottom of the stage, in the middle. The other threads fade away,
+// the three move to the middle of the stage, and each gets a card with the same three lines, over that pixel's one
+// list in memory. The first of them is then followed, a press a line, once: it reads the list (a small copy of it
+// comes into the thread), inserts itself (the copy moves down a line and takes the thread's colour), and stores it
+// back (the copy is written to memory).
 const TH = {
-  pool: { x: 980, y: 280, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers
+  pool: { x: 980, y: 130, cols: 12, s: 56, g: 12 },        // the GPU's threads: a slot for every pixel a quad covers (they end at 662, over where the camera view comes to sit)
   band: [2, 1, 0],                                         // the quads in the order they get their threads: blue, yellow, pink
-  card: { w: 480, h: 360, gap: 30, top: 440 }, mem: { y: 950, cw: 110, ch: 88 }, mini: { cw: 32, ch: 40 },   // under the camera view, which stays
+  card: { w: 480, h: 335, gap: 30, top: 110 }, mem: { y: 572, cw: 110, ch: 88 }, mini: { cw: 32, ch: 40 },   // over the camera view, which stays, low on the stage
   lines: ['list = lists[x][y]', 'insert(list, my_color)', 'lists[x][y] = list'],
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -34,6 +35,7 @@ const thNow = (frag) => { const act = frag.map((p) => seg(p, 0, 0.1) * (1 - seg(
 // together once: 0 to 1), focus (one pixel location picked out: the second ray pixel), cards (every other thing gone,
 // its three threads moved to the middle, a card for each, the pixel's list under them), first (the first of the three
 // followed, the other two held back), step (how far the first is: up to 1 it reads, to 2 it inserts, to 3 it stores),
+// low (the camera view moved to the bottom of the stage: its threads' lines start there),
 // time (what the running threads go by).
 function thDraw(ctx, q) {
   if (q.a <= 0.003) return;
@@ -66,7 +68,7 @@ function thDraw(ctx, q) {
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, K.h]));
   // where the picked pixel's ray meets each quad, in the camera view: its threads are tied to those points
-  const hitAt = ring > 0.003 ? tqInLayout(TQ.work, () => { const ray = tqRay(tqGeo(1), tqPixel(TQ.pix[1]).mid); return Object.fromEntries(ray.hits.map((hit) => [hit.i, tqP(...ray.at(hit.s))])); }) : {};
+  const hitAt = ring > 0.003 ? tqInLayout(tqLayout({ wide: 1, work: 1, low: q.low }), () => { const ray = tqRay(tqGeo(1), tqPixel(TQ.pix[1]).mid); return Object.fromEntries(ray.hits.map((hit) => [hit.i, tqP(...ray.at(hit.s))])); }) : {};
   // the GPU's threads: empty slots, and the ones a pixel has reached, which run (three lines, one of them lit, each at its own pace)
   F.forEach((f, i) => {
     const me = mine(f), a = poolA * (me ? held(f.b) : dim * others); if (a <= 0.003) return;

@@ -12,7 +12,8 @@
 const TQ = { E: 330, A: 150, B: 84.375, w: 170, h: 100, depth: [300, 480, 660], Xc: 480, theta: 0.62, zoff: [100, 0, -110], yoff: [-28, 0, 40], cols: [3, 1, 0], alpha: 0.6, above: 340,
   ox: 368, oy: 592, s: 1.06, out: [1030, 301, 850, 478], grid: [16, 9], pix: [[5, 4], [10, 4]],
   wide: { ox: 212, oy: 560, s: 0.6, out: [605, 180, 1280, 720] },   // for the lists: the 3D view small on the left, the image large, so a pixel has room for its list
-  work: { ox: 330, oy: 300, s: 1, out: [40, 520, 800, 450] } };   // for the threads: the 3D view top left, the pixels under it, the right half free for the GPU's threads
+  work: { ox: 330, oy: 285, s: 1, out: [40, 460, 800, 450] },   // for the threads: the 3D view top left, the pixels under it, the right half free for the GPU's threads
+  low: { ox: 894, oy: 856, s: 0.8 } };   // with one pixel location picked out: the 3D view a bit smaller, low, in the middle (it ends at 944 of 1080: the strip under it is YouTube's)
 // when things happen in the loop; the ray's steps are what a key press will do in the video
 const TQT = { morph: [1.5, 2.7], draw: [3.2, 4.4, 5.6], fade: 0.6, cross: [7.3, 9.3], ray: [10.0, 14.9], steps: [[10.4, 11.8, 13.2], [15.3, 16.7, 18.1]], step: 0.6, T: 21.6 };
 const tqP = (X, Y, Z) => [TQ.ox + TQ.s * (0.6 * X - 0.78 * Z), TQ.oy - TQ.s * (0.17 * X + 0.97 * Y + 0.15 * Z)];
@@ -103,15 +104,32 @@ const tqPixel = ([c, r]) => { const [gx, gy] = TQ.grid; return { mid: [(c + 0.5)
 // order (the order the objects are blended in, as they come: quad indices, the last one on top); blend (the lists
 // merged into the pixels' colours, 0 to 1); label (the small writing above the image beside, 0 to 1 in);
 // arrays (what the small writing says, if not what the lists say: 1 the color arrays); outA (how much of the image
-// beside is there: it can go on its own); work (how far the picture has moved to the threads' layout);
+// beside is there: it can go on its own); low (how far the picture has moved to where it sits with one pixel
+// location picked out); work (how far the picture has moved to the threads' layout);
 // grid (how far the image's pixel grid is in); wide (how far the picture has moved to the lists'
 // layout: the 3D view small, the image large).
 function tqDraw(ctx, q) {
   if (q.a <= 0.003) return;
-  const usual = { ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out }, to = (A, B, t) => ({ ox: lerp(A.ox, B.ox, t), oy: lerp(A.oy, B.oy, t), s: lerp(A.s, B.s, t), out: lerpRect(A.out, B.out, t) });
-  const wide = smooth(clamp(q.wide || 0, 0, 1)), work = smooth(clamp(q.work || 0, 0, 1));
-  Object.assign(TQ, to(to(usual, TQ.wide, wide), TQ.work, work));   // where the 3D view and the image beside it sit, for now
+  const usual = { ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out };
+  Object.assign(TQ, tqLayout(q));   // where the 3D view and the image beside it sit, for now
   try { tqDrawNow(ctx, q); } finally { Object.assign(TQ, usual); }
+}
+// Where the 3D view and the image beside it sit: the usual place; then for the lists (wide), for the threads (work),
+// and with one pixel location picked out (low), each 0 to 1 of the way there.
+function tqLayout(q) {
+  const to = (A, B, t) => ({ ox: lerp(A.ox, B.ox, t), oy: lerp(A.oy, B.oy, t), s: lerp(A.s, B.s, t), out: lerpRect(A.out, B.out || A.out, t) }), sm = (v) => smooth(clamp(v || 0, 0, 1));
+  const L = to(to({ ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out }, TQ.wide, sm(q.wide)), TQ.work, sm(q.work)), t = clamp(q.low || 0, 0, 1);
+  // to the bottom it goes down first and then across, so that it never passes over the GPU's threads
+  return t <= 0 ? L : { ox: lerp(L.ox, TQ.low.ox, sm((t - 0.35) / 0.65)), oy: lerp(L.oy, TQ.low.oy, sm(t / 0.7)), s: lerp(L.s, TQ.low.s, sm(t)), out: L.out };
+}
+// A clear sheet the size of the stage's canvas: a group of things is drawn on it and put down as one, so that it can
+// fade as one.
+let TQ_SHEET = null;
+function tqSheet(ctx) {
+  const cv = ctx.canvas; if (!TQ_SHEET) TQ_SHEET = document.createElement('canvas');
+  if (TQ_SHEET.width !== cv.width || TQ_SHEET.height !== cv.height) { TQ_SHEET.width = cv.width; TQ_SHEET.height = cv.height; }
+  const c = TQ_SHEET.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); c.setTransform(ctx.getTransform()); c.lineCap = 'round';
+  return c;
 }
 // Work something out with the picture laid out some other way (L: ox, oy, s, out), and put it back.
 function tqInLayout(L, fn) { const usual = { ox: TQ.ox, oy: TQ.oy, s: TQ.s, out: TQ.out }; Object.assign(TQ, { ox: L.ox, oy: L.oy, s: L.s, out: L.out }); try { return fn(); } finally { Object.assign(TQ, usual); } }
@@ -138,14 +156,16 @@ function tqDrawNow(ctx, q) {
   if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
   const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);
-  const outA = q.outA ?? 1;   // the image beside can go on its own
-  ctx.save(); ctx.globalAlpha *= outA;
-  if (q.morph > 0 && outA > 0.003) tqImage(ctx, F, G, inImage, q.exact, { grid: grid * (1 - (q.lists || 0) * seg(q.blend || 0, 0.3, 0.42)), order: q.order });   // blended, the lists draw the grid over their colours themselves
-  if (q.morph >= 1 && (q.lists || 0) > 0.003 && outA > 0.003) tqLists(ctx, G, q);
-  // what the image beside is, written small above it: the output image, or, while it holds the lists, the color arrays
-  const lab = (q.label ?? 1) * seg(q.morph, 0.85, 1), arrays = q.arrays ?? (q.lists || 0) * (1 - seg(q.blend || 0, 0.2, 0.4));
-  if (lab > 0.003) { const [lx, ly] = [TQ.out[0] + 2, TQ.out[1] - 20]; wText(ctx, 'output image', lx, ly, { px: 26, color: C.fg2, a: lab * (1 - seg(arrays, 0, 0.45)) }); wText(ctx, 'color arrays', lx, ly, { px: 26, color: C.fg2, a: lab * seg(arrays, 0.55, 1) }); }   // one goes before the other comes
-  ctx.restore();
+  // the image beside, with what it holds and the small writing above it: the output image, or, while it holds the
+  // lists, the color arrays. It can go on its own (outA), and then it goes as one thing
+  const outA = q.outA ?? 1, drawOut = (c) => {
+    if (q.morph > 0) tqImage(c, F, G, inImage, q.exact, { grid: grid * (1 - (q.lists || 0) * seg(q.blend || 0, 0.38, 0.5)), order: q.order });   // blended, the lists draw the grid over their colours themselves
+    if (q.morph >= 1 && (q.lists || 0) > 0.003) tqLists(c, G, q);
+    const lab = (q.label ?? 1) * seg(q.morph, 0.85, 1), arrays = q.arrays ?? (q.lists || 0) * (1 - seg(q.blend || 0, 0.26, 0.48)), [lx, ly] = [TQ.out[0] + 2, TQ.out[1] - 20];
+    if (lab > 0.003) { wText(c, 'output image', lx, ly, { px: 26, color: C.fg2, a: lab * (1 - seg(arrays, 0, 0.45)) }); wText(c, 'color arrays', lx, ly, { px: 26, color: C.fg2, a: lab * seg(arrays, 0.55, 1) }); }   // one goes before the other comes
+  };
+  if (outA >= 1) drawOut(ctx);
+  else if (outA > 0.003) { const sheet = tqSheet(ctx); drawOut(sheet); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= outA; ctx.drawImage(sheet.canvas, 0, 0); ctx.restore(); }
   // two pixels, a ray through each, stepped from one thing it meets to the next
   TQ.pix.forEach((at, n) => {
     const { on, step } = q.rays[n]; if (on <= 0.003) return;
@@ -157,43 +177,26 @@ function tqDrawNow(ctx, q) {
       const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01) return;
       const h = P(...ray.at(hit.s)); ctx.beginPath(); ctx.arc(h[0], h[1], 12 * pop, 0, TAU); ctx.fillStyle = hexA(OIT.cols[TQ.cols[hit.i]], on); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
     });
-    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, on * (frame === plane ? 1 : outA)); ctx.stroke(); }
+    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }   // not on an image that is going
   });
   ctx.restore();
 }
 // What a pixel's list (nearest first) blends to, over the image's own dark: the farthest goes down first.
 function tqBlendRgb(hits) { let c = hexRgb(C.panel); for (let n = hits.length - 1; n >= 0; n--) c = mixRgb(c, hexRgb(OIT.cols[TQ.cols[hits[n]]]), TQ.alpha); return c; }
-// The image at n times its resolution, every pixel the colour its own list blends to. Drawn once for a state of the
-// quads, and kept.
-const TQ_FINE = new Map();
-function tqFine(G, n) {
-  const [gx, gy] = TQ.grid, W = gx * n, H = gy * n;
-  const key = JSON.stringify([W, H, C.panel, TQ.cols.map((c) => OIT.cols[c]), G.map((g) => [...g.c, g.hx, g.hz].map((v) => +v.toFixed(3)))]);
-  if (TQ_FINE.has(key)) return TQ_FINE.get(key);
-  if (TQ_FINE.size > 12) TQ_FINE.clear();
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const c2 = cv.getContext('2d'); c2.fillStyle = C.panel; c2.fillRect(0, 0, W, H);
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-    const hits = tqRay(G, [(c + 0.5) / W, (r + 0.5) / H]).hits.map((hit) => hit.i);
-    if (hits.length) { c2.fillStyle = rgba(tqBlendRgb(hits)); c2.fillRect(c, r, 1, 1); }
-  }
-  TQ_FINE.set(key, cv); return cv;
-}
 // The lists: one in every pixel of the image beside, three slots each. An object's pixels show up, then go into their
 // lists, each at its place: the nearer ones that are in already move along. Blended (q.blend): in every pixel at once
-// the entries go together and the pixel's colour appears in one go; then the image turns finer, step by step, until
-// it is the picture itself, as it should look; the grid grows finer with it, and fades away.
+// the entries go together and the pixel's colour appears in one go; then that fades quickly to the picture itself,
+// at its full resolution, as it should look, and the grid fades away.
 function tqLists(ctx, G, q) {
   const [x, y, w, h] = TQ.out, [gx, gy] = TQ.grid, cw = w / gx, ch = h / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, x0 = (cw - (3 * sw + 2 * gap)) / 2, y0 = (ch - sh) / 2;
   const lag = 0.0233, wave = (p, c, r) => clamp(p * (1 + lag * (gx + gy - 2)) - (c + r) * lag, 0, 1);   // a pixel starts later the further right and down it is; all are done when p is 1
   const I = q.ins, [fL, fR] = q.focus || [0, 0], B = q.blend || 0;
-  const together = seg(B, 0, 0.24), shown = seg(B, 0.2, 0.3), grown = seg(B, 0.2, 0.38), chips = 1 - seg(B, 0.23, 0.33), over = seg(B, 0.3, 0.42);
-  const steps = [[2, 0.42, 0.54], [4, 0.54, 0.66], [8, 0.66, 0.78]], exact = seg(B, 0.78, 0.94), gridA = 1 - seg(B, 0.7, 0.92);   // finer pixels, twice, four times, eight times; then the picture itself; the grid goes
-  const level = [...steps.map(([, t0, t1]) => seg(B, t0, t1)), exact];   // how far each finer image is in; one that is all in hides the ones under it, which are then left out
+  const together = seg(B, 0, 0.3), shown = seg(B, 0.26, 0.38), grown = seg(B, 0.26, 0.48), chips = 1 - seg(B, 0.29, 0.42), over = seg(B, 0.38, 0.5);
+  const exact = seg(B, 0.6, 0.86), gridA = 1 - exact;   // the colours, a pixel each, fade to the picture itself; the grid goes with them
   for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) {
     const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5, pink = hits.includes(0);
     const dim = Math.max(fL * (pink && left ? 0 : 1), fR * (pink && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim), lit = pink ? (left ? fL : fR) : 0;
-    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - seg(B, 0, 0.2)));
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, al * (1 - seg(B, 0, 0.26)));
     for (let n = 0; n < 3; n++) ctx.strokeRect(px + x0 + n * (sw + gap), py + y0, sw, sh);
     // how far each of this pixel's objects is: up to 0.45 it shows up, from there it goes into the list
     const prog = hits.map((i) => (i === 2 ? wave(I.blue, c, r) : i === 1 ? wave(I.yellow, c, r) : 0.45 * wave(I.pinkShow, c, r) + 0.55 * wave(left ? I.pinkL : I.pinkR, c, r))), inList = prog.map((p) => seg(p, 0.45, 1));
@@ -206,23 +209,18 @@ function tqLists(ctx, G, q) {
       rr(ctx, R[0], R[1], R[2], R[3], 4); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], al * seg(prog[n], 0, 0.4) * lerp(0.62, 1, inList[n]) * chips); ctx.fill();
     }
     // the pixel's colour, all of it at once: it comes out of where they met
-    if (hits.length && shown > 0.003 && level[0] < 1) { const R = lerpRect(meet, [px, py, cw, ch], grown); rr(ctx, R[0], R[1], R[2], R[3], 4 * (1 - grown)); ctx.fillStyle = rgba(tqBlendRgb(hits), al * shown); ctx.fill(); }
+    if (hits.length && shown > 0.003 && exact < 1) { const R = lerpRect(meet, [px, py, cw, ch], grown); rr(ctx, R[0], R[1], R[2], R[3], 4 * (1 - grown)); ctx.fillStyle = rgba(tqBlendRgb(hits), al * shown); ctx.fill(); }
     if (lit > 0.003) { ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg, 0.85 * lit * q.lists); ctx.strokeRect(px + 1.5, py + 1.5, cw - 3, ch - 3); }
   }
-  // then the image turns finer, step by step, and ends as the picture itself: nothing blocky is left
-  const inside = (draw) => { ctx.save(); ctx.beginPath(); ctx.rect(x + 1.25, y + 1.25, w - 2.5, h - 2.5); ctx.clip(); draw(); ctx.restore(); };
-  steps.forEach(([n], k) => { const a = q.lists * level[k]; if (a > 0.003 && level[k + 1] < 1) inside(() => { ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = false; ctx.drawImage(tqFine(G, n), x, y, w, h); }); });
-  if (exact > 0.003) inside(() => tqImage(ctx, tqOutFrame(), G, [1, 1, 1], true, { alpha: q.lists * exact, grid: 0, edge: 0 }));
-  // the grid: the pixels' lines over the colours, then the lines between them, and between those; then it fades away
-  const lines = (step, skip, a) => {
-    if (a <= 0.003) return;
+  // then it fades to the picture itself, at its full resolution: nothing blocky is left, and the grid goes
+  if (exact > 0.003) { ctx.save(); ctx.beginPath(); ctx.rect(x + 1.25, y + 1.25, w - 2.5, h - 2.5); ctx.clip(); tqImage(ctx, tqOutFrame(), G, [1, 1, 1], true, { alpha: q.lists * exact, grid: 0, edge: 0 }); ctx.restore(); }
+  const lines = q.lists * over * gridA;   // the pixels' lines over the colours, until then
+  if (lines > 0.003) {
     ctx.beginPath();
-    for (let i = 1; i < gx * step; i++) if (!skip || i % skip) { ctx.moveTo(x + (i * cw) / step, y); ctx.lineTo(x + (i * cw) / step, y + h); }
-    for (let j = 1; j < gy * step; j++) if (!skip || j % skip) { ctx.moveTo(x, y + (j * ch) / step); ctx.lineTo(x + w, y + (j * ch) / step); }
-    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg, 0.2 * a); ctx.stroke();
-  };
-  lines(1, 0, q.lists * over * gridA);
-  steps.slice(0, 2).forEach(([n, t0, t1]) => lines(n, 2, q.lists * seg(B, t0, t1) * gridA));
+    for (let i = 1; i < gx; i++) { ctx.moveTo(x + i * cw, y); ctx.lineTo(x + i * cw, y + h); }
+    for (let j = 1; j < gy; j++) { ctx.moveTo(x, y + j * ch); ctx.lineTo(x + w, y + j * ch); }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.fg, 0.2 * lines); ctx.stroke();
+  }
 }
 // The bench's loop: the scene's state at time t.
 function drawQuads(ctx, t, cfg = {}) {
