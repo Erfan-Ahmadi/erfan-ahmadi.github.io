@@ -147,32 +147,40 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 > But we still get the flickering.
 
 **46.** [Everything except the threads and the memory they connect to fades away. Built: the race stops, and the list is no longer picked out in memory until 49 shows it.]
-> This is where things start to get interesting, and GPU specific.
+> This is where things start to get interesting, and more GPU specific. Earlier I admitted an animation was lying to you. Well, this picture isn't the whole truth either:
 
 **47.–47b.** [Highlight the three threads with a rect around them or something; then highlight the GPU memory.]
-> Well, the whole setup with a bunch of threads [47b] and the GPU memory is not the whole truth.
+> a bunch of threads, [47b] and only ONE GPU memory that they all talk to.
 
-**48.** [Name them L2 and L1 caches. Blue and pink have the same SM (we won't name SMs), so they have the same L1 cache, and something round them shows they belong to the same execution unit. The layout is like NVIDIA's SM pictures: the first of the four on the bench. The caches are wider than the list, and the grids inside them are the same size and in the same place in every one; they need not be representative of a GPU. Built: the cards get smaller and go into two boxes, blue and pink in one, yellow in the other, each box with its L1 cache along its bottom; under both the L2 cache, under that GPU memory.]
-> GPUs and cores within them have multiple cache levels; the caches closer to the cores are smaller but faster to access.
+**48.** [No L2 cache; the caches are named L1. Pink and yellow have the same L1 cache (we won't name SMs), and something round them shows they belong to the same execution unit. The layout is like NVIDIA's SM pictures: the first of the four on the bench. The caches are wider than the list, and the grids inside them are the same size and in the same place in every one; they need not be representative of a GPU. The grid in memory is expanded by a lot, not only 5 slots; a single row is OK. Built: a box round blue and its L1 cache, a box round pink and yellow and theirs; under both GPU memory, with a single row of cells from end to end.]
+> It was never that simple. Between the cores and the memory sit caches. The idea is simple: the closer the cache is to the cores, the smaller it is, but the faster to access. While this is not exactly how caches are laid out in a GPU, it's a good enough representation to give us some idea of where things are going wrong,
+Note: in the draft the sentence stops at "the idea is simple the closer the cache."; the rest of it here is Erfan's line of 24 Dec ("the caches closer to the cores are smaller but faster to access"). To check.
 
-**49.–49b.** [Show (fade in) the empty list in GPU memory; then copy it into the caches.]
-> Now your list doesn't live just in a single place: [49b] copies of it could live in each cache level.
+**49.–49b.** [Highlight the list in GPU memory; then copies of it go into the cache levels. When copying to the different cache levels, make sure it has the full colors.]
+> where our list doesn't only exist in GPU memory, [49b] but copies of it sit in the caches.
 
-**50.** [Animation: to fill in.]
-> Let's see how that becomes problematic here.
+**50.** [Animation: to fill in. Built: the example starts from an empty list and caches with nothing in them, so the colors and the copies go here.]
+> Let's see where things go wrong.
 
-**51.** [Animation: to fill in.]
-> (to be written: some examples to show this better)
+**51.–51j.** [Animation: to fill in. Built: a press a step, through the lock, from the left as before. A read asks its way down as a dot: by the thread's cache and, if the list is not there, on to memory; the list comes back the same way, and a copy of it stays in the cache. A store goes into the cache. Blue's write then leaves its cache for memory and creeps, without getting there. Yellow's read stops at the cache it shares with pink. At the last press blue's write lands in memory, and the other cache's write lands over it.]
+> Blue reads the list, [51b] the list is brought into the cache, [51c] it inserts the color blue in the list, [51d] and writes it back to the cache. [51e] But before the write has a chance to make it all the way back to memory, the next thread runs, [51f] reads the stale value, [51g] inserts pink and finishes. [51h] Here yellow shares the same cache as pink, so it reads the list, [51i] inserts yellow, [51j] and what you end up with is a list with only yellow and pink.
 
-**52.** [Animation: to fill in.]
+**53.** [The animation plays again, running in order. Built: the example of 51 to 51j without presses, over and over.]
+> I hope by now you've seen where things went wrong. We made sure all threads run in order, because of our special lock, but we still had the same flickering problem, because some writes didn't have the time to make it all the way back to GPU memory, and some reads could read stale, old data.
+
+**54.** [Sticky figure, aside: "What can I do about it?"]
+> So how do we fix this? What can we do about this?
+
+**55.** [Animation: to fill in.]
 > You didn't have to worry about this on the CPU as a programmer, because CPUs make sure your loads and stores are coherent. But when programming on a GPU, you need to handle that yourself, or at least care about it...
-Other ways to say beats 46 to 52 (suggested, not accepted; the `>` lines above are the originals and stay). Erfan asked for more than one-line rephrases: each of these is one whole way of telling the same thing, with its presses. Where one says more than the original, it says so.
+Note: this line is from the version of 24 Dec, where it was beat 52 (a number not used again). The text of 25 Dec does not have it. Kept as the last line until Erfan says.
+Suggested: On a CPU you never had to think about this. The CPU makes sure your loads and stores are coherent: a load never gets an old copy. On a GPU nobody does that for you. You have to handle it yourself, or at least care about it. ("a load never gets an old copy" says what coherent means, which the original doesn't)
 
-Suggested A, closest to the original, in shorter sentences: This is where things start to get interesting, and GPU specific. [47] Look at the picture we've been using: a bunch of threads on top, [47b] and one GPU memory under them. That's not the whole truth. [48] The GPU has caches, and so does every core inside it: several levels of them. The closer a cache is to a core, the smaller it is, and the faster it is to reach. [49] So your list isn't in just one place any more. [49b] There can be a copy of it at every one of those cache levels. [50] Let's see why that's a problem for us. [52] On a CPU you never had to think about this. The CPU makes sure your loads and stores are coherent: a load never gets an old copy. On a GPU nobody does that for you. You have to handle it yourself, or at least care about it. ("a load never gets an old copy" says what coherent means, which the original doesn't)
+Other ways to say beats 50 to 54 (suggested, not accepted; the `>` lines above are the originals and stay). Each is one whole way of telling the example and what it shows, with its presses. Where one says more than the original, it says so. (The three versions of beats 46 to 52 that stood here on 24 Dec are gone: Erfan wrote his own from the second, which is the text above.)
 
-Suggested B, the picture was lying, as the animation was at beat 35: This is where things start to get interesting, and GPU specific. [47] Earlier I admitted an animation was lying to you. This picture has been lying too: a bunch of threads, [47b] and one GPU memory they all talk to. It was never that simple. [48] Between the threads and memory sit caches, level after level: every core has its own, and the GPU has bigger ones behind them. The closer to a core, the smaller the cache, and the faster. [49] So ask where your list lives, [49b] and the honest answer is: in several places at once. Every cache level can hold its own copy. [50] And that is exactly what bites us here. [52] If you come from the CPU, you have never met this, because a CPU quietly keeps your loads and stores coherent for you. A GPU doesn't. There it is yours to handle, or at least yours to know about.
+Suggested A, in short sentences, each thread named: [50] Let's watch it go wrong. [51] Blue reads the list. [51b] The list is brought into blue's cache. [51c] Blue inserts its color, [51d] and writes the list back, to the cache. [51e] That write still has to make it all the way back to memory. Before it does, the next thread runs. [51f] Pink reads the list from memory: the old one, a stale value. [51g] It inserts pink, and finishes. [51h] Yellow shares pink's cache, so it reads the list from there, [51i] and inserts yellow. [51j] What we end up with is a list with only yellow and pink. Blue is gone. [53] Look at it again. Every thread ran in order: our lock did its job. And we still lost blue, because a write hadn't made it back to GPU memory yet, and a read got stale data. [54] So how do we fix this? What can we do about it? (says where pink's stale value comes from, memory, and that blue is what is missing)
 
-Suggested C, from the load and the store, and why there are caches at all: This is where things start to get interesting, and GPU specific. [47] Every one of these threads loads the list and stores it. [47b] And we've drawn that as a straight line into GPU memory. That's not the whole truth. [48] Memory is big, and far from the cores, and slow to reach. So in between there are caches: a small, fast one next to every core, larger ones behind those. [49] Which means the list [49b] isn't one list in one place. Each of those caches can be holding its own copy. [50] Let's see how that goes wrong for our three threads. [52] You never had to think about any of this on a CPU: there, the hardware makes sure your loads and stores are coherent. On a GPU that job is yours. You handle it yourself, or at the very least you know it's there. (says why caches exist, and starts from load and store, which the original brings in only at the end)
+Suggested B, as the story of blue's write: [50] Now keep your eye on blue's write. [51] Blue reads the list, [51b] and the list comes up into its cache. [51c] It inserts blue, [51d] and writes the list back. But the write only gets as far as the cache. [51e] It's still on its way to memory when the next thread runs. [51f] So what pink reads is stale: a list without blue. [51g] Pink inserts itself and finishes. [51h] Yellow shares a cache with pink, so yellow reads pink's list, [51i] and inserts itself too. [51j] And that's what we end up with: yellow and pink, no blue. [53] Notice that nobody cut in line. The lock made every thread wait its turn, and they ran in order. It went wrong anyway, because some writes didn't have the time to get all the way back to GPU memory, so some reads got stale, old data. Running in order wasn't enough. [54] So how do we fix this? What can we do about it? (ends on "running in order wasn't enough", which the original leaves unsaid)
 
 ## Not in the script: the flow
 
@@ -186,7 +194,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
    - Not sorted every frame: the weird looks again. (freeze, and look from the other way around)
-4. **That's not the only problem with sorting objects.** (beats 25 to 52; what comes after them is to write)
+4. **That's not the only problem with sorting objects.** (beats 25 to 55; what comes after them is to write)
    - The Lego pieces move up, each on its own, and 3 quads (pink, yellow, blue) come in, evenly spaced. Drawn back to front, everything looks fine; the final image on the right.
    - The quads go into each other and form a cross: there is no one correct order. A pixel here sees pink, yellow, blue; a pixel there, blue, yellow, pink. The ray steps as the colors are named.
    - Blended as they come in they look wrong in either order (blue, yellow, pink; pink, yellow, blue): this comes right after the crossing, before the rays (beats 27b to 27h). Then the two rays (28 to 28f). So what do we do when every pixel needs its own order? The rays' hits are numbered in their order (29), and move to their places in the array once it shows up (30). Each pixel keeps a list, sorted in the order to blend. Blue goes into the first position; yellow goes to the beginning for the pixels where it is in front of blue and to the end where it is behind; similarly for pink. Then the list is merged and blended in order into the final output image. (beats 27b to 34)
@@ -198,8 +206,11 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - How we fixed it: a lock around this process, so that only one thread accesses the array at a time. (beat 42)
    - In theory the lock should have fixed the flickering: blue would read, insert, write, then pink, then yellow. (beats 43 to 44i)
    - But we still get the flickering. Aside: "But why?!" (beat 45)
-   - This is where things start to get interesting, and GPU specific: the setup with a bunch of threads and the GPU memory is not the whole truth. There are multiple cache levels, smaller and faster the closer to the cores, and copies of your list could live in each. (beats 46 to 49b)
-   - How that becomes problematic here: examples (to be written). Then: on the CPU you didn't have to worry about this, because CPUs keep your loads and stores coherent; on a GPU you handle it yourself, or at least care about it. (beats 50 to 52; what comes after is to write)
+   - This is where things start to get interesting, and more GPU specific. An animation lied earlier, and this picture isn't the whole truth either: a bunch of threads and only one GPU memory that they all talk to. Between the cores and the memory sit caches; not exactly how a GPU lays them out, but enough to see where things go wrong: the list doesn't only exist in GPU memory, copies of it sit in the caches. (beats 46 to 49b)
+   - Where things go wrong: blue reads the list, it is brought into the cache, blue inserts itself and writes it back to the cache. Before that write is back in memory the next thread runs, reads the stale value, inserts pink and finishes. Yellow shares pink's cache, reads the list, inserts yellow. A list with only yellow and pink is left. (beats 50 to 51j)
+   - The same again, in order: all threads ran in order because of the lock, and it still flickered, because some writes didn't make it back to GPU memory in time and some reads read stale data. (beat 53)
+   - So how do we fix this? Aside: "What can I do about it?" (beat 54)
+   - (From the version before, not in the text of 25 Dec.) On the CPU you didn't have to worry about this, because CPUs keep your loads and stores coherent; on a GPU you handle it yourself, or at least care about it. (beat 55; what comes after is to write)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

@@ -18,8 +18,9 @@ const TH = {
   mem: { x: 837, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
   // the fuller picture (beats 48 on) is the floor plan Erfan picked on the bench (clPlanGeo in ways-cache.js): each SM a
-  // box with its threads' cards (scale s) over its L1 cache, the two over the L2 cache, that over memory; top: its top edge
-  tier: { s: 0.86, top: 136 },
+  // box with its threads' cards (scale s) over its L1 cache, the boxes over memory; top: its top edge. Without the L2
+  // cache there is room for the cards at their full size, so at beat 48 they only go up a little
+  tier: { s: 1, top: 128 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -100,14 +101,16 @@ function thDraw(ctx, q) {
   // then), what memory holds (mem), how present each card is (dim), whether the lock's two lines are there (lock) and
   // their icons (icons), how lit each thread's line to memory is (link), the line each is at where that is given
   // outright (trace), and, for the bench's lock ideas, another way (below). On q itself: tier (the fuller picture,
-  // with the caches), copies (the list copied into them), listA (the list picked out in memory), hiT and hiM (a frame
-  // round the threads, round memory), rule (the upright line by the camera view). For the bench's lock ideas, another way
-  // to show the lock (style: 'thread', 'line', 'list' or 'key')
+  // with the caches), copies (the list copied into them; copyA: how much those copies are still there), listA (the
+  // list picked out in memory; full: how much it shows its three colours), hiT and hiM (a frame round the threads,
+  // round memory), rule (the upright line by the camera view). In the example of beats 51 on, run.ex says what the
+  // list is in memory and in each cache, and what is on its way between them (exampleRun in intro.js). For the
+  // bench's lock ideas, another way to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
   const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
-  // the fuller picture (q.tier): the cards get smaller and go to their places in the floor plan, blue and pink into one
-  // SM's box, yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
+  // the fuller picture (q.tier): the cards go to their places in the floor plan, blue into one SM's box, pink and
+  // yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
   const tier = smooth(clamp(q.tier || 0, 0, 1)), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
   const planA = seg(tier, 0.45, 1) * seg(cards, 0.78, 1);
@@ -150,6 +153,7 @@ function thDraw(ctx, q) {
     const M = TH.mem, memA = seg(cards, 0.78, 1), mc = TH.mini, pitch = lerp(70, 56, L), line0 = top + lerp(150, 196, L), lineY = (i) => line0 + i * pitch;
     const My = M.y + memDy, mx0 = M.x + (M.w - M.n * M.cw) / 2, my = My + M.h / 2 + 16, ax = mx0 + (M.at + 1.5) * M.cw;   // memory's top; the cells' left end, their middle height, the middle of the list
     const bandCol = (e) => OIT.cols[TQ.cols[TH.band[e]]], listA = clamp(q.listA ?? 1, 0, 1), ruleA = q.rule === false ? 0 : q.rule ?? 1;   // listA: how much the pixel's list is picked out in memory
+    const mini = (b, i) => { const [px, py] = cardPt(b, cardX(b) + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2); return [px, py, 3 * mc.cw * cs, mc.ch * cs]; };   // where thread b's own copy of the list is, by its line i
     // the camera view on one side, the threads on the other: a faint line between them
     if (ruleA > 0.003) { ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1) * ruleA); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke(); }
     // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
@@ -208,10 +212,27 @@ function thDraw(ctx, q) {
     const frame = (r, a) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.stroke(); ctx.restore(); };
     frame([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], q.hiT || 0);
     frame([M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], q.hiM || 0);
-    // the fuller picture: the floor plan's L1 caches (blue and pink have the same one, yellow its own), the L2 cache they
-    // all share, and memory, each with the same grid; the list is picked out in memory (listA), then "copies of it
-    // (copy into caches) could live in each cache level" (q.copies)
-    if (planA > 0.003) { const cp = clamp(q.copies || 0, 0, 1); clCopies(ctx, clPlanCaches(ctx, G, planA, { list: listA, ...clHas(cp) }), cp, planA); }
+    // the fuller picture: the floor plan's L1 caches (blue has its own, pink and yellow the same one) and memory. The
+    // list is picked out in memory (listA) with its three colours (q.full), then "copies of it sit in caches (copies
+    // into cache levels)" (q.copies), "with the full colors". In the example (R.ex) what the list is in memory and in
+    // each cache is the example's to say, and so is what travels: a read asking its way down, a write going back
+    let at = null;
+    if (planA > 0.003) {
+      const cp = clamp(q.copies || 0, 0, 1), X = R.ex, ea = q.full ?? 1, cA = q.copyA ?? 1;
+      at = clPlanCaches(ctx, G, planA, X
+        ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
+        : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) });
+      if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
+      else {
+        // a read asks its way down: a dot from the thread's first line to its cache and, if the list is not there, on to memory along the line in the lane
+        X.req.forEach(({ b, u, mem }) => {
+          const k = G.of[b], [px, py] = clAlong([clMid(mini(b, 0)), ...(mem ? clBus(G, at, k).reverse() : [clMid(at.l1[k])])], smooth(u));
+          ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.fillStyle = hexA(bandCol(b), planA * seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1))); ctx.fill();
+        });
+        // a write on its way from a cache back to memory, along that line
+        X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
+      }
+    }
     if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it
       const hold = Math.max(...R.inside), hb = R.inside.indexOf(hold), lx = ax + 1.5 * M.cw - 4, ly = my - M.ch / 2 - 12;   // it hangs on the list's top edge, at its right end
       thPadlock(ctx, lx, ly, 46, 1 - hold, C.muted, memA * L * (1 - hold));
@@ -224,20 +245,24 @@ function thDraw(ctx, q) {
     // memory from its third
     F.filter(mine).forEach((f) => {
       const b = f.b, p = R.prog[b]; if (p <= 0.003 || p >= 3 || runA <= 0.003) return;
-      const cx = cardX(b), big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => [cx + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
-      let rect, a = runA * held(b);
-      if (p <= 1) { rect = lerpRect(big, small(0), smooth(seg(p, 0.1, 0.9, linear))); a *= seg(p, 0.03, 0.2); }
-      else if (p <= 2) rect = lerpRect(small(0), small(1), smooth(seg(p, 1.05, 1.45, linear)));
-      else { rect = lerpRect(lerpRect(small(1), small(2), smooth(seg(p, 2.05, 2.35, linear))), big, smooth(seg(p, 2.4, 2.9, linear))); a *= 1 - seg(p, 2.85, 3); }
+      const X = at && R.ex ? R.ex : null, cx = cxNow(b), chip = cardPt(b, cardX(b), chipY)[1], big = X ? at.mem : [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => mini(b, i);
+      const own = X ? at.l1[G.of[b]] : null, to = X ? own : big;   // in the example a read comes by the thread's cache (from memory along the line in the lane, into the cache, and on), or out of it, and a store goes into it
+      let rect, a = runA * held(b), away = 0;   // away: how far the copy is from the thread's lines, out where the list has its frame
+      if (p <= 1) {
+        const u = seg(p, 0.1, 0.9, linear), v = !X ? smooth(u) : X.hit[b] ? smooth(u) : smooth(clamp(2 * u - 1, 0, 1));
+        rect = X && !X.hit[b] && u < 0.5 ? clOnBus(G, at, G.of[b], smooth(2 * u)) : lerpRect(X ? own : big, small(0), v); away = 1 - v; a *= seg(p, 0.03, 0.2);
+      } else if (p <= 2) rect = lerpRect(small(0), small(1), smooth(seg(p, 1.05, 1.45, linear)));
+      else { away = smooth(seg(p, 2.4, 2.9, linear)); rect = lerpRect(lerpRect(small(1), small(2), smooth(seg(p, 2.05, 2.35, linear))), to, away); a *= 1 - seg(p, 2.85, 3); }
       const cell = rect[2] / 3, snap = R.snap[b], after = [...snap, b].sort((u, v) => u - v), mid = rect[1] + rect[3] / 2;
       // the insert, in two moves: the thread's own colour comes from its square to just over its place in the copy; then
       // it goes down into the row, and as it gets there it pushes whatever stands in its place one slot along
       const fly = smooth(seg(p, 1.46, 1.68, linear)), drop = seg(p, 1.68, 1.96, linear), push = backOut(clamp((drop - 0.42) / 0.58, 0, 1));   // the push starts when the two touch
       const entry = (e, cxy, w2, h2) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); };
       for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); }
+      if (X && away > 0.003) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a * away); rr(ctx, rect[0] - 4, rect[1] - 4, rect[2] + 8, rect[3] + 8, 7); ctx.stroke(); }   // in the example it is the list, frame and all, until it is small by the thread's line
       snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66));   // what it read: pushed along where the new one comes in before it
       if (fly > 0.003) {
-        const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chipY, over, fly);
+        const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chip, over, fly);
         entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly));
       }
     });

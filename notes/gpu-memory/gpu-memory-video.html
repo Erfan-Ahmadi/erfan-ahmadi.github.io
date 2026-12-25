@@ -1076,7 +1076,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 ]}</script>
 <script>
 'use strict';
-const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2c","part":"Part 1: the same conversation, twice","lines":["Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed."]},{"start":"3","end":"3c","part":"Part 1: the same conversation, twice","lines":["Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard."]},{"start":"4","end":"4b","part":"Part 1: the same conversation, twice","lines":["One was about order-independent transparency, [4b] and a weird flickering bug he had run into."]},{"start":"5","end":"5","part":"Part 1: the same conversation, twice","lines":["The other was about getting consistent, correct results with a global prefix sum on the GPU."]},{"start":"6","end":"6","part":"Part 1: the same conversation, twice","lines":["And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory."]},{"start":"6b","end":"6b","part":"Part 1: the same conversation, twice","lines":["(to be written: the examples, by name.)"]},{"start":"6c","end":"6c","part":"Part 1: the same conversation, twice","lines":["What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory."]},{"start":"8","end":"8e","part":"Part 1: the same conversation, twice","lines":["I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all."]},{"start":"8f","end":"8h","part":"Part 1: the same conversation, twice","lines":["My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful."]},{"start":"9","end":"9b","part":"Part 2: order-independent transparency","lines":["I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26","part":"Part 2: order-independent transparency","lines":["Here everything looks fine,"]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"27b","end":"27h","part":"Part 2: order-independent transparency","lines":["If you blend them as they come in, they'll look wrong no matter the order they come in: [27c] blue, [27d] yellow, [27e] pink, or [27f] pink, [27g] yellow, [27h] blue."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order?"]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert themselves into the first position in the list,"]},{"start":"32","end":"32c","part":"Part 2: order-independent transparency","lines":["and when yellow shows up... [32b] for some pixels it inserts in the beginning, where it's sitting in front of blue, [32c] and for others it inserts itself at the end, where it's sitting behind blue."]},{"start":"33","end":"33e","part":"Part 2: order-independent transparency","lines":["Similarly for pink: [33d] for some pixels it inserts in the beginning, where it's sitting in front of the others, [33e] and for others it inserts itself at the end, where it's sitting behind everything else."]},{"start":"34","end":"34","part":"Part 2: order-independent transparency","lines":["Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image."]},{"start":"35","end":"35","part":"Part 2: order-independent transparency","lines":["This is the idea behind most order-independent transparency algorithms. I have to admit, something in this animation is a lie:"]},{"start":"35b","end":"35e","part":"Part 2: order-independent transparency","lines":["I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. [35e] This is rarely what happens in the GPU."]},{"start":"36b","end":"36f","part":"Part 2: order-independent transparency","lines":["The GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time."]},{"start":"37","end":"37b","part":"Part 2: order-independent transparency","lines":["Let's focus on the three threads that map to a single pixel. [37b] These three threads want to insert their color to the same array, because they map to the same pixel."]},{"start":"37c","end":"37e","part":"Part 2: order-independent transparency","lines":["Here the blue thread reads the list, [37d] inserts, [37e] and writes it back."]},{"start":"38","end":"38c","part":"Part 2: order-independent transparency","lines":["But there is nothing that stops these threads from reading the empty list, [38b] inserting themselves to the first position, [38c] and storing the result, and what you get left with is a list with a single element inside."]},{"start":"39","end":"39","part":"Part 2: order-independent transparency","lines":["This is a classic race condition, when data shared between multiple threads is not protected and the accesses aren't ordered."]},{"start":"40","end":"40b","part":"Part 2: order-independent transparency","lines":["\"This is nothing new\", you might say here. [40b] \"This is the exact reason the flickering appears: this is exactly why you're getting flickering, the race condition. And it's nothing new: we have the same thing with CPU threads and the memory there.\""]},{"start":"41","end":"41","part":"Part 2: order-independent transparency","lines":["Yeah, you're correct, but we fixed that and still had the flickering. How did we fix that?"]},{"start":"42","end":"42","part":"Part 2: order-independent transparency","lines":["We basically added a lock around this process, so that only one thread accesses the array at a time."]},{"start":"43","end":"43","part":"Part 2: order-independent transparency","lines":["In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time."]},{"start":"44","end":"44i","part":"Part 2: order-independent transparency","lines":["Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write."]},{"start":"45","end":"45","part":"Part 2: order-independent transparency","lines":["But we still get the flickering."]},{"start":"46","end":"46","part":"Part 2: order-independent transparency","lines":["This is where things start to get interesting, and GPU specific."]},{"start":"47","end":"47b","part":"Part 2: order-independent transparency","lines":["Well, the whole setup with a bunch of threads [47b] and the GPU memory is not the whole truth."]},{"start":"48","end":"48","part":"Part 2: order-independent transparency","lines":["GPUs and cores within them have multiple cache levels; the caches closer to the cores are smaller but faster to access."]},{"start":"49","end":"49b","part":"Part 2: order-independent transparency","lines":["Now your list doesn't live just in a single place: [49b] copies of it could live in each cache level."]},{"start":"50","end":"50","part":"Part 2: order-independent transparency","lines":["Let's see how that becomes problematic here."]},{"start":"51","end":"51","part":"Part 2: order-independent transparency","lines":["(to be written: some examples to show this better)"]},{"start":"52","end":"52","part":"Part 2: order-independent transparency","lines":["You didn't have to worry about this on the CPU as a programmer, because CPUs make sure your loads and stores are coherent. But when programming on a GPU, you need to handle that yourself, or at least care about it..."]}];
+const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2c","part":"Part 1: the same conversation, twice","lines":["Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed."]},{"start":"3","end":"3c","part":"Part 1: the same conversation, twice","lines":["Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard."]},{"start":"4","end":"4b","part":"Part 1: the same conversation, twice","lines":["One was about order-independent transparency, [4b] and a weird flickering bug he had run into."]},{"start":"5","end":"5","part":"Part 1: the same conversation, twice","lines":["The other was about getting consistent, correct results with a global prefix sum on the GPU."]},{"start":"6","end":"6","part":"Part 1: the same conversation, twice","lines":["And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory."]},{"start":"6b","end":"6b","part":"Part 1: the same conversation, twice","lines":["(to be written: the examples, by name.)"]},{"start":"6c","end":"6c","part":"Part 1: the same conversation, twice","lines":["What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory."]},{"start":"8","end":"8e","part":"Part 1: the same conversation, twice","lines":["I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all."]},{"start":"8f","end":"8h","part":"Part 1: the same conversation, twice","lines":["My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful."]},{"start":"9","end":"9b","part":"Part 2: order-independent transparency","lines":["I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26","part":"Part 2: order-independent transparency","lines":["Here everything looks fine,"]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"27b","end":"27h","part":"Part 2: order-independent transparency","lines":["If you blend them as they come in, they'll look wrong no matter the order they come in: [27c] blue, [27d] yellow, [27e] pink, or [27f] pink, [27g] yellow, [27h] blue."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order?"]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert themselves into the first position in the list,"]},{"start":"32","end":"32c","part":"Part 2: order-independent transparency","lines":["and when yellow shows up... [32b] for some pixels it inserts in the beginning, where it's sitting in front of blue, [32c] and for others it inserts itself at the end, where it's sitting behind blue."]},{"start":"33","end":"33e","part":"Part 2: order-independent transparency","lines":["Similarly for pink: [33d] for some pixels it inserts in the beginning, where it's sitting in front of the others, [33e] and for others it inserts itself at the end, where it's sitting behind everything else."]},{"start":"34","end":"34","part":"Part 2: order-independent transparency","lines":["Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image."]},{"start":"35","end":"35","part":"Part 2: order-independent transparency","lines":["This is the idea behind most order-independent transparency algorithms. I have to admit, something in this animation is a lie:"]},{"start":"35b","end":"35e","part":"Part 2: order-independent transparency","lines":["I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. [35e] This is rarely what happens in the GPU."]},{"start":"36b","end":"36f","part":"Part 2: order-independent transparency","lines":["The GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time."]},{"start":"37","end":"37b","part":"Part 2: order-independent transparency","lines":["Let's focus on the three threads that map to a single pixel. [37b] These three threads want to insert their color to the same array, because they map to the same pixel."]},{"start":"37c","end":"37e","part":"Part 2: order-independent transparency","lines":["Here the blue thread reads the list, [37d] inserts, [37e] and writes it back."]},{"start":"38","end":"38c","part":"Part 2: order-independent transparency","lines":["But there is nothing that stops these threads from reading the empty list, [38b] inserting themselves to the first position, [38c] and storing the result, and what you get left with is a list with a single element inside."]},{"start":"39","end":"39","part":"Part 2: order-independent transparency","lines":["This is a classic race condition, when data shared between multiple threads is not protected and the accesses aren't ordered."]},{"start":"40","end":"40b","part":"Part 2: order-independent transparency","lines":["\"This is nothing new\", you might say here. [40b] \"This is the exact reason the flickering appears: this is exactly why you're getting flickering, the race condition. And it's nothing new: we have the same thing with CPU threads and the memory there.\""]},{"start":"41","end":"41","part":"Part 2: order-independent transparency","lines":["Yeah, you're correct, but we fixed that and still had the flickering. How did we fix that?"]},{"start":"42","end":"42","part":"Part 2: order-independent transparency","lines":["We basically added a lock around this process, so that only one thread accesses the array at a time."]},{"start":"43","end":"43","part":"Part 2: order-independent transparency","lines":["In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time."]},{"start":"44","end":"44i","part":"Part 2: order-independent transparency","lines":["Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write."]},{"start":"45","end":"45","part":"Part 2: order-independent transparency","lines":["But we still get the flickering."]},{"start":"46","end":"46","part":"Part 2: order-independent transparency","lines":["This is where things start to get interesting, and more GPU specific. Earlier I admitted an animation was lying to you. Well, this picture isn't the whole truth either:"]},{"start":"47","end":"47b","part":"Part 2: order-independent transparency","lines":["a bunch of threads, [47b] and only ONE GPU memory that they all talk to."]},{"start":"48","end":"48","part":"Part 2: order-independent transparency","lines":["It was never that simple. Between the cores and the memory sit caches. The idea is simple: the closer the cache is to the cores, the smaller it is, but the faster to access. While this is not exactly how caches are laid out in a GPU, it's a good enough representation to give us some idea of where things are going wrong,"]},{"start":"49","end":"49b","part":"Part 2: order-independent transparency","lines":["where our list doesn't only exist in GPU memory, [49b] but copies of it sit in the caches."]},{"start":"50","end":"50","part":"Part 2: order-independent transparency","lines":["Let's see where things go wrong."]},{"start":"51","end":"51j","part":"Part 2: order-independent transparency","lines":["Blue reads the list, [51b] the list is brought into the cache, [51c] it inserts the color blue in the list, [51d] and writes it back to the cache. [51e] But before the write has a chance to make it all the way back to memory, the next thread runs, [51f] reads the stale value, [51g] inserts pink and finishes. [51h] Here yellow shares the same cache as pink, so it reads the list, [51i] inserts yellow, [51j] and what you end up with is a list with only yellow and pink."]},{"start":"53","end":"53","part":"Part 2: order-independent transparency","lines":["I hope by now you've seen where things went wrong. We made sure all threads run in order, because of our special lock, but we still had the same flickering problem, because some writes didn't have the time to make it all the way back to GPU memory, and some reads could read stale, old data."]},{"start":"54","end":"54","part":"Part 2: order-independent transparency","lines":["So how do we fix this? What can we do about this?"]},{"start":"55","end":"55","part":"Part 2: order-independent transparency","lines":["You didn't have to worry about this on the CPU as a programmer, because CPUs make sure your loads and stores are coherent. But when programming on a GPU, you need to handle that yourself, or at least care about it..."]}];
 // GPU memory video: the stage, its clock, tweens and text. The stage is one canvas in 1080p units, drawn in the
 // look of the GPU-Driven Anything video (the blog's dark theme): a warm near-black stage, cards, threads as
 // rounded squares, memory as cells.
@@ -3072,8 +3072,14 @@ defWay('w-lock', 'one key, handed on', LK.T, (ctx, t) => drawLock(ctx, t, 'key')
 // Erfan picked the first, A, "but the grids inside the caches are placed and sized differently. It's ok if they are
 // similar length and not representative of gpu": so every cache and memory has the same grid, its name over the left
 // end of a strip of CL.n cells, in the middle of its bar; the list is the middle three. The video uses A (clPlanGeo,
-// clPlanFrames, clPlanCaches and clCopies, called from thDraw).
-const CL = { T: 11, mark: [1.0, 2.4, 5.6], n: 5, cw: 48, ch: 52, bar: 104 };
+// clPlanFrames, clPlanCaches and clPlanCopies, called from thDraw).
+// 25 Dec, for A: "let's remove l2 cache, make pink and yellow have the same l1 cache. also you can expand the grids
+// in memory by a lot, why is it only 5 slots here. also when you're copying to different cache levels make sure it
+// has the full colors". So in A there is no L2 cache, blue is alone on its SM and pink and yellow share the other,
+// memory has a row of cells from end to end ("make gpu memory single row it's ok", after he saw two), and the list
+// and its copies carry their three colours. B, C and D stay as they were shown (with an L2 cache, blue and pink
+// together), with the colours and a longer strip in memory.
+const CL = { T: 11, mark: [1.0, 2.4, 5.6], n: 5, cw: 48, ch: 52, bar: 104, rows: 1, all: [0, 1, 2] };
 const clCol = (b) => OIT.cols[TQ.cols[TH.band[b]]];
 // A thread's card: its square, the lock's two lines with their icons round the three lines, at scale s.
 function clCard(ctx, cx, top, s, b, a) {
@@ -3090,34 +3096,41 @@ function clCard(ctx, cx, top, s, b, a) {
   thPadlock(ctx, x0 + 26 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 26, 1, C.accent, 0.6);
   ctx.restore();
 }
-// The list, or a copy of it: three cells and the list's frame round them.
-function clList(ctx, r, a) {
+// The list, or a copy of it: three cells, the list's frame round them, and what is in it (entries: the threads' bands,
+// in the order they stand). lit: it is being read or written right now; ea: how much its entries show.
+function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
   const c = r[2] / 3;
-  for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.bg, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); }
-  ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke();
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); }
+  entries.forEach((e, i) => { const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, r[1] + r[3] / 2 - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = hexA(clCol(e), a * ea); ctx.fill(); });
+  ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
+  ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
-// The grid every cache and memory has, the same size and at the same place in each: a name over the left end of a
-// strip of cells, wider than the list, which is its middle three (has: how much the list is there). (cx, top) is the
-// middle of its top edge. Returns the list's place.
-function clGrid(ctx, cx, top, name, has, a) {
-  const x = cx - (CL.n * CL.cw) / 2, y = top + 27;
-  wText(ctx, name, x, top + 9, { px: 17, family: MONO, color: C.muted, a });
-  for (let i = 0; i < CL.n; i++) drawCell(ctx, x + (i + 0.5) * CL.cw, y + CL.ch / 2, CL.cw, CL.ch, { a, wall: C.muted });   // the cells plain to see, the same in every cache
-  const r = [x + ((CL.n - 3) / 2) * CL.cw, y, 3 * CL.cw, CL.ch]; clList(ctx, r, has * a); return r;
+// What a grid is told about the list in it: how much it is there, or that and what is in it ({ a, list, lit, ea }).
+const clHasOf = (has) => (typeof has === 'number' ? { a: has, list: [] } : { list: [], ...has });
+// The grid every cache has, the same size and at the same place in each: a name over the left end of a strip of
+// cells, wider than the list, which is its middle three (has: the list in it). (cx, top) is the middle of its top
+// edge. Memory has the same cells, many more of them (n in a row, an odd number; rows of them if asked): the list is
+// the middle three of its first row. Returns the list's place.
+function clGrid(ctx, cx, top, name, has, a, n = CL.n, rows = 1) {
+  const x = cx - (n * CL.cw) / 2, y = top + 27, h = clHasOf(has);
+  wText(ctx, name, x, top + 8, { px: 20, family: MONO, color: C.muted, a });
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) drawCell(ctx, x + (i + 0.5) * CL.cw, y + (j + 0.5) * CL.ch, CL.cw, CL.ch, { a, wall: C.muted });   // the cells plain to see, the same in every cache
+  const r = [x + ((n - 3) / 2) * CL.cw, y, 3 * CL.cw, CL.ch]; clList(ctx, r, h.a * a, h.list, h); return r;
 }
 // A cache: a bar with the grid in its middle.
 function clBar(ctx, r, name, has, a, fill = C.panel) {
   rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = hexA(fill, a); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();
   return clGrid(ctx, r[0] + r[2] / 2, r[1] + (r[3] - 79) / 2, name, has, a);
 }
-// GPU memory, as the video draws it, a block with pins; the grid in its middle.
-function clMem(ctx, r, has, a) {
+// GPU memory, as the video draws it, a block with pins; its cells from end to end.
+const clOdd = (w) => { const n = Math.floor(w / CL.cw); return n % 2 ? n : n - 1; };   // how many cells fit in a width (an odd number, so the list is in the middle)
+function clMem(ctx, r, has, a, rows = 1) {
   ctx.strokeStyle = hexA(C.line2, a); ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
   for (let i = 0; i < 34; i++) { const px = r[0] + 30 + i * ((r[2] - 60) / 33); ctx.moveTo(px, r[1] + r[3]); ctx.lineTo(px, r[1] + r[3] + 16); }
   ctx.stroke(); ctx.lineCap = 'round';
   rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();
-  return clGrid(ctx, r[0] + r[2] / 2, r[1] + (r[3] - 79) / 2, 'GPU memory', has, a);
+  return clGrid(ctx, r[0] + r[2] / 2, r[1] + (r[3] - 27 - rows * CL.ch) / 2, 'GPU memory', has, a, clOdd(r[2] - 80), rows);
 }
 // What is on the same SM: a frame round it.
 function clFrame(ctx, r, a, fill = 0.3) {
@@ -3125,39 +3138,63 @@ function clFrame(ctx, r, a, fill = 0.3) {
   rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.fillStyle = hexA(C.paper, fill * a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.6 * a); ctx.stroke();
 }
 function clWire(ctx, x0, y0, x1, y1, col, a) { ctx.strokeStyle = hexA(col, a); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
-// The copies on their way (cp, 0 to 1): from memory up into the L2 cache, and from there into each L1 cache.
+// The copies on their way (cp, 0 to 1), with what is in the list: from memory up into the L2 cache, and from there
+// into each L1 cache (B, C and D).
 const clHas = (cp) => ({ l2: seg(cp, 0.36, 0.48), l1: [0, 1].map((k) => seg(cp, 0.84 + k * 0.06, 0.94 + k * 0.06)) });
-function clCopies(ctx, at, cp, a) {
+function clCopies(ctx, at, cp, a, list = []) {
   if (cp <= 0.003 || cp >= 1) return;
-  const u = seg(cp, 0.04, 0.4, linear); if (u > 0 && u < 1) clList(ctx, lerpRect(at.mem, at.l2, smooth(u)), a * seg(u, 0, 0.15));
-  at.l1.forEach((r, k) => { const v = seg(cp, 0.5 + k * 0.06, 0.86 + k * 0.06, linear); if (v > 0 && v < 1) clList(ctx, lerpRect(at.l2, r, smooth(v)), a * seg(v, 0, 0.15)); });
+  const u = seg(cp, 0.04, 0.4, linear); if (u > 0 && u < 1) clList(ctx, lerpRect(at.mem, at.l2, smooth(u)), a * seg(u, 0, 0.15), list);
+  at.l1.forEach((r, k) => { const v = seg(cp, 0.5 + k * 0.06, 0.86 + k * 0.06, linear); if (v > 0 && v < 1) clList(ctx, lerpRect(at.l2, r, smooth(v)), a * seg(v, 0, 0.15), list); });
 }
 
 // A, the floor plan, which the video uses. An SM is a box: its threads on top, its L1 cache a bar along its bottom. The
-// SMs stand over the L2 cache, and that over memory. cx: its middle; top: its top edge; s: the cards' scale. cards: the
-// middle of each thread's card by band (blue, yellow, pink): blue and pink in the first SM, yellow in the second.
+// SMs stand over memory (no L2 cache between: Erfan, 25 Dec), with a lane between them and it: what goes between a
+// cache and memory goes along a line in that lane. cx: its middle; top: its top edge; s: the cards' scale.
+// cards: the middle of each thread's card by band (blue, yellow, pink); of: the SM each is on, which is also its L1
+// cache: blue alone on the first, pink and yellow together on the second; lane: the height that line is at.
 function clPlanGeo(cx, top, s) {
-  const cw = TH.card.w * s, chh = (TH.card.h + 68) * s, pad = 16, gap = 28, w1 = 2 * cw + 3 * pad, w2 = cw + 2 * pad, x1 = cx - (w1 + gap + w2) / 2, x2 = x1 + w1 + gap;
-  const hh = pad + chh + 14 + CL.bar + pad, yb = top + pad + chh + 14, y2 = top + hh + 22, y3 = y2 + CL.bar + 22;
-  return { s, cardTop: top + pad, cards: [x1 + pad + cw / 2, x2 + pad + cw / 2, x1 + 2 * pad + 1.5 * cw], sm: [[x1, top, w1, hh], [x2, top, w2, hh]],
-    l1: [[x1 + pad, yb, w1 - 2 * pad, CL.bar], [x2 + pad, yb, w2 - 2 * pad, CL.bar]], l2: [x1, y2, w1 + gap + w2, CL.bar], mem: [x1 - 30, y3, w1 + gap + w2 + 60, CL.bar + 14] };
+  const cw = TH.card.w * s, chh = (TH.card.h + 68) * s, pad = 16, gap = 28, lane = 84, w1 = cw + 2 * pad, w2 = 2 * cw + 3 * pad, x1 = cx - (w1 + gap + w2) / 2, x2 = x1 + w1 + gap;
+  const hh = pad + chh + 14 + CL.bar + pad, yb = top + pad + chh + 14, y3 = top + hh + lane;
+  return { s, cardTop: top + pad, cards: [x1 + pad + cw / 2, x2 + 2 * pad + 1.5 * cw, x2 + pad + cw / 2], of: [0, 1, 1], sm: [[x1, top, w1, hh], [x2, top, w2, hh]], lane: top + hh + lane / 2,
+    l1: [[x1 + pad, yb, w1 - 2 * pad, CL.bar], [x2 + pad, yb, w2 - 2 * pad, CL.bar]], mem: [x1 - 30, y3, w1 + gap + w2 + 60, 27 + CL.rows * CL.ch + 32] };
 }
 function clPlanFrames(ctx, G, a) { G.sm.forEach((r) => clFrame(ctx, r, a)); }
-// the caches and memory (S: how much the list is picked out in memory, in the L2 cache, in each L1 cache); returns the list's places
+// the caches and memory (S: the list in memory and in each L1 cache, as clHasOf reads it), and the line between
+// them; returns the list's places
 function clPlanCaches(ctx, G, a, S) {
   if (a <= 0.003) return null;
-  G.sm.forEach((r) => clWire(ctx, r[0] + r[2] / 2, r[1] + r[3], r[0] + r[2] / 2, G.l2[1], C.fg2, 0.5 * a));
-  clWire(ctx, G.l2[0] + G.l2[2] / 2, G.l2[1] + G.l2[3], G.l2[0] + G.l2[2] / 2, G.mem[1], C.fg2, 0.5 * a);
-  const l1 = G.l1.map((r, k) => clBar(ctx, r, 'L1 cache', S.l1[k], a)), l2 = clBar(ctx, G.l2, 'L2 cache', S.l2, a);
-  return { l1, l2, mem: clMem(ctx, G.mem, S.list, a) };
+  const xs = G.sm.map((r) => r[0] + r[2] / 2), bx = G.mem[0] + G.mem[2] / 2;
+  ctx.strokeStyle = hexA(C.fg2, 0.5 * a); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath();
+  G.sm.forEach((r, k) => { ctx.moveTo(xs[k], r[1] + r[3]); ctx.lineTo(xs[k], G.lane); });
+  ctx.moveTo(Math.min(...xs), G.lane); ctx.lineTo(Math.max(...xs), G.lane); ctx.moveTo(bx, G.lane); ctx.lineTo(bx, G.mem[1]); ctx.stroke();
+  const l1 = G.l1.map((r, k) => clBar(ctx, r, 'L1 cache', S.l1[k], a));
+  return { l1, mem: clMem(ctx, G.mem, S.mem, a, CL.rows) };
+}
+// A point a fraction u of the way along a line of points, by length.
+function clAlong(pts, u) {
+  const d = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])); let left = clamp(u, 0, 1) * d.reduce((sum, v) => sum + v, 0);
+  for (let i = 0; i < d.length; i++) { if (left <= d[i] || i === d.length - 1) { const t = d[i] ? Math.min(1, left / d[i]) : 0; return [lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]; } left -= d[i]; }
+  return pts[0];
+}
+// The way between memory and L1 cache k: up out of the list in memory into the lane, along it, and up into the
+// cache's list (the middles of where the list is on that way). clOnBus: the list a fraction v of that way (0: in
+// memory, 1: in the cache); it is the same size in both.
+const clMid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+const clBus = (G, at, k) => { const m = clMid(at.mem), c = clMid(at.l1[k]); return [m, [m[0], G.lane], [c[0], G.lane], c]; };
+const clOnBus = (G, at, k, v) => { const [x, y] = clAlong(clBus(G, at, k), v); return [x - at.mem[2] / 2, y - at.mem[3] / 2, at.mem[2], at.mem[3]]; };
+// "copies of it sit in caches (copies into cache levels)": one copy after the other, from memory into each L1 cache
+const clPlanHas = (cp) => [0, 1].map((k) => seg(cp, 0.42 + k * 0.42, 0.5 + k * 0.42));
+function clPlanCopies(ctx, G, at, cp, a, list = [], ea = 1) {
+  if (cp <= 0.003 || cp >= 1) return;
+  at.l1.forEach((r, k) => { const v = seg(cp, 0.04 + k * 0.42, 0.46 + k * 0.42, linear); if (v > 0 && v < 1) clList(ctx, clOnBus(G, at, k, smooth(v)), a * Math.min(seg(v, 0, 0.12), 1), list, { ea }); });
 }
 
 // The four layouts. Each draws itself and returns where the list is at each level, for the copies that travel between them.
 const CL_LAYOUTS = {
   plan(ctx, a, S) {
-    const G = clPlanGeo(W / 2, 136, 0.86);
+    const G = clPlanGeo(W / 2, TH.tier.top, TH.tier.s);
     clPlanFrames(ctx, G, a); [0, 2, 1].forEach((b) => clCard(ctx, G.cards[b], G.cardTop, G.s, b, a));
-    return clPlanCaches(ctx, G, a, S);
+    return { G, ...clPlanCaches(ctx, G, a, { mem: S.list, l1: S.l1 }) };
   },
   // B: the tree the video had, with a frame round the threads that share an L1 cache.
   tree(ctx, a, S) {
@@ -3183,7 +3220,7 @@ const CL_LAYOUTS = {
     clCard(ctx, x0 + 14 + cw / 2, y0 + 14, s, 0, a); clCard(ctx, x0 + 28 + 1.5 * cw, y0 + 14, s, 2, a); clCard(ctx, x0 + w1 + 24 + 14 + cw / 2, y0 + 14, s, 1, a);
     const by = y0 + chh + 26, l1 = [clBar(ctx, [x0 + 14, by, w1 - 28, CL.bar], 'L1 cache', S.l1[0], a, C.bg), clBar(ctx, [x0 + w1 + 38, by, w2 - 28, CL.bar], 'L1 cache', S.l1[1], a, C.bg)];
     const l2 = clBar(ctx, [x0, y0 + hSM + 14, inner, CL.bar], 'L2 cache', S.l2, a, C.panel);
-    return { l1, l2, mem: clGrid(ctx, W / 2, y0 + hSM + 36 + CL.bar + 22, 'GPU memory', S.list, a) };
+    return { l1, l2, mem: clGrid(ctx, W / 2, y0 + hSM + 36 + CL.bar + 22, 'GPU memory', S.list, a, clOdd(inner)) };
   },
   // D: the cores in their SM, as NVIDIA's SM diagram has them (a row of cores over the L1 cache); the code each thread runs hangs above its core.
   cores(ctx, a, S) {
@@ -3208,12 +3245,12 @@ const CL_LAYOUTS = {
   },
 };
 function drawCacheLayout(ctx, t, kind) {
-  const a = wFade(t, CL.T), cp = seg(t, CL.mark[1], CL.mark[2], linear);
-  const at = CL_LAYOUTS[kind](ctx, a, { list: seg(t, CL.mark[0], CL.mark[0] + 0.7), ...clHas(cp) });
-  clCopies(ctx, at, cp, a);
+  const a = wFade(t, CL.T), cp = seg(t, CL.mark[1], CL.mark[2], linear), plan = kind === 'plan', has = plan ? { l1: clPlanHas(cp) } : clHas(cp), full = (v) => ({ a: v, list: CL.all });
+  const at = CL_LAYOUTS[kind](ctx, a, { list: full(seg(t, CL.mark[0], CL.mark[0] + 0.7)), l2: full(has.l2 || 0), l1: has.l1.map(full) });
+  if (plan) clPlanCopies(ctx, at.G, at, cp, a, CL.all); else clCopies(ctx, at, cp, a, CL.all);
 }
 const clMoments = () => CL.mark;
-defWay('w-cache', 'NVIDIA\u2019s floor plan: an SM is one box (in the video)', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'plan'), clMoments);
+defWay('w-cache', 'NVIDIA\u2019s floor plan, as the video has it now', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'plan'), clMoments);
 defWay('w-cache', 'the tree, with a frame round each SM', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'tree'), clMoments);
 defWay('w-cache', 'boxes in boxes: a box shares its cache', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'nest'), clMoments);
 defWay('w-cache', 'cores in their SM, the code above', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'cores'), clMoments);
@@ -3518,8 +3555,9 @@ const TH = {
   mem: { x: 837, y: 650, w: 760, h: 190, n: 9, cw: 76, ch: 84, at: 3 },   // GPU memory: a block of cells; the picked pixel's list is three of them, from cell `at`
   mini: { cw: 30, ch: 38 },
   // the fuller picture (beats 48 on) is the floor plan Erfan picked on the bench (clPlanGeo in ways-cache.js): each SM a
-  // box with its threads' cards (scale s) over its L1 cache, the two over the L2 cache, that over memory; top: its top edge
-  tier: { s: 0.86, top: 136 },
+  // box with its threads' cards (scale s) over its L1 cache, the boxes over memory; top: its top edge. Without the L2
+  // cache there is room for the cards at their full size, so at beat 48 they only go up a little
+  tier: { s: 1, top: 128 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -3600,14 +3638,16 @@ function thDraw(ctx, q) {
   // then), what memory holds (mem), how present each card is (dim), whether the lock's two lines are there (lock) and
   // their icons (icons), how lit each thread's line to memory is (link), the line each is at where that is given
   // outright (trace), and, for the bench's lock ideas, another way (below). On q itself: tier (the fuller picture,
-  // with the caches), copies (the list copied into them), listA (the list picked out in memory), hiT and hiM (a frame
-  // round the threads, round memory), rule (the upright line by the camera view). For the bench's lock ideas, another way
-  // to show the lock (style: 'thread', 'line', 'list' or 'key')
+  // with the caches), copies (the list copied into them; copyA: how much those copies are still there), listA (the
+  // list picked out in memory; full: how much it shows its three colours), hiT and hiM (a frame round the threads,
+  // round memory), rule (the upright line by the camera view). In the example of beats 51 on, run.ex says what the
+  // list is in memory and in each cache, and what is on its way between them (exampleRun in intro.js). For the
+  // bench's lock ideas, another way to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
   const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
   const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
-  // the fuller picture (q.tier): the cards get smaller and go to their places in the floor plan, blue and pink into one
-  // SM's box, yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
+  // the fuller picture (q.tier): the cards go to their places in the floor plan, blue into one SM's box, pink and
+  // yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
   const tier = smooth(clamp(q.tier || 0, 0, 1)), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
   const planA = seg(tier, 0.45, 1) * seg(cards, 0.78, 1);
@@ -3650,6 +3690,7 @@ function thDraw(ctx, q) {
     const M = TH.mem, memA = seg(cards, 0.78, 1), mc = TH.mini, pitch = lerp(70, 56, L), line0 = top + lerp(150, 196, L), lineY = (i) => line0 + i * pitch;
     const My = M.y + memDy, mx0 = M.x + (M.w - M.n * M.cw) / 2, my = My + M.h / 2 + 16, ax = mx0 + (M.at + 1.5) * M.cw;   // memory's top; the cells' left end, their middle height, the middle of the list
     const bandCol = (e) => OIT.cols[TQ.cols[TH.band[e]]], listA = clamp(q.listA ?? 1, 0, 1), ruleA = q.rule === false ? 0 : q.rule ?? 1;   // listA: how much the pixel's list is picked out in memory
+    const mini = (b, i) => { const [px, py] = cardPt(b, cardX(b) + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2); return [px, py, 3 * mc.cw * cs, mc.ch * cs]; };   // where thread b's own copy of the list is, by its line i
     // the camera view on one side, the threads on the other: a faint line between them
     if (ruleA > 0.003) { ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1) * ruleA); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke(); }
     // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
@@ -3708,10 +3749,27 @@ function thDraw(ctx, q) {
     const frame = (r, a) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.stroke(); ctx.restore(); };
     frame([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], q.hiT || 0);
     frame([M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], q.hiM || 0);
-    // the fuller picture: the floor plan's L1 caches (blue and pink have the same one, yellow its own), the L2 cache they
-    // all share, and memory, each with the same grid; the list is picked out in memory (listA), then "copies of it
-    // (copy into caches) could live in each cache level" (q.copies)
-    if (planA > 0.003) { const cp = clamp(q.copies || 0, 0, 1); clCopies(ctx, clPlanCaches(ctx, G, planA, { list: listA, ...clHas(cp) }), cp, planA); }
+    // the fuller picture: the floor plan's L1 caches (blue has its own, pink and yellow the same one) and memory. The
+    // list is picked out in memory (listA) with its three colours (q.full), then "copies of it sit in caches (copies
+    // into cache levels)" (q.copies), "with the full colors". In the example (R.ex) what the list is in memory and in
+    // each cache is the example's to say, and so is what travels: a read asking its way down, a write going back
+    let at = null;
+    if (planA > 0.003) {
+      const cp = clamp(q.copies || 0, 0, 1), X = R.ex, ea = q.full ?? 1, cA = q.copyA ?? 1;
+      at = clPlanCaches(ctx, G, planA, X
+        ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
+        : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) });
+      if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
+      else {
+        // a read asks its way down: a dot from the thread's first line to its cache and, if the list is not there, on to memory along the line in the lane
+        X.req.forEach(({ b, u, mem }) => {
+          const k = G.of[b], [px, py] = clAlong([clMid(mini(b, 0)), ...(mem ? clBus(G, at, k).reverse() : [clMid(at.l1[k])])], smooth(u));
+          ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.fillStyle = hexA(bandCol(b), planA * seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1))); ctx.fill();
+        });
+        // a write on its way from a cache back to memory, along that line
+        X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
+      }
+    }
     if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it
       const hold = Math.max(...R.inside), hb = R.inside.indexOf(hold), lx = ax + 1.5 * M.cw - 4, ly = my - M.ch / 2 - 12;   // it hangs on the list's top edge, at its right end
       thPadlock(ctx, lx, ly, 46, 1 - hold, C.muted, memA * L * (1 - hold));
@@ -3724,20 +3782,24 @@ function thDraw(ctx, q) {
     // memory from its third
     F.filter(mine).forEach((f) => {
       const b = f.b, p = R.prog[b]; if (p <= 0.003 || p >= 3 || runA <= 0.003) return;
-      const cx = cardX(b), big = [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => [cx + K.w / 2 - 30 - 3 * mc.cw, lineY(i) - mc.ch / 2, 3 * mc.cw, mc.ch];
-      let rect, a = runA * held(b);
-      if (p <= 1) { rect = lerpRect(big, small(0), smooth(seg(p, 0.1, 0.9, linear))); a *= seg(p, 0.03, 0.2); }
-      else if (p <= 2) rect = lerpRect(small(0), small(1), smooth(seg(p, 1.05, 1.45, linear)));
-      else { rect = lerpRect(lerpRect(small(1), small(2), smooth(seg(p, 2.05, 2.35, linear))), big, smooth(seg(p, 2.4, 2.9, linear))); a *= 1 - seg(p, 2.85, 3); }
+      const X = at && R.ex ? R.ex : null, cx = cxNow(b), chip = cardPt(b, cardX(b), chipY)[1], big = X ? at.mem : [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch], small = (i) => mini(b, i);
+      const own = X ? at.l1[G.of[b]] : null, to = X ? own : big;   // in the example a read comes by the thread's cache (from memory along the line in the lane, into the cache, and on), or out of it, and a store goes into it
+      let rect, a = runA * held(b), away = 0;   // away: how far the copy is from the thread's lines, out where the list has its frame
+      if (p <= 1) {
+        const u = seg(p, 0.1, 0.9, linear), v = !X ? smooth(u) : X.hit[b] ? smooth(u) : smooth(clamp(2 * u - 1, 0, 1));
+        rect = X && !X.hit[b] && u < 0.5 ? clOnBus(G, at, G.of[b], smooth(2 * u)) : lerpRect(X ? own : big, small(0), v); away = 1 - v; a *= seg(p, 0.03, 0.2);
+      } else if (p <= 2) rect = lerpRect(small(0), small(1), smooth(seg(p, 1.05, 1.45, linear)));
+      else { away = smooth(seg(p, 2.4, 2.9, linear)); rect = lerpRect(lerpRect(small(1), small(2), smooth(seg(p, 2.05, 2.35, linear))), to, away); a *= 1 - seg(p, 2.85, 3); }
       const cell = rect[2] / 3, snap = R.snap[b], after = [...snap, b].sort((u, v) => u - v), mid = rect[1] + rect[3] / 2;
       // the insert, in two moves: the thread's own colour comes from its square to just over its place in the copy; then
       // it goes down into the row, and as it gets there it pushes whatever stands in its place one slot along
       const fly = smooth(seg(p, 1.46, 1.68, linear)), drop = seg(p, 1.68, 1.96, linear), push = backOut(clamp((drop - 0.42) / 0.58, 0, 1));   // the push starts when the two touch
       const entry = (e, cxy, w2, h2) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); };
       for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); }
+      if (X && away > 0.003) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a * away); rr(ctx, rect[0] - 4, rect[1] - 4, rect[2] + 8, rect[3] + 8, 7); ctx.stroke(); }   // in the example it is the list, frame and all, until it is small by the thread's line
       snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66));   // what it read: pushed along where the new one comes in before it
       if (fly > 0.003) {
-        const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chipY, over, fly);
+        const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chip, over, fly);
         entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly));
       }
     });
@@ -4233,7 +4295,7 @@ const PS_DEFAULTS = () => ({
   // pink, yellow going through it in turn, from the left)
   memFade: 1, raceOn: 0, race: 0, raceLoop: 0, runA: 1, lockOn: 0, lock: 0, lk0: 0, lk1: 0, lk2: 0,
   // lockIcons (the lock's two icons), lockFlick (the list flickering although the lock is there: the second aside),
-  // why (the thought is "But why?!")
+  // why (the thought is "But why?!"; 2: "What can I do about it?", the third aside)
   lockIcons: 0, lockFlick: 0, why: 0,
   // think2: in the first aside the thought's words change to "This is a classic race condition"
   think2: 0,
@@ -4241,6 +4303,10 @@ const PS_DEFAULTS = () => ({
   // and memory in the middle of the stage), listA (the list picked out in memory), hiT and hiM (a frame round the
   // threads, round memory), tier (the fuller picture, with the caches), copies (the list copied into them)
   camA: 1, ruleA: 1, thMid: 0, listA: 1, hiT: 0, hiM: 0, tier: 0, copies: 0,
+  // full (the list shows its three colours, in memory and in its copies), copyA (the copies in the caches are there);
+  // the example: exOn (it is what the threads do), ex (how far it is, a press a step: 0 to 10), exLoop (it plays
+  // again and again)
+  full: 1, copyA: 1, exOn: 0, ex: 0, exLoop: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -4456,24 +4522,48 @@ const BEATS = [
   { n: '46', name: 'only the threads and memory: interesting, and GPU specific', run: async () => {
     tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('camA', 0, 0.35); tw('ruleA', 0, 0.35); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); tw('listA', 0, 0.5); tw('thMid', 1, 1.2, { delay: 0.15 });
     await tw('runA', 0, 0.35); Object.assign(PS, { lockFlick: 0, lk0: 0, lk1: 0, lk2: 0, runA: 1 }); } },
-  // "well the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and
-  // the gpu memory (highlight the gpu memory) is not the whole truth"
+  // 25 Dec, his own version of this part: "Earlier I admitted an animation was lying to you, well. this picture isn't
+  // the whole truth either. when a bunch of threads and only ONE GPU memory is what they all talk to." The frames of
+  // his first version stay with the same words: "a bunch of threads (highlight the three threads with a rect around
+  // it or something) and the gpu memory (highlight the gpu memory)"
   { n: '47', name: 'a bunch of threads', run: () => tw('hiT', 1, 0.6) },
-  { n: '47b', name: 'and the GPU memory: not the whole truth', run: () => tw('hiM', 1, 0.6) },
-  // "GPUs and cores within them have multiple cache levels, the caches closer to the cores are smaller but faster to
-  // access": no direction for the picture. The next press copies the list into the caches, so they come in here: the
-  // cards get smaller and go up, memory goes down, and between them a small cache under each thread and a larger one
-  // they share
-  { n: '48', name: 'cache levels', run: () => { tw('hiT', 0, 0.4); tw('hiM', 0, 0.4); return tw('tier', 1, 1.7, { ease: linear, delay: 0.25 }); } },
-  // "now your list (show/fadein empty list in gpu memory) doesn't live just in a single place, copies of it (copy into
-  // caches) could live in each cache level"
-  { n: '49', name: 'your list, in GPU memory', run: () => tw('listA', 1, 0.7) },
-  { n: '49b', name: 'copies of it in each cache level', run: () => tw('copies', 1, 2.4, { ease: linear }) },
-  // "let's see how that becomes problematic here"; "... I make some examples to show this better"; then what a CPU
-  // does for you and a GPU does not: nothing changes yet
-  { n: '50', name: 'how that becomes problematic', run: still },
-  { n: '51', name: 'examples (to be written)', run: still },
-  { n: '52', name: 'on a CPU you did not have to worry', run: still },
+  { n: '47b', name: 'and only one GPU memory', run: () => tw('hiM', 1, 0.6) },
+  // "I[t] was never that simple. between the cores and the the memory sit caches": the floor plan he picked on the
+  // bench, as he then changed it: "let's remove l2 cache, make pink and yellow have the same l1 cache. also you can
+  // expand the grids in memory by a lot". A box round blue and its L1 cache, a box round pink and yellow and theirs,
+  // memory under both with a row of cells from end to end ("make gpu memory single row it's ok")
+  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hiT', 0, 0.4); tw('hiM', 0, 0.4); return tw('tier', 1, 1.7, { ease: linear, delay: 0.25 }); } },
+  // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
+  // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
+  { n: '49', name: 'our list, in GPU memory', run: () => tw('listA', 1, 0.7) },
+  { n: '49b', name: 'copies of it sit in the caches', run: () => tw('copies', 1, 2.0, { ease: linear }) },
+  // "let's see where things go wrong": the example starts from an empty list and caches with nothing in them, so the
+  // colours and the copies go here
+  { n: '50', name: 'where things go wrong', run: async () => { tw('copyA', 0, 0.6); await tw('full', 0, 0.6); Object.assign(PS, { exOn: 1, ex: 0 }); } },
+  // the example, a press a step (exampleRun)
+  { n: '51', name: 'blue reads the list', run: () => tw('ex', 1, EX.dur[0], { ease: linear }) },
+  { n: '51b', name: 'the list is brought into the cache', run: () => tw('ex', 2, EX.dur[1], { ease: linear }) },
+  { n: '51c', name: 'it inserts blue', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
+  { n: '51d', name: 'and writes it back to the cache', run: () => tw('ex', 4, EX.dur[3], { ease: linear }) },
+  { n: '51e', name: 'before the write is back in memory, the next thread runs', run: () => { loopStart('wb'); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
+  { n: '51f', name: 'reads the stale value', run: () => tw('ex', 6, EX.dur[5], { ease: linear }) },
+  { n: '51g', name: 'inserts pink and finishes', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
+  { n: '51h', name: 'yellow shares pink\u2019s cache: it reads the list', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
+  { n: '51i', name: 'inserts yellow', run: () => tw('ex', 9, EX.dur[8], { ease: linear }) },
+  { n: '51j', name: 'a list with only yellow and pink', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
+  // (beat 52, the line about the CPU, is now the last one, 55; its number is not used again)
+  // "I hope by now you've seen where things went wrong. we made sure all threads run in order. (animation playing again
+  // runing in order) because of our special lock, but we still had the same flickering problem": the example again,
+  // without presses, over and over
+  { n: '53', name: 'again, in order: where things went wrong', run: () => { loopStart('ex'); PS.exLoop = 1; } },
+  // "So how do we fix this? what can we do about this? (sticky figure, aside, 'What can I do about it?')": the third
+  // aside; the example goes on in the card
+  { n: '54', name: 'aside: what can I do about it?', run: () => {
+    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 2 });
+    tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
+  // his line of the version before (it was beat 52), which the text of 25 Dec does not have: kept, as the last line,
+  // until he says; nothing changes on the stage
+  { n: '55', name: 'on a CPU you did not have to worry', run: still },
 ];
 
 // ---- drawing ----
@@ -4689,7 +4779,51 @@ function lockRun(steps, o = {}) {
   const inside = prog.map((p) => seg(p, 0, 0.12) * (1 - seg(p, 2.88, 3))), any = Math.max(...inside);   // while one is inside, the other two step back
   return { prog, snap, mem, dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, lock: 1, ...o };
 }
+// The example of beats 51 to 51j (Erfan, 25 Dec): in order, through the lock, and still wrong. "blue reads the list,
+// the list is brought into cache, it inserts the color blue in the list, and writes it back to the cache, but before
+// the write has a chance to make it all the way back to memory, the next thread runs, reads the stale value, inserts
+// pink and finishes, here yellow shares the same cache as pink so it reads the list, inserts yellow, and what you end
+// up with is a list with only yellow and pink." e: how far it is, a press a step (0 to 10); tau: the seconds since
+// blue's write left its cache, which it spends on its way, slower and slower, without getting there; fade: for the
+// loop, the end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
+const EX = { dur: [1.3, 2.3, 1.5, 1.7, 1.4, 2.4, 3.0, 1.6, 3.0, 3.0], loop: { speed: 1.2, out: 0.7, hold: 2.6 } };
+EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
+const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
+function exampleRun(e, tau = 0, fade = 1) {
+  const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.05, down = 0.45) => seg(e, at - up, at) * (1 - seg(e, at, at + down));
+  // how far each is on its card (0 to 3: read, inserted, stored). Pink and yellow each insert and store in one press
+  const prog = [st(1) + st(2) + st(3), seg(st(7), 0.3, 1, linear) + 2 * st(8), seg(st(5), 0.22, 1, linear) + 2 * st(6)];
+  const snap = [[], [2], []], hit = [false, true, false];   // what each read (yellow: pink's list, out of the cache they share), and whether its cache had the list
+  const inside = [seg(e, 0, 0.15) * (1 - seg(e, 3.88, 4)), seg(e, 7, 7.12) * (1 - seg(e, 8.94, 9)), seg(e, 4.15, 4.45) * (1 - seg(e, 6.94, 7))], any = Math.max(...inside);
+  const released = [seg(e, 3.88, 4), seg(e, 8.94, 9), seg(e, 6.94, 7)].map((v) => v * fade);
+  const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [e > 0.1 && e <= 1, e > 7.06 && e < 7.31, e > 5 && e < 5.23];   // at its first line already while its read asks its way down
+  const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p))), lockLine = [null, null, e > 4.15 && e <= 5 ? 'b' : null];   // "the next thread runs": pink is at the lock's first line
+  // a read asks its way down: blue's and pink's by their caches, which do not have the list, on to memory; yellow's finds it in the cache
+  const req = [{ b: 0, u: seg(st(0), 0.2, 0.95, linear), mem: true }, { b: 2, u: seg(st(5), 0, 0.21, linear), mem: true }, { b: 1, u: seg(st(7), 0.06, 0.29, linear), mem: false }].filter((r) => r.u > 0 && r.u < 1);
+  // what each cache holds: nothing, then the list as its thread read it, then what was stored into it
+  const l1 = [prog[0] < 0.5 ? null : prog[0] < 2.9 ? [] : [0], prog[2] < 0.5 ? null : prog[2] < 2.9 ? [] : prog[1] < 2.9 ? [2] : [1, 2]];
+  const l1A = [seg(prog[0], 0.46, 0.54), seg(prog[2], 0.46, 0.54)];
+  // the writes on their way back to memory: blue's leaves its cache when the next thread runs and creeps, landing only
+  // at the last press; the other cache's goes after it, over it
+  const creep = 0.52 * (1 - Math.exp(-tau / 2.2)), wb = [];   // out of the cache and into the lane at once, then slower and slower along it
+  if (e > 4 && e < 9.35) wb.push({ k: 0, list: [0], u: lerp(creep, 1, smooth(seg(e, 9, 9.35, linear))), a: seg(e, 4, 4.15) });
+  if (e > 9.45 && e < 9.85) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 9.45, 9.85, linear)), a: seg(e, 9.45, 9.5) });
+  const mem = e < 9.35 ? [] : e < 9.85 ? [0] : [1, 2];
+  const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.35), fl(9.85, 0.05, 0.9));
+  const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
+  return { prog, snap, mem: [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
+    ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, a: fade } };
+}
+// where the example is now: a press a step, or (beat 53) again and again, the end state going before each fresh start
+function exampleNow() {
+  if (PS.exLoop > 0.5) {
+    const { speed, out, hold } = EX.loop, D = EX.at[EX.dur.length] / speed, t = loopT('ex') % (out + D + hold);
+    return t < out ? exampleRun(10, 0, 1 - seg(t, 0, out * 0.8)) : exampleRun(exAt((t - out) * speed), Math.max(0, t - out - EX.at[4] / speed), 1);
+  }
+  return exampleRun(PS.ex, PS.ex > 4 ? loopT('wb') : 0, 1);
+}
 function threadsRun() {
+  if (PS.exOn > 0.5) return exampleNow();
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
   if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
     const f = flickerNow(FLICK[1], [0, 1, 2]);
@@ -4752,7 +4886,7 @@ function drawBase(ctx) {
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
   ctx.save(); if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hiT: PS.hiT, hiM: PS.hiM, tier: PS.tier, copies: PS.copies });
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hiT: PS.hiT, hiM: PS.hiM, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA });
   ctx.restore();
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
@@ -4774,8 +4908,8 @@ function drawPresent(ctx) {
     const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = PS.you > 0.5 ? LAY.you : LAY.meOut;
     const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
     drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
-    // in the asides it thinks: "this is nothing new" (beat 40), "but why?!" (beat 45), in a cloud over its head
-    if (PS.think > 0.003) { const why = PS.why > 0.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, why ? ['But why?!'] : ['This is', 'nothing new'], PS.think, why ? 46 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
+    // in the asides it thinks: "this is nothing new" (beat 40), "but why?!" (beat 45), "what can I do about it?" (beat 54), in a cloud over its head
+    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, what ? ['What can I', 'do about it?'] : why ? ['But why?!'] : ['This is', 'nothing new'], PS.think, what ? 38 : why ? 46 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
 }
 

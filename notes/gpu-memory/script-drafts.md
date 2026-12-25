@@ -590,3 +590,24 @@ Ok make sure my scripts has the original + your suggested versions. I need more 
 ```text
 Push when you're done
 ```
+
+## The caches, his own version, and the example (25 Dec)
+
+```text
+This is wehere things start to get interesting and more GPU specific.
+Earlier I admitted an animation was lying to you, well. this picture isn't the whole truth either.
+when a bunch of threads and only ONE GPU memory is what they all talk to. I was never that simple. between the cores and the the memory sit caches, the idea is simple the closer the cache. while this is not exactly how caches are laid out in a gpu, it's good enough of a representation to give us some idea of where things are going wrong, where our list (highlight in gpu memory) doesn't only existin gpu memory, but copies of it sit in caches (copies into cache levels)
+let's see where things go wrong.
+
+blue reads the list, the list is brought into cache, it inserts the color blue in the list, and writes it back to the cache, but before the write has a chance to make it all the way back to memory, the next thread runs, reads the stale value, inserts pink and finishes, here yellow shares the same cache as pink so it reads the list, inserts yellow, and what you end up with is a list with only yellow and pink.
+
+I hope by now you've seen where things went wrong. we made sure all threads run in order. (animation playing again runing in order) because of our special lock, but we still had the same flickering problem, because, some writes didn't have the time to make it all the way back to gpu memory and some reads could read stale old data.
+
+So how do we fix this? what can we do about this? (sticky figure, aside, "What can I do about it?")
+
+edit: let's remove l2 cache, make pink and yellow have the same l1 cache. also you  can expand the grids in memory by a lot, why is it only 5 slots here. also when you'rec copying to different cache levels make sure it has the full colors
+```
+
+```text
+make gpu memory single row it's ok
+```
