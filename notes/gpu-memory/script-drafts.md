@@ -611,3 +611,11 @@ edit: let's remove l2 cache, make pink and yellow have the same l1 cache. also y
 ```text
 make gpu memory single row it's ok
 ```
+
+```text
+I don't like the slow movement to the gpu of the blue list don't do tha
+```
+
+```text
+also push
+```

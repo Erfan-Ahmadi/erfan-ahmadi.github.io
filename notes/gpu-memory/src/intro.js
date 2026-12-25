@@ -305,7 +305,7 @@ const BEATS = [
   { n: '51b', name: 'the list is brought into the cache', run: () => tw('ex', 2, EX.dur[1], { ease: linear }) },
   { n: '51c', name: 'it inserts blue', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
   { n: '51d', name: 'and writes it back to the cache', run: () => tw('ex', 4, EX.dur[3], { ease: linear }) },
-  { n: '51e', name: 'before the write is back in memory, the next thread runs', run: () => { loopStart('wb'); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
+  { n: '51e', name: 'before the write is back in memory, the next thread runs', run: () => tw('ex', 5, EX.dur[4], { ease: linear }) },
   { n: '51f', name: 'reads the stale value', run: () => tw('ex', 6, EX.dur[5], { ease: linear }) },
   { n: '51g', name: 'inserts pink and finishes', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
   { n: '51h', name: 'yellow shares pink\u2019s cache: it reads the list', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
@@ -543,13 +543,14 @@ function lockRun(steps, o = {}) {
 // the list is brought into cache, it inserts the color blue in the list, and writes it back to the cache, but before
 // the write has a chance to make it all the way back to memory, the next thread runs, reads the stale value, inserts
 // pink and finishes, here yellow shares the same cache as pink so it reads the list, inserts yellow, and what you end
-// up with is a list with only yellow and pink." e: how far it is, a press a step (0 to 10); tau: the seconds since
-// blue's write left its cache, which it spends on its way, slower and slower, without getting there; fade: for the
-// loop, the end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
+// up with is a list with only yellow and pink." e: how far it is, a press a step (0 to 10); fade: for the loop, the
+// end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
+// Blue's write stays in its cache until the last step: it was first drawn creeping towards memory from the moment
+// the next thread ran, and Erfan did not want that ("I don't like the slow movement to the gpu of the blue list").
 const EX = { dur: [1.3, 2.3, 1.5, 1.7, 1.4, 2.4, 3.0, 1.6, 3.0, 3.0], loop: { speed: 1.2, out: 0.7, hold: 2.6 } };
 EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
 const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
-function exampleRun(e, tau = 0, fade = 1) {
+function exampleRun(e, fade = 1) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.05, down = 0.45) => seg(e, at - up, at) * (1 - seg(e, at, at + down));
   // how far each is on its card (0 to 3: read, inserted, stored). Pink and yellow each insert and store in one press
   const prog = [st(1) + st(2) + st(3), seg(st(7), 0.3, 1, linear) + 2 * st(8), seg(st(5), 0.22, 1, linear) + 2 * st(6)];
@@ -563,13 +564,13 @@ function exampleRun(e, tau = 0, fade = 1) {
   // what each cache holds: nothing, then the list as its thread read it, then what was stored into it
   const l1 = [prog[0] < 0.5 ? null : prog[0] < 2.9 ? [] : [0], prog[2] < 0.5 ? null : prog[2] < 2.9 ? [] : prog[1] < 2.9 ? [2] : [1, 2]];
   const l1A = [seg(prog[0], 0.46, 0.54), seg(prog[2], 0.46, 0.54)];
-  // the writes on their way back to memory: blue's leaves its cache when the next thread runs and creeps, landing only
-  // at the last press; the other cache's goes after it, over it
-  const creep = 0.52 * (1 - Math.exp(-tau / 2.2)), wb = [];   // out of the cache and into the lane at once, then slower and slower along it
-  if (e > 4 && e < 9.35) wb.push({ k: 0, list: [0], u: lerp(creep, 1, smooth(seg(e, 9, 9.35, linear))), a: seg(e, 4, 4.15) });
-  if (e > 9.45 && e < 9.85) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 9.45, 9.85, linear)), a: seg(e, 9.45, 9.5) });
-  const mem = e < 9.35 ? [] : e < 9.85 ? [0] : [1, 2];
-  const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.35), fl(9.85, 0.05, 0.9));
+  // the writes go back to memory only at the last press, at the pace of everything else: blue's out of its cache, then
+  // the other cache's, over it
+  const wb = [];
+  if (e > 9.02 && e < 9.42) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.02, 9.42, linear)), a: seg(e, 9.02, 9.07) });
+  if (e > 9.52 && e < 9.9) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 9.52, 9.9, linear)), a: seg(e, 9.52, 9.57) });
+  const mem = e < 9.42 ? [] : e < 9.9 ? [0] : [1, 2];
+  const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.42), fl(9.9, 0.04, 0.9));
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
   return { prog, snap, mem: [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, a: fade } };
@@ -578,9 +579,9 @@ function exampleRun(e, tau = 0, fade = 1) {
 function exampleNow() {
   if (PS.exLoop > 0.5) {
     const { speed, out, hold } = EX.loop, D = EX.at[EX.dur.length] / speed, t = loopT('ex') % (out + D + hold);
-    return t < out ? exampleRun(10, 0, 1 - seg(t, 0, out * 0.8)) : exampleRun(exAt((t - out) * speed), Math.max(0, t - out - EX.at[4] / speed), 1);
+    return t < out ? exampleRun(10, 1 - seg(t, 0, out * 0.8)) : exampleRun(exAt((t - out) * speed));
   }
-  return exampleRun(PS.ex, PS.ex > 4 ? loopT('wb') : 0, 1);
+  return exampleRun(PS.ex);
 }
 function threadsRun() {
   if (PS.exOn > 0.5) return exampleNow();
