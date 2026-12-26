@@ -148,7 +148,7 @@ function hubHeader(ctx, i, cx, ty, ly, k, { title = 1, line = 1, chk = 0, a = 1,
 }
 // Behind the caches picture: the two cards' panels, and the Ordering card's picture with its arrows.
 function hubBehind(ctx, hb) {
-  const t = loopT('hub'), lit = clamp(PS.hubLit, 0, 1), [cw, ch] = HUB.card;
+  const t = loopT('hub') - PS.heldO, lit = clamp(PS.hubLit, 0, 1), [cw, ch] = HUB.card;   // the Ordering picture's own clock: held still while that card is out of focus
   hb.cards.forEach(([x, y, s], i) => {
     const a = i === 0 ? hb.in0 : hb.frame; if (a <= 0.003) return;
     ctx.save(); ctx.translate(x + (i === 0 ? hb.slide : 0), y); ctx.scale(s, s);

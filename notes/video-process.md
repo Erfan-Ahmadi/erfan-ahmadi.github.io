@@ -52,6 +52,7 @@ Whether a new video reuses the volumetrics engine (`build.mjs`, the engine in `s
 - Motion in the manner of manim: formulas write in and reshape into each other, things move to where they are needed instead of cutting.
 - A colour keeps one meaning for the whole video (in volumetrics: red takes light away, green adds it).
 - Focus means the rest loses its colour (Erfan, 26 Dec: "when I say focus on something try to decolor other things as well"). When a direction says to focus on or highlight something, what is focused on keeps its colours and is lit, and everything else on the stage is decoloured and steps back. And a dashed frame round something is there only while that thing is being spoken about: one frame at a time, which moves to the next point ("there is 2 at the same time right now which is wrong").
+- What is out of focus does not move (Erfan, 26 Dec: "rule is when something is out of focus or greyed out it's animation will also pause"). A picture that is greyed out, or stands back behind something, holds still where it was, and goes on from there when it is back in focus. Give each such picture a clock of its own that can be held; do not let a shared loop keep it running under the grey.
 - Before showing anything: open the page in the pre-installed Chromium, take screenshots of what changed, look at them, and fix what is off. Then republish the artifact and say what to look at. Republish often, not only at milestones.
 
 ## The cold open

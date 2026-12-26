@@ -4401,7 +4401,7 @@ function hubHeader(ctx, i, cx, ty, ly, k, { title = 1, line = 1, chk = 0, a = 1,
 }
 // Behind the caches picture: the two cards' panels, and the Ordering card's picture with its arrows.
 function hubBehind(ctx, hb) {
-  const t = loopT('hub'), lit = clamp(PS.hubLit, 0, 1), [cw, ch] = HUB.card;
+  const t = loopT('hub') - PS.heldO, lit = clamp(PS.hubLit, 0, 1), [cw, ch] = HUB.card;   // the Ordering picture's own clock: held still while that card is out of focus
   hb.cards.forEach(([x, y, s], i) => {
     const a = i === 0 ? hb.in0 : hb.frame; if (a <= 0.003) return;
     ctx.save(); ctx.translate(x + (i === 0 ? hb.slide : 0), y); ctx.scale(s, s);
@@ -4933,7 +4933,15 @@ const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4
 // The camera's way round the castle. It goes on by itself, beat after beat, so it is kept here and moved every frame.
 const CAM = { yaw: LEGO.VIEW0.yaw };
 function presStart() { CAM.yaw = LEGO.VIEW0.yaw; }
-function presTick(dt) { CAM.yaw += PRES_LEGO.rate * dt * PS.orbit; }
+// Every frame of the video. The camera goes round the castle; and what is out of focus does not move (Erfan, 26 Dec:
+// "rule is when something is out of focus or greyed out it's animation will also pause"): each of the two cards'
+// pictures has its own clock, which is the loop's time less what it has been held (PS.heldO, PS.heldC): the
+// Coherency card's is held while that card is greyed (PS.dimC), and both while the cards stand back behind the code
+// (PS.back). A clock slows to a stop and picks up again as its card goes out of focus and comes back.
+function presTick(dt) {
+  CAM.yaw += PRES_LEGO.rate * dt * PS.orbit;
+  const back = clamp(PS.back, 0, 1); PS.heldO += dt * back; PS.heldC += dt * clamp(Math.max(PS.dimC, back), 0, 1);
+}
 // Where things sit on the 1920 x 1080 stage.
 const LAY = {
   oit: [[70, 96, 1200, 888], [120, 40, 820, 643]],             // the transparency picture: in the cold open, then as a card
@@ -5005,6 +5013,7 @@ const PS_DEFAULTS = () => ({
   // picked out); part (the cards apart) and hubCastle (the castle between them); chk0 and chk1 (the green checks by
   // the two titles); fixed (the castle's flickering has stopped)
   hlC2: 0, big: 0, cohT: 0, cohD: 0, hubOn: 0, hub: 0, dimC: 0, hubLit: 0, part: 0, hubCastle: 0, chk0: 0, chk1: 0, fixed: 0,
+  heldO: 0, heldC: 0,   // how long the Ordering card's picture and the Coherency card's have been held still, out of focus (presTick)
   sync: 0,   // at 64b: the three copies of the list, which are in sync, are circled ("64b highlight all three copies of the list when they are in sync")
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
@@ -5637,7 +5646,7 @@ function staleRun(e, fade = 1) {
 }
 function exampleNow() {
   const order = (b) => TH_ORDER.indexOf(b); let R;
-  if (PS.hubOn > 0.5) R = cohLoopRun(loopT('hub'), PS.exFade);   // on its card, the caches picture plays its loop
+  if (PS.hubOn > 0.5) R = cohLoopRun(loopT('hub') - PS.heldC, PS.exFade);   // the threads working coherently, again and again; held still while out of focus
   else if (PS.stOn > 0.5) R = staleRun(PS.st, PS.exFade);
   else if (PS.exLoop > 0.5) {
     const { speed, out, hold, lead, each } = EX.loop, D = EX.at[EX.dur.length] / speed, tt = loopT('ex');

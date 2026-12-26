@@ -876,3 +876,7 @@ should read larger here in 64 and more space from title
 ```text
 64b highlight all three copies of the list when they are in sync
 ```
+
+```text
+in 65 when coherency is out of focus it shouldn't play it's animation. rule is when something is out of focus or greyed out it's animation will also pause
+```
