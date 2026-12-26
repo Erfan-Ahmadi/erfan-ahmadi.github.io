@@ -362,10 +362,13 @@ const BEATS = [
   { n: '63', name: 'just get every write to memory faster? not enough: each cache holds a copy', run: async () => {
     tw('runA', 0, 0.4); await tw('exFade', 0, 0.45); Object.assign(PS, { stOn: 1, st: 0, exFade: 1, runA: 1 });
     return tw('st', 1, ST.dur[0], { ease: linear }); } },
-  { n: '63b', name: 'blue\u2019s write makes it all the way: memory has the latest list', run: () => tw('st', 2, ST.dur[1], { ease: linear }) },
-  { n: '63c', name: 'pink\u2019s cache could still hold a copy from earlier, where the list is empty', run: () => tw('hlC2', 1, 0.6) },
-  { n: '63d', name: 'pink gets the old list', run: () => { tw('hlC2', 0, 0.4); return tw('st', 3, ST.dur[2], { ease: linear }); } },
-  { n: '63e', name: 'adds itself, writes it back: blue is gone again', run: () => tw('st', 4, ST.dur[3], { ease: linear }) },
+  // "I need dashed circle highlights on places where i'm refering to. like pinks empty list in cache or when both blue
+  // cache and memory is the same": once blue's write is in memory, the list in its cache and the one in memory are
+  // circled; then pink's copy, until pink has read it; and at the end what is left in memory
+  { n: '63b', name: 'blue\u2019s write makes it all the way: memory has the latest list', run: async () => { await tw('st', 2, ST.dur[1], { ease: linear }); return tw('both', 1, 0.7); } },
+  { n: '63c', name: 'pink\u2019s cache could still hold a copy from earlier, where the list is empty', run: () => { tw('both', 0, 0.4); return tw('hlC2', 1, 0.6); } },
+  { n: '63d', name: 'pink gets the old list', run: () => { tw('hlC2', 0, 0.5, { delay: 1.3 }); return tw('st', 3, ST.dur[2], { ease: linear }); } },
+  { n: '63e', name: 'adds itself, writes it back: blue is gone again', run: async () => { await tw('st', 4, ST.dur[3], { ease: linear }); return tw('hlM', 1, 0.7); } },
   // "What we want is the opposite of that, and it has a name: coherency. Coherency means every reader gets the latest
   // write. (here a static animation, with coherency written above, the threads inside working coherently and under
   // the title 'Every read gets the latest write')"; "in 64 as soon as coherency comes the camera setup should
@@ -374,7 +377,7 @@ const BEATS = [
   // goes, the picture comes to the middle of the stage, large, with the title written above it, and in it the
   // threads start over, working coherently, again and again (hub.js); then the line under the title
   { n: '64', name: 'what we want has a name: coherency', run: async () => {
-    tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); tw('cohT', 1, 0.9, { ease: linear, delay: 0.8 });
+    tw('hlM', 0, 0.3); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); tw('cohT', 1, 0.9, { ease: linear, delay: 0.8 });
     await tw('exFade', 0, 0.45); loopStart('hub'); Object.assign(PS, { hubOn: 1, runA: 1 }); await tw('exFade', 1, 0.5); return there; } },
   { n: '64b', name: 'every reader gets the latest write', run: () => tw('cohD', 1, 1.3, { ease: linear }) },
   // "So the lock was only half of the story. It gave us ordering: it decides whose turn it is (maybe some animation

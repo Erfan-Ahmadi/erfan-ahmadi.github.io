@@ -834,3 +834,16 @@ in 64 I liked the version where all of them at the same time take on the new val
 ```text
 also in 64 coherency is in a card, it becomes a card only when ordering comes, so the animation playing with coherent accesses should be larger on screen so the viewer can see what coherency means
 ```
+
+## Slight script edits; the second problem's opening; circles where he refers to things (26 Dec)
+
+```text
+slight script edits:
+
+> It turns out you just have to ask for it. To tell it that your reads and writes need to be coherent. [67b] In HLSL that is one keyword in front of your texture or buffer: [67c] globallycoherent.
+I editted above in place
+
+> Now, you might think the fix is obvious: just get every write to memory faster. But that's not enough. [63b] Say blue's write does make it all the way, and memory has the latest list, with blue in it. [63c] Pink's cache could still hold a copy from earlier, where list is empty. [63d] Pink gets the old list, [63e] adds itself, writes it back, and blue is gone again. The idea is the same though: somebody is reading a version of the list that wasn't the latest one.
+I don't like how it starts, it's not a fix. I prefere something like. "Even if your blue thread wrote to memory faster, that's not enough" but give me better ideas on how to approach this second problem.
+also I need dashed circle highlights on places where i'm refering to.like pinks empty list in cache or when both blue cache and memory is the same...
+```
