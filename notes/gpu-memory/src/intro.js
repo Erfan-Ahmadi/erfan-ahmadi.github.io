@@ -28,10 +28,10 @@ const LAY = {
   // on the right, neither in a card: how large it is drawn, its left and top, and its numbers' height and size.
   oit: [-40, 110, 1040, 880], ord: { k: 0.7, x: 990, top: 372, by: 320, r: 29 },
   // The opening's aside (3 on): the card the stage goes into; where the figure stands; the bullet points (left, the
-  // first line's middle, type size, line height, width); the two phrases of beat 8 (middle, the first one's baseline,
-  // type size, how far down the second is). into (6b: "zoom into aside"): where the whole stage is drawn so that the
+  // first line's middle, type size, line height, width); the line of beat 8, over the card (its middle, baseline and
+  // type size). into (6b: "zoom into aside"): where the whole stage is drawn so that the
   // threads' picture takes the stage, clear of the strips YouTube covers.
-  aside3: [40, 250, 1040, 585], you3: [1500, 930, 1.3], bullets: [1140, 306, 36, 50, 700], say: [1500, 330, 46, 196],
+  aside3: [40, 250, 1040, 585], you3: [1500, 930, 1.3], bullets: [1140, 306, 36, 50, 700], say: [960, 186, 50],
   into: [-1560.5, -555, 3360, 1890],
   // The later asides (beat 40 on): the card, where the figure stands (above the strip YouTube covers), its thought;
   // asCastle: the castle's place in the card; asThreads: what the threads shrink towards to make room, and by how much
@@ -172,7 +172,7 @@ const BEATS = [
   // "Sort from front to back (btw after sort don't start orbitting)": the camera stays where it is once the pieces are in
   { n: '23', name: 'sorted back to front', run: () => { PS.random = 0; PS.reveal = 0; caption(2); tw('orbit', 0, 0.4); return tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); } },
   // "Freeze, and go look from the other way around": the order stays the one for this view; the camera goes to the far side and waits there
-  { n: '24', name: 'the sort frozen', run: () => { PS.reveal = 1; PS.frozen = 1; PS.frozenYaw = CAM.yaw; caption(3); tw('orbit', 0, 0.8); return tw('swing', 1, 3.0); } },
+  { n: '24', name: 'the sort frozen', run: () => { PS.reveal = 1; PS.frozen = 1; PS.frozenYaw = CAM.yaw; tw('orbit', 0, 0.8); return tw('swing', 1, 3.0); } },
   // "Move the Lego pieces upwards ... and bring our 3 quads ..., evenly spaced, into the scene". "the lego fade out needs
   // to happen 2x faster, and the quads need to show up first one by one, and not look as if they're part of two
   // different scenes, and once they do a grid shows up fullscreen and we move away seeing the camera (which we were
@@ -593,9 +593,9 @@ function drawOitCardOld(ctx) {
   ctx.restore();
 }
 // A few words over the castle (beats 22 to 24). Erfan, 26 Dec: "I would just add text in some places like: Wrong
-// Order / Sort from front to back / Sort from front to back every frame". The narration and the picture sort from
-// back to front, so that is what is written; to check with him.
-const CAPS = ['', 'Wrong order', 'Sort from back to front', 'Sort from back to front every frame'];
+// Order / Sort from front to back / Sort from front to back every frame"; then, for the last, "just 'sort from back
+// to front'", which is what the second says, so that one stays through 24.
+const CAPS = ['', 'Wrong order', 'Sort from back to front'];   // and at 24 the second stays: "change 'sort from back to front every frame' to just 'sort from back to front'"
 function caption(i) { PS.cap = i; PS.capP = 0; tw('capA', 1, 0.3); return tw('capP', 1, 0.3 + CAPS[i].length * 0.03, { ease: linear }); }
 function drawCaption(ctx) {
   const i = Math.round(PS.cap), a = clamp(PS.capA, 0, 1); if (!i || a <= 0.003) return;
@@ -610,46 +610,67 @@ function drawCaption(ctx) {
 // two cards." Read as: the Ordering card's picture (hub.js), the three threads over memory going through the lock one
 // after the other, with their numbers and arrows; here on the bare stage beside the castle. To check with him.
 // Gone into (6b): "zoom into aside and make the memory thing the threads are reading writing to a bit more generic",
-// for "any algorithm on the GPU in which multiple threads are communicating through memory". The same three threads
-// over the same memory, with nothing of the transparency left: the lock, the numbers and the pixel's list go; the
-// three lines become a load, a change and a store of some data (OPEN.lines); and a piece of data goes round: a thread
-// loads what the one before it stored, changes it (it takes that thread's colour), and stores it in a cell of its
-// own, where the next one loads it. Claude's own in this: the three lines' words, and that it is one piece going
-// round.
+// for "any algorithm on the GPU in which multiple threads are communicating through memory"; and then: "make 6b even
+// more generic, no colors, just threads firing up with gpu memory". So the three threads with their code, their
+// lock and their colours give way to a row of threads with no colour of their own over the same block of GPU memory.
+// Again and again one of them fires up and stores something in a cell of memory; a little later another fires up
+// and loads it from there. Which thread, which other and which cell come from the message's number, so it plays the
+// same way every time.
 const OPEN = {
-  lines: ['data = load(address)', 'data = change(data)', 'store(address, data)'],
   bullets: ['The ideas behind order-independent transparency', 'How to think about GPU memory, to write safe, correct GPU programs'],   // his two points, shortened to fit ("this is two bullet points in the aside")
   say: ['mental model of hardware', 'better programs'],   // "(mental model of hardware --> better programs as I speak arrow appears in the same aside)"
-  hop: 1.7, cells: [1, 4, 7],   // generic: how long one thread's turn is; the memory cell each of the three (as they stand: blue, pink, yellow) stores into
+  // gone into: how many threads, a thread's size, the height of the row's middle (in the threads picture's own
+  // coordinates); how often a thread fires, how long a piece is on its way, how long it rests in memory before it is loaded
+  n: 7, s: 88, y: 318, every: 0.55, fly: 0.5, wait: 0.5,
 };
-// The generic picture's turn at time t: whose it is (i: 0 blue, 1 pink, 2 yellow, as the cards stand) and how far (u).
-const openTurn = (t) => { const n = Math.floor(t / OPEN.hop); return { i: ((n % 3) + 3) % 3, u: t / OPEN.hop - n }; };
-function openRun(t, a) {
-  const { i, u } = openTurn(t), trace = [-1, -1, -1]; trace[TH_ORDER[i]] = u < 0.06 ? -1 : u < 0.36 ? 0 : u < 0.58 ? 1 : u < 0.93 ? 2 : -1;
-  return { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1], trace, lock: 0, icons: 0, a };
-}
-// The data itself, in the threads picture's own coordinates: a piece in each thread's cell, and the one on its way.
-function openData(ctx, t, a) {
+function openGeneric(ctx, t, a, memA) {
+  const M = TH.mem, B = HUB.ordBox, G = OPEN, X = (i) => B[0] + ((i + 0.5) * B[2]) / G.n, foot = G.y + G.s / 2 + 8;
+  const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, cell = (c) => [mx0 + (c + 0.5) * M.cw, my];
+  const rnd = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+  // the messages that are on their way now: number k starts at k * every. Its thread fires and stores (until t1), the
+  // piece rests in its cell (until t2), the other thread loads it (until t3) and fires
+  const fire = new Array(G.n).fill(0), lit = new Array(M.n).fill(0), dots = [], t1 = 0.12 + G.fly, t2 = t1 + G.wait, t3 = t2 + G.fly;
+  for (let k = Math.max(0, Math.floor((t - t3 - 1.4) / G.every)); k * G.every <= t; k++) {
+    const A = Math.floor(rnd(k, 1) * G.n), Bn = (A + 1 + Math.floor(rnd(k, 2) * (G.n - 1))) % G.n, c = Math.floor(rnd(k, 3) * M.n), u = t - k * G.every;
+    fire[A] = Math.max(fire[A], seg(u, 0, 0.1) * (1 - seg(u, t1 - 0.15, t1 + 0.1)));
+    fire[Bn] = Math.max(fire[Bn], seg(u, t3 - 0.18, t3) * (1 - seg(u, t3 + 0.3, t3 + 0.7)));
+    lit[c] = Math.max(lit[c], seg(u, t1 - 0.04, t1) * (1 - 0.75 * seg(u, t3 - 0.1, t3 + 0.5)) * (1 - seg(u, t3 + 0.5, t3 + 1.4)));
+    if (u > 0.12 && u < t1) dots.push({ from: [X(A), foot], to: cell(c), v: (u - 0.12) / G.fly });
+    if (u > t2 && u < t3) dots.push({ from: cell(c), to: [X(Bn), foot], v: (u - t2) / G.fly });
+  }
+  // GPU memory, as the threads picture draws it (it stays where it was as that picture goes)
+  if (memA > 0.003) {
+    ctx.save(); ctx.globalAlpha *= memA;
+    ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
+    for (let i = 0; i < 34; i++) { const px = M.x + 30 + i * ((M.w - 60) / 33); ctx.moveTo(px, M.y + M.h); ctx.lineTo(px, M.y + M.h + 16); }
+    ctx.stroke();
+    rr(ctx, M.x, M.y, M.w, M.h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.stroke();
+    wText(ctx, 'GPU memory', mx0, M.y + 34, { px: 22, family: MONO, color: C.muted });
+    for (let c = 0; c < M.n; c++) drawCell(ctx, cell(c)[0], my, M.cw, M.ch, { a: 0.55 });
+    ctx.restore();
+  }
   if (a <= 0.003) return;
-  const K = TH.card, M = TH.mem, { i, u } = openTurn(t), prev = (i + 2) % 3;
-  const colOf = (k) => OIT.cols[TQ.cols[TH.band[TH_ORDER[k]]]], sq = (k) => [K.cx + (k - 1) * (K.w + K.gap), K.top + 58];
-  const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, cell = (k) => [mx0 + (OPEN.cells[k] + 0.5) * M.cw, my], w = M.cw - 18, h = M.ch - 22;
-  const piece = (p, fill, s = 1) => { rr(ctx, p[0] - (w * s) / 2, p[1] - (h * s) / 2, w * s, h * s, 9 * s); ctx.fillStyle = fill; ctx.fill(); };
-  const way = (A, B, v) => [lerp(A[0], B[0], v), lerp(A[1], B[1], v)], thin = (p) => lerp(0.5, 1, seg(p[1], K.top + K.h - 20, K.top + K.h + 30));   // over a card's lines a piece is half see-through, so the words stay readable
-  for (let k = 0; k < 3; k++) piece(cell(k), hexA(colOf(k), 0.9 * a), 1 + (k === i ? 0.14 * bump(u, 0.9, 0.1) : 0));   // what memory holds: each thread's piece in its cell; it lands there anew at the end of that thread's turn
-  if (u > 0.06 && u < 0.36) { const v = smooth((u - 0.06) / 0.3), p = way(cell(prev), sq(i), v); piece(p, hexA(colOf(prev), a * (v > 0.9 ? 1 : thin(p))), lerp(1, 0.6, v)); }   // the load: a copy of what the one before stored comes up
-  else if (u >= 0.36 && u < 0.58) { const v = (u - 0.36) / 0.22; piece(sq(i), mixHex(colOf(prev), colOf(i), smooth(v), a), 0.6 + 0.1 * bump(v, 0, 1)); }   // the change: it takes this thread's colour
-  else if (u >= 0.58 && u < 0.9) { const v = smooth((u - 0.58) / 0.32), p = way(sq(i), cell(i), v); piece(p, hexA(colOf(i), a * (v < 0.1 ? 1 : thin(p))), lerp(0.6, 1, v)); }   // the store: down into this thread's own cell
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineCap = 'round';
+  for (let c = 0; c < M.n; c++) if (lit[c] > 0.003) { const [x, y] = cell(c); rr(ctx, x - M.cw / 2 + 9, y - M.ch / 2 + 11, M.cw - 18, M.ch - 22, 9); ctx.fillStyle = hexA(C.fg, 0.82 * lit[c]); ctx.fill(); }   // a cell that holds something: lit, without a colour
+  for (let i = 0; i < G.n; i++) {   // the threads: a square with its three lines; lit while it fires
+    const x = X(i), f = fire[i], s = G.s * (1 + 0.07 * f), on = Math.floor(t * (1.5 + rnd(i, 7)) + 3 * rnd(i, 8)) % 3;
+    rr(ctx, x - s / 2, G.y - s / 2, s, s, s * 0.19); ctx.fillStyle = mixHex(C.paper, C.fg, 0.08 + 0.74 * f); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = mixHex(C.muted, C.fg, f); ctx.stroke();
+    for (let n = 0; n < 3; n++) { rr(ctx, x - 23, G.y + (n - 1) * 19 - 4, 46, 8, 4); ctx.fillStyle = mixHex(C.fg2, C.bg, f, n === on ? 0.9 : 0.4); ctx.fill(); }
+  }
+  for (const d of dots) {   // a piece on its way, along a faint line of its own
+    const mid = Math.sin(Math.PI * clamp(d.v, 0, 1));
+    ctx.strokeStyle = hexA(C.fg, 0.2 * mid); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(d.from[0], d.from[1]); ctx.lineTo(d.to[0], d.to[1]); ctx.stroke();
+    for (let n = 0; n < 3; n++) { const w = smooth(clamp(d.v - n * 0.07, 0, 1)); ctx.beginPath(); ctx.arc(lerp(d.from[0], d.to[0], w), lerp(d.from[1], d.to[1], w), 11 - 3 * n, 0, TAU); ctx.fillStyle = hexA(C.fg, (1 - n * 0.3) * Math.min(1, 8 * d.v, 8 * (1 - d.v))); ctx.fill(); }
+  }
+  ctx.restore();
 }
 function drawOpenThreads(ctx, a) {
   if (a <= 0.003) return;
-  const O = LAY.ord, K = TH.card, t = TIME, g = clamp(PS.gen, 0, 1), g0 = seg(g, 0, 0.5, linear), g1 = seg(g, 0.5, 1, linear);
+  const O = LAY.ord, K = TH.card, t = TIME, g = clamp(PS.gen, 0, 1), g0 = smooth(seg(g, 0, 0.55, linear)), g1 = seg(g, 0.4, 1, linear);
   const tx = O.x - O.k * HUB.ordBox[0], ty = O.top - O.k * HUB.ordBox[1];
-  let run;
-  if (g < 0.5) { const R = ordLoopRun(t); run = { ...R, a: R.a * (1 - g0), lock: 1 - smooth(g0), icons: 1 - g0, dim: R.dim.map((d) => lerp(d, 1, g0)) }; } else run = openRun(t, g1);
   ctx.save(); ctx.translate(tx, ty); ctx.scale(O.k, O.k);
-  thDraw(ctx, { a, in: 1, pool: 1, frag: [1, 1, 1], all: 1, focus: 1, cards: 1, run, low: 1, side: 1, time: t, rule: false, listA: 1 - g0, lines2: OPEN.lines, linesX: g1 });
-  openData(ctx, t, a * g1);
+  if (g0 < 0.997) thDraw(ctx, { a: a * (1 - g0), in: 1, pool: 1, frag: [1, 1, 1], all: 1, focus: 1, cards: 1, run: ordLoopRun(t), low: 1, side: 1, time: t, rule: false, listA: 1 });
+  if (g > 0.003) openGeneric(ctx, t, a * g1, a * g0);
   ctx.restore();
   // the numbers 1, 2, 3 over the threads and the arrows between them, as on the Ordering card
   if (g0 < 0.997) {
@@ -657,9 +678,8 @@ function drawOpenThreads(ctx, a) {
     thOrderMarks(ctx, xs, O.by, O.r, [0, 1, 2].map((n) => seg(u(n), 0, 0.05) * (1 - seg(u(n), 0.95, 1)) * la), [0, 1].map((n) => seg(Math.max(u(n) - 0.9, u(n + 1) * 0.4) / 0.14, 0, 1, linear) * la), [1, 1, 1, 1, 1], a * (1 - g0));
   }
 }
-// Beside the opening's aside: the two bullet points (3b, 3c), and later, where they stood, "mental model of hardware",
-// an arrow, "better programs" (8b, 8c). His arrow points across ("-->"); the column beside the card is narrow, so
-// here it points down, with the two phrases large enough to read.
+// Beside the opening's aside: the two bullet points (3b, 3c). And over its card, on one line: "mental model of
+// hardware", an arrow, "better programs" (8b, 8c): "mental model arrow to better programs should be left to right".
 function drawOpeningWords(ctx, a) {
   if (a <= 0.003) return;
   const [bx, by, px, lh, bw] = LAY.bullets, ba = clamp(PS.bulA, 0, 1) * a;
@@ -672,15 +692,17 @@ function drawOpeningWords(ctx, a) {
       y += lines.length * lh + 30;
     });
   }
-  const [sx, sy, spx, down] = LAY.say, sa = clamp(PS.sayA, 0, 1) * a, ar = clamp(PS.sayArrow, 0, 1);
+  const [sx, sy, spx] = LAY.say, sa = clamp(PS.sayA, 0, 1) * a, ar = clamp(PS.sayArrow, 0, 1);
   if (sa <= 0.003) return;
-  writeText(ctx, OPEN.say[0], sx, sy, PS.say1, { px: spx, weight: 600, family: SERIF, align: 'center', alpha: sa });
+  font(ctx, spx, 600, SERIF);
+  const w1 = ctx.measureText(OPEN.say[0]).width, w2 = ctx.measureText(OPEN.say[1]).width, gap = 34, len = 104, x0 = sx - (w1 + w2 + len + 2 * gap) / 2, ax = x0 + w1 + gap, ay = sy - spx * 0.3;
+  writeText(ctx, OPEN.say[0], x0, sy, PS.say1, { px: spx, weight: 600, family: SERIF, alpha: sa });
   if (ar > 0.003) {
-    const y0 = sy + 40, y1 = lerp(y0, sy + down - 78, smooth(ar)), hd = 16 * seg(ar, 0.5, 1);
+    const x1 = lerp(ax, ax + len, smooth(ar)), hd = 16 * seg(ar, 0.5, 1);
     ctx.save(); ctx.strokeStyle = hexA(C.accent, sa); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); if (hd > 0.5) { ctx.moveTo(sx - hd, y1 - hd); ctx.lineTo(sx, y1); ctx.lineTo(sx + hd, y1 - hd); } ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x1, ay); if (hd > 0.5) { ctx.moveTo(x1 - hd, ay - hd); ctx.lineTo(x1, ay); ctx.lineTo(x1 - hd, ay + hd); } ctx.stroke(); ctx.restore();
   }
-  writeText(ctx, OPEN.say[1], sx, sy + down, PS.say2, { px: spx, weight: 600, family: SERIF, align: 'center', alpha: sa });
+  writeText(ctx, OPEN.say[1], ax + len + gap, sy, PS.say2, { px: spx, weight: 600, family: SERIF, alpha: sa });
 }
 // The three quads, as the beats have them now: for tqDraw.
 // Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:

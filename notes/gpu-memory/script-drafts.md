@@ -1112,3 +1112,8 @@ for animations, I want to show the flickering and in a next navigation move that
 remove "Earlier I admitted an animation was lying to you." instead write:
 Because this picture here isn't the whole truth. where ...
 ```
+
+```text
+make 6b even more generic, no colors, just threads firing up with gpu memory. mental model arrow to better programs should be left to right.
+change "sort from back to front every frame" to just "sort from back to front"
+```

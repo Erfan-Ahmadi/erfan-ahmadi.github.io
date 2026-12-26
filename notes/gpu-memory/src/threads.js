@@ -224,9 +224,7 @@ function thDraw(ctx, q) {
         TH.lines.forEach((line, i) => {
           const ly = lineY(i), on = Math.max(i === at ? 1 : 0, R.allOn ? R.allOn[b] : 0);   // allOn: all three lines at once (a quick turn in the standing loops)
           if (on > 0.003 && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, lerp(0.3, 0.62, hot) * runA * on); ctx.fill(); }
-          const lx = q.lines2 ? clamp(q.linesX || 0, 0, 1) : 0, tc = on > 0.5 && runA > 0.5 ? C.fg : C.muted;   // lines2: other words for the three lines, which these give way to (linesX; the opening, gone into)
-          if (lx < 0.997) wText(ctx, line, tx, ly, { px: 22, family: MONO, color: tc, a: 1 - lx });
-          if (lx > 0.003) wText(ctx, q.lines2[i], tx, ly, { px: 22, family: MONO, color: tc, a: lx });
+          wText(ctx, line, tx, ly, { px: 22, family: MONO, color: on > 0.5 && runA > 0.5 ? C.fg : C.muted });
         });
         // the lock: two lines in another colour around the three, and a bar down their side, heavier while this thread is inside it
         if (L > 0.003) {
