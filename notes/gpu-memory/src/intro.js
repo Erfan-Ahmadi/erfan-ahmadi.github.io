@@ -97,7 +97,14 @@ const PS_DEFAULTS = () => ({
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
   // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
-  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0, views: 0,   // views: each of the two has its view in its own box (beat 61b)
+  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0, views: 0,   // views: each of the two has its view in its own box
+  // back into coherency (beats 70 on): vw (the two views' story: 1 the CPU has written, 2 its write has been flushed
+  // over), code3 (the card with Vulkan's flush command)
+  vw: 0, code3: 0,
+  // into ordering (beats 71 on): zo (the Ordering card grown to take the stage), ordA (the threads in it), src and
+  // srcN (the shader's card, and its memory operations numbered), asm and asmN (the card with what runs, and the
+  // numbers crossed over to it in its order) (order.js)
+  zo: 0, ordA: 1, src: 0, srcN: 0, asm: 0, asmN: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -424,6 +431,33 @@ const BEATS = [
     tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('back', 0, 0.6); loopStart('race');
     tw('part', 1, 1.1, { delay: 0.2 }); tw('hubCastle', 1, 0.7, { delay: 0.8 });
     await tw('chk0', 1, 0.7, { ease: linear, delay: 1.5 }); await tw('chk1', 1, 0.7, { ease: linear }); PS.fixed = 1; loopStart('fixed'); } },
+  // Details on both words (Erfan, 26 Dec). "Now coherency (zoom into coherency again) isn't just about caches inside
+  // the gpu. it also matter when cpu and gpu are communicating data through PCIe. where cpu sometimes needs to 'flush'
+  // data to the 'gpu' that's why apis like vulkan have explicit flush commands."
+  // 70: the castle and the checks go, the Ordering card goes off to the left, and the Coherency picture is back in the
+  // middle of the stage, large, under its title and line (as at 64b). 70b: it gets small and becomes one GPU, the CPU
+  // comes in from the left with PCIe between them (units.js), and each has its view of the same data. 70c: the CPU
+  // writes; the GPU's view is the old one. 70d: the write is flushed over. 70e: Vulkan's command for it (code.js).
+  // His text has no words for the CPU's write: 70c is where the picture needs it.
+  { n: '70', name: 'coherency is not just about the caches inside the GPU: into it again', run: async () => {
+    tw('hubCastle', 0, 0.45); tw('chk0', 0, 0.4); tw('chk1', 0, 0.4); await tw('hub', 0, 1.3); PS.part = 0; } },
+  { n: '70b', name: 'it also matters when the CPU and the GPU communicate data through PCIe', run: () => { tw('views', 1, 0.8, { delay: 1.1 }); return tw('unit', 1, 1.6); } },
+  { n: '70c', name: 'the CPU writes: the GPU\u2019s view is still the old one', run: () => tw('vw', 1, 0.9, { ease: linear }) },
+  { n: '70d', name: 'the CPU flushes its data to the GPU', run: () => tw('vw', 2, 1.5, { ease: linear }) },
+  { n: '70e', name: 'that is why APIs like Vulkan have explicit flush commands', run: () => tw('code3', 1, 0.7) },
+  // "and ordering (zoom into ordering) is not just about using a lock or serializing threads touching the same pixel."
+  // 71: out of coherency the way it went in (the CPU goes, the picture is the Coherency card on the right again, the
+  // Ordering card is back), and on into the Ordering card: it grows to take the stage, under its title and line, and
+  // the Coherency card goes off to the right (hub.js). 71b, 71c: "sometimes when looking at your code you assume the
+  // order your memory operations happen is the order in which you wrote them in the code. that's not always true...":
+  // the threads give way to "some shader pseudo code ... numbered based on the memory operation", and then "on the
+  // right we bring the gcn code or some assembly and the numbers and the orders of those memory operation being
+  // changed and swapped" (order.js). The code is a stand-in until his example is here; the beats' names say so.
+  { n: '71', name: 'ordering is not just about a lock: into the Ordering card', run: async () => {
+    tw('code3', 0, 0.4); tw('views', 0, 0.5); tw('unit', 0, 1.0); await tw('hub', 1, 1.2); PS.vw = 0; return tw('zo', 1, 1.1); } },
+  { n: '71b', name: 'you assume your memory operations happen in the order you wrote them (stand-in code)', run: async () => {
+    tw('ordA', 0, 0.5); await tw('src', 1, 0.7, { delay: 0.25 }); return tw('srcN', 1, 1.5, { ease: linear }); } },
+  { n: '71c', name: 'that is not always true: what runs, in its order (stand-in code)', run: async () => { await tw('asm', 1, 0.9); return tw('asmN', 1, 2.2, { ease: linear }); } },
 ];
 
 // ---- drawing ----
@@ -801,24 +835,26 @@ function drawBase(ctx) {
   tqDraw(ctx, { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) * PS.camA });   // camA: after the second aside the camera view does not come back
   if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
-  // beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU": the picture gets small, towards where the
-  // GPU's box is, and goes as what is in that box comes
+  // beat 70b (first built for beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU"): the picture
+  // gets small, towards where the GPU's box is, and goes as what is in that box comes
   const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu, cx0 = lerp(TH.card.cx, W / 2, smooth(PS.thMid));   // cx0: where the threads' picture has its middle
-  const hb = hubNow(), pp = hubPicture(hb); if (hb) hubBehind(ctx, hb);
+  const hb = hubNow(), pp = hubPicture(hb, us); if (hb) hubBehind(ctx, hb);
   ctx.save();
   if (pp.k !== 1 || pp.tx || pp.ty) { ctx.translate(pp.tx, pp.ty); ctx.scale(pp.k, pp.k); }   // the caches picture: in the middle of the stage under its title, then small on its card
-  if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(cx0, ug[0] + ug[2] / 2, us), lerp(UN.mid, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
+  if (un > 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
   thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
   ctx.restore();
-  drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));
+  drawUnits(ctx, un, loopT('threads'), PS.views, 0, vwAt(PS.vw));
   hubFront(ctx, hb);   // the cards' titles, lines and checks; the castle between them
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
   const up = smooth(clamp(PS.code2, 0, 1)), gap = 70, h1 = codeH(CODE.hlsl.length), h2 = codeH(CODE.spirv.length), mid = 548;
   codeCard(ctx, W / 2, lerp(mid, mid - (h2 + gap) / 2, up), 'HLSL', CODE.hlsl, PS.code1, PS.coh, up, CODE.wHlsl);   // it steps back as the SPIR-V card comes in
   codeCard(ctx, W / 2, mid + (h1 + gap) / 2, 'SPIR-V', CODE.spirv, PS.code2, PS.vmm);
+  codeCard(ctx, W / 2, 862, 'Vulkan', CODE.vk, PS.code3, 0, 0, CODE.wVk);   // under the CPU and the GPU: the flush, as an API has it
+  drawOps(ctx);   // ordering in detail: the code as written, and as it runs
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

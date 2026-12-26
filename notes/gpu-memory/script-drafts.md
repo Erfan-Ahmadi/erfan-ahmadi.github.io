@@ -880,3 +880,14 @@ should read larger here in 64 and more space from title
 ```text
 in 65 when coherency is out of focus it shouldn't play it's animation. rule is when something is out of focus or greyed out it's animation will also pause
 ```
+
+```text
+push.
+ok continuing, adding details to both coherency and ordering (help me write and flow it better):
+
+Now coherency (zoom into coherency again) isn't just about caches inside the gpu. it also matter when cpu and gpu are communicating data through PCIe. where cpu sometimes needs to "flush" data to the "gpu" that's why apis like vulkan have explicit flush commands.
+
+and ordering (zoom into ordering) is not just about using a lock or serializing threads touching the same pixel.
+(I need to make this part really interesting, need ideas about what to say exactly, but I know it's something along the lines of "
+sometimes when looking at your code you assume the order your memory operations happen is the order in which you wrote them in the code. that's not always true..." and the visualization is some shader pseudo code which viewer don't need to understand, gets numbered based on the memory operation but on the right we bring the gcn code or some assembly and the numbers and the orders of those memory operation being changed and swapped, the example I'm working on and is incoming)
+```

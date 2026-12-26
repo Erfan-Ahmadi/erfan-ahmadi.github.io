@@ -11,11 +11,14 @@
 // accent, and what stands after it on its line is pushed along to make room for it.
 const CODE = {
   px: 30, pitch: 58, pad: [46, 38], tag: 44, w: 1336, wHlsl: 960,   // w: a card's width (the SPIR-V lines need it); wHlsl: the HLSL card's, whose lines are short without their bindings
-  col: () => ({ attr: C.dim, type: C.blue, id: C.fg, num: C.lav, punct: C.muted, op: C.blue }),   // types and opcodes in blue: what comes in is in the accent (mint), and has to stand apart from them
+  col: () => ({ attr: C.dim, type: C.blue, id: C.fg, num: C.lav, punct: C.muted, op: C.blue, hot: C.accent }),   // types and opcodes in blue: what comes in is in the accent (mint), and has to stand apart from them
   hlsl: [
     [['globallycoherent ', 'add'], ['RWTexture2D', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' tex', 'id'], [';', 'punct']],   // no [[vk::binding(...)]] in front: "remove the vk binding from hlsl code"
     [['globallycoherent ', 'add'], ['RWStructuredBuffer', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' buf', 'id'], [';', 'punct']],
   ],
+  // "that's why apis like vulkan have explicit flush commands" (beat 70e): the call that carries a mapped range's
+  // writes over to the device, its "Flush" picked out
+  vk: [[['vk', 'id'], ['Flush', 'hot'], ['MappedMemoryRanges', 'id'], ['(', 'punct'], ['device', 'id'], [', ', 'punct'], ['1', 'num'], [', &', 'punct'], ['range', 'id'], [');', 'punct']]], wVk: 900,
   spirv: [
     [['%list', 'id'], [' = ', 'punct'], ['OpLoad ', 'op'], [' %List %ptr ', 'id'], ['  MakePointerVisible', 'add'], [' | NonPrivatePointer', 'addmore']],
     [['        ', 'punct'], ['OpStore', 'op'], [' %ptr  %list', 'id'], ['  MakePointerAvailable', 'add'], [' | NonPrivatePointer', 'addmore']],
@@ -45,7 +48,7 @@ function codeCard(ctx, cx, cy, tag, lines, p, add, back = 0, w = CODE.w) {
           font(ctx, px, main ? 700 : 500, MONO); ctx.fillStyle = hexA(C.accent, show * (main ? 1 : 0.7)); ctx.fillText(text, tx, ty + 9 * (1 - show));
         }
         tx += wd * open;
-      } else { ctx.fillStyle = col[kind]; ctx.fillText(text, tx, ty); tx += wd; }
+      } else { if (kind === 'hot') font(ctx, px, 700, MONO); ctx.fillStyle = col[kind]; ctx.fillText(text, tx, ty); tx += wd; }
     }
   });
   if (back > 0.003) { rr(ctx, x - 1, y - 1, w + 2, h + 2, 18); ctx.fillStyle = hexA(C.bg, 0.62 * back); ctx.fill(); }   // stepped back: darker, and still solid, so nothing shows through it

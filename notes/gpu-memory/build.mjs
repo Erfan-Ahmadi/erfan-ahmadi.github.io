@@ -28,7 +28,7 @@ const SCRIPT_NOTES = [];
   if (!SCRIPT_NOTES.length) throw new Error('script.md: no beats found');
 }
 
-const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'blend.js', 'memory.js', 'pixels.js', 'ways.js', 'ways-order.js', 'ways-pixel.js', 'ways-buffer.js', 'ways-threads.js', 'ways-race.js', 'ways-index.js', 'ways-lock.js', 'ways-cache.js', 'units.js', 'ways-view.js', 'ways-accent.js', 'ways-pend.js', 'ways-end.js', 'quads.js', 'threads.js', 'code.js', 'hub.js', 'ways-fast.js', 'lego-wgsl.js', 'lego.js', 'intro.js', 'bench.js', 'notes.js', 'main.js'];
+const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'blend.js', 'memory.js', 'pixels.js', 'ways.js', 'ways-order.js', 'ways-pixel.js', 'ways-buffer.js', 'ways-threads.js', 'ways-race.js', 'ways-index.js', 'ways-lock.js', 'ways-cache.js', 'units.js', 'ways-view.js', 'ways-accent.js', 'ways-pend.js', 'ways-end.js', 'quads.js', 'threads.js', 'code.js', 'order.js', 'hub.js', 'ways-fast.js', 'lego-wgsl.js', 'lego.js', 'intro.js', 'bench.js', 'notes.js', 'main.js'];
 const app = order.map((f) => fs.readFileSync(path.join(here, 'src', f), 'utf8')).join('\n').replace("'use strict';\n", () => `'use strict';\nconst SCRIPT_NOTES = ${JSON.stringify(SCRIPT_NOTES)};\n`);
 
 // every beat the page plays has to be in the script, and every press the script marks has to be a beat
