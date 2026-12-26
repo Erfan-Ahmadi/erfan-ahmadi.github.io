@@ -761,3 +761,55 @@ we get rid of the flickering  (say something interesting or more funny about get
 let's first work on the transcript and give me  ideas and then go work on the animations
 ---
 ```
+
+## After 51k: Erfan's edit of the suggested version (26 Dec)
+
+```text
+Edited your suggestion a bit:
+
+[63] Now, you might think the fix is obvious: just get every write to memory faster. But that's not enough. [63b] Say blue's write does make it all the way, and memory has the latest list, with blue in it. [63c] Pink's cache could still hold a copy from earlier, and in that copy the list is empty. Pink gets the old list, [63e] adds itself, writes it back, and blue is gone again.
+
+The idea is the same though, somebody is reading a version of the list that wasn't the latest one. [64] What we want is the opposite of that, and it has a name: coherency. [64b] Coherency means every reader gets the latest write. 
+
+(here a static animaiation, with coherency written above, the threads inside working coherently and under the title "Every reads gets the latest write")
+
+[65] So the lock was only half of the story. It gave us ordering: it decides whose turn it is (maybe some animation here, focus on ordering coherency is out of focus temporarily and arrow from thread to thread, caches are not shows). The other half is coherency.
+
+[66] So how do we get coherency?
+
+[67] It turns out you just have to ask for it. The GPU won't keep every copy in step unless you tell it that your reads and writes need to be coherent. [67b] In HLSL that is one keyword in front of your texture or buffer: [67c] globallycoherent.
+
+[68] In our case we were working with raw GPU pointers, so there was no declaration to put that keyword on. [68b] We had to do a little SPIR-V black magic instead, and mark every load and every store ourselves.
+
+[69] Now we have both ordering, and coherency. the flickering is gone, and the castle finally holds still.
+```
+
+```text
+51e,I don't need glow effect I need a red dashed circle or something when I'm talking about them
+
+at the end make the castle not flicker as soon as the second checkmark hits and then start the camera to orbit it, also use less opacity value so transparency is more visible
+```
+
+```text
+instead of threads take turns, write "memory operations in correct order" because I want it to later include atomic operations as well and acquire release and how they define memory operations
+```
+
+```text
+you got any better idea instead of threads take turns?
+```
+
+```text
+in 65, the numbers 1 2 3 need to be larger and more visible and arrows between threads
+```
+
+```text
+remove the vk binding from hlsl code
+```
+
+```text
+when spirv comes in make it more focused than hlsl
+```
+
+```text
+before 65, the coherency thing should play and have similar structure, then when 65 ordering comes it's just pushed to the right. so in 64 as soon as coherency comes the camera setup should probably go away
+```

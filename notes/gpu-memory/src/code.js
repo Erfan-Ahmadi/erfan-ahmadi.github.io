@@ -1,4 +1,4 @@
-// ---------- the fix, as code: two cards (script beats 59 to 60b) ----------
+// ---------- the fix, as code: two cards (script beats 67b to 68b) ----------
 // Erfan, 26 Dec: "a card with properly syntax highlighted hlsl and globally coherent with distinct color fades in and
 // pushed the text. (so it's line 1 3 first and then coherent gets added)": lines 1 and 3 of his example
 // (godbolt.devsh.eu/z/brzKK1), a read-write texture and a read-write buffer, and then the keyword on both. "Really
@@ -10,11 +10,11 @@
 // A line is a list of tokens, [text, kind]. A token whose kind starts with "add" is what comes in: it fades up in the
 // accent, and what stands after it on its line is pushed along to make room for it.
 const CODE = {
-  px: 30, pitch: 58, pad: [46, 38], tag: 44, w: 1336,
+  px: 30, pitch: 58, pad: [46, 38], tag: 44, w: 1336, wHlsl: 960,   // w: a card's width (the SPIR-V lines need it); wHlsl: the HLSL card's, whose lines are short without their bindings
   col: () => ({ attr: C.dim, type: C.blue, id: C.fg, num: C.lav, punct: C.muted, op: C.blue }),   // types and opcodes in blue: what comes in is in the accent (mint), and has to stand apart from them
   hlsl: [
-    [['[[vk::binding(', 'attr'], ['0', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWTexture2D', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' tex', 'id'], [';', 'punct']],
-    [['[[vk::binding(', 'attr'], ['1', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWStructuredBuffer', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' buf', 'id'], [';', 'punct']],
+    [['globallycoherent ', 'add'], ['RWTexture2D', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' tex', 'id'], [';', 'punct']],   // no [[vk::binding(...)]] in front: "remove the vk binding from hlsl code"
+    [['globallycoherent ', 'add'], ['RWStructuredBuffer', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' buf', 'id'], [';', 'punct']],
   ],
   spirv: [
     [['%list', 'id'], [' = ', 'punct'], ['OpLoad ', 'op'], [' %List %ptr ', 'id'], ['  MakePointerVisible', 'add'], [' | NonPrivatePointer', 'addmore']],
@@ -23,11 +23,13 @@ const CODE = {
 };
 const codeH = (n) => 2 * CODE.pad[1] + CODE.tag + (n - 1) * CODE.pitch + CODE.px;
 // One card, its middle at (cx, cy): the language's name, the lines. p: how far the card is in; add: how far what
-// is added has come (0 to 1; the second line a little after the first).
-function codeCard(ctx, cx, cy, tag, lines, p, add) {
+// is added has come (0 to 1; the second line a little after the first); back: how far it has stepped back, for the
+// other card ("when spirv comes in make it more focused than hlsl").
+function codeCard(ctx, cx, cy, tag, lines, p, add, back = 0, w = CODE.w) {
   if (p <= 0.003) return;
-  const { px, pitch, pad, w } = CODE, h = codeH(lines.length), x = cx - w / 2, y = cy - h / 2, col = CODE.col();
+  const { px, pitch, pad } = CODE, h = codeH(lines.length), x = cx - w / 2, y = cy - h / 2, col = CODE.col();
   ctx.save(); ctx.globalAlpha *= clamp(p, 0, 1); ctx.translate(0, 22 * (1 - smooth(clamp(p, 0, 1))));
+  if (back > 0.003) { ctx.translate(cx, cy); ctx.scale(1 - 0.06 * back, 1 - 0.06 * back); ctx.translate(-cx, -cy); }
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
   rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   wText(ctx, tag, x + pad[0], y + pad[1] + 6, { px: 20, family: MONO, color: C.muted, weight: 600 });
@@ -46,5 +48,6 @@ function codeCard(ctx, cx, cy, tag, lines, p, add) {
       } else { ctx.fillStyle = col[kind]; ctx.fillText(text, tx, ty); tx += wd; }
     }
   });
+  if (back > 0.003) { rr(ctx, x - 1, y - 1, w + 2, h + 2, 18); ctx.fillStyle = hexA(C.bg, 0.62 * back); ctx.fill(); }   // stepped back: darker, and still solid, so nothing shows through it
   ctx.restore();
 }

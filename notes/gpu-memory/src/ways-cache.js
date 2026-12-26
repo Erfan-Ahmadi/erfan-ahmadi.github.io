@@ -35,8 +35,7 @@ function clCard(ctx, cx, top, s, b, a) {
   ctx.restore();
 }
 // The list, or a copy of it: three slots, the list's frame round them, and what is in it (entries: the threads' bands,
-// in the order they stand). lit: it is being read or written right now; ea: how much its entries show; glow and k:
-// it is pointed at (its frame glows, its slots keep their plain ground, and it is k times its size, about its middle).
+// in the order they stand). lit: it is being read or written right now; ea: how much its entries show.
 // "the color arrays in the caches everywhere should have the 0, 1, 2 on them and something that communicates it's an
 // empty list vs the memory or cache is empty" (Erfan, 26 Dec): every slot carries its number, faint where it is free
 // and dark on an entry (as the lists in the image's pixels do), so a list with nothing in it still reads as a list:
@@ -49,9 +48,8 @@ function clCard(ctx, cx, top, s, b, a) {
 // the list is being read or written, some of the accent comes into it for that moment.
 const CL_SLOT = '#2B2A27';
 const clSlotFill = (lit, a) => mixHex(CL_SLOT, C.accent, 0.2 * lit, a);
-function clList(ctx, r, a, entries = [], { lit = 0, ea = 1, glow = 0, k = 1 } = {}) {
+function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
-  if (k !== 1) r = clGrow(r, k);
   const c = r[2] / 3, px = c * 0.5, cy = r[1] + r[3] / 2;
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
@@ -61,15 +59,9 @@ function clList(ctx, r, a, entries = [], { lit = 0, ea = 1, glow = 0, k = 1 } = 
     const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(CL_SLOT, clCol(e), ea, a); ctx.fill();
     wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, weight: 600, color: C.bg, a: 0.5 * a * ea, align: 'center' });
   });
-  const g = Math.max(lit, glow), fx = r[0] - 4, fy = r[1] - 4, fw = r[2] + 8, fh = r[3] + 8;
-  if (glow > 0.01) {   // pointed at: the glow goes outward only, so that the slots keep their plain ground and their numbers stay sharp
-    ctx.save(); rr(ctx, fx, fy, fw, fh, 7); ctx.rect(fx - 90, fy - 90, fw + 180, fh + 180); ctx.clip('evenodd');
-    ctx.shadowColor = hexA(C.accent, 0.95 * glow * a); ctx.shadowBlur = 34 * glow; ctx.lineWidth = 4.5; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, fx, fy, fw, fh, 7); ctx.stroke(); ctx.stroke(); ctx.restore();
-  }
   ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
-  ctx.lineWidth = 3 + 1.5 * g; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, fx, fy, fw, fh, 7); ctx.stroke(); ctx.restore();
+  ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
-const clGrow = (r, k) => [r[0] + (r[2] * (1 - k)) / 2, r[1] + (r[3] * (1 - k)) / 2, r[2] * k, r[3] * k];   // k times its size, about its middle
 // What a grid is told about the list in it: how much it is there, or that and what is in it ({ a, list, lit, ea }).
 const clHasOf = (has) => (typeof has === 'number' ? { a: has, list: [] } : { list: [], ...has });
 // The grid every cache has, the same size and at the same place in each: a name over the left end of a strip of

@@ -1,63 +1,89 @@
 // ---------- ordering and coherency: the two cards (beats 64 on) ----------
 // Erfan, 26 Dec: "what I want to get to is a view with two vertical cards, on the left ordering, on the right
-// coherency. with small description, under coherency it writes 'readers get the latest writes'. but it doesn't show
-// up immediately, I'm going to build up to it, and then play with it, go back and forth to other things."
-// The build-up, from his text: "coherency shows up in the title above" the caches picture (PS.cohT), then its line
-// beside it (PS.cohD); then "ordering comes from the left and now you have the two vertical cards" (PS.hub): the
-// caches picture, with that title and line, gets small and becomes the card on the right, and the Ordering card
-// comes in from the left. A card has its title, a line under it, and a small picture that plays: on the left the
-// three threads going through the lock one after the other; on the right the same turns with the list the same in
-// memory and in both caches, every write there at once. Later "green checkmark animation being checked next to the
-// titles" (PS.chk0, PS.chk1), and the cards step apart for the castle, whose flickering stops (PS.part,
-// PS.hubCastle, PS.fixed).
+// coherency. with small description ... but it doesn't show up immediately, I'm going to build up to it, and then
+// play with it, go back and forth to other things."
+// The build-up, from his text and notes of that day:
+// 64, 64b: "(here a static animation, with coherency written above, the threads inside working coherently and under
+//   the title 'Every read gets the latest write')", and: "before 65, the coherency thing should play and have similar
+//   structure, then when 65 ordering comes it's just pushed to the right. so in 64 as soon as coherency comes the
+//   camera setup should probably go away". So at 64 the camera view goes and the caches picture gets small and
+//   becomes a card in the middle of the stage (PS.hub), with "Coherency" written at its top (PS.cohT) and, at 64b,
+//   its line under that (PS.cohD); in it the threads work coherently, again and again (cohLoopRun).
+// 65: "So the lock was only half of the story. It gave us ordering: it decides whose turn it is (maybe some
+//   animation here, focus on ordering coherency is out of focus temporarily and arrow from thread to thread, caches
+//   are not shown)". The Coherency card is pushed to the right (PS.pair) and loses its colour for now (PS.dimC); the
+//   Ordering card comes in from the left: the three threads over memory, no caches, through the lock one after the
+//   other, a large 1, 2, 3 over them and an arrow from each to the next.
+// 65b: "The other half is coherency": that card gets its colour back and is picked out (PS.hubLit).
+// 69: "green checkmark animation being checked next to the titles" (PS.chk0, PS.chk1); the cards step apart for the
+//   castle (PS.part, PS.hubCastle), and "make the castle not flicker as soon as the second checkmark hits and then
+//   start the camera to orbit it" (PS.fixed).
 const HUB = {
   card: [700, 780],                                   // a card, at its own size
   at: [[240, 112], [980, 112]],                       // side by side: ordering, coherency (left, top)
+  alone: 610,                                         // the Coherency card's left edge while it is the only one: the middle of the stage
   apart: [[40, 255, 0.68], [1404, 255, 0.68]],        // stepped apart (left, top, scale), the castle between them
-  castle: [520, 150, 880, 740],
+  castle: [520, 150, 880, 740], opacity: 11, orbit: [0.9, 1.6],   // the castle between them: its pieces' opacity in percent ("use less opacity value so transparency is more visible"); when the camera sets off after the flickering stops, and how long it takes to get up to speed
   titleY: 100, lineY: 158, pic: [28, 200, 644, 552],  // in a card: the title's and the line's baselines, the picture's room
-  names: ['Ordering', 'Coherency'], lines: ['threads take turns', 'readers get the latest writes'],   // the second line is Erfan's; the first is Claude's, to stand beside it
+  names: ['Ordering', 'Coherency'], lines: ['memory operations in correct order', 'Every read gets the latest write'],   // both Erfan's (the first: "because I want it to later include atomic operations as well and acquire release and how they define memory operations")
   ordBox: [574, 180, 1286, 676],                      // what the three cards over the old memory block take of the stage
-  T: 9.4, turn: 2.5,                                  // the pictures' loop, and a thread's turn in it
-  title: [112, 46, 28],                               // the title above the caches picture: its baseline, its size, the size of the line beside it
+  turn: 4.2, T: 0.3 + 3 * 4.2 + 2.1,                  // a thread's turn in the pictures' loop, and the loop
 };
 // what the caches picture takes of the stage
 function hubCachesBox() { const G = clPlanGeo(TH.card.cx, TH.tier.top, TH.tier.s, TH.tier.over, TH.tier.lane); return [G.mem[0], G.sm[0][1], G.mem[2], G.mem[1] + G.mem[3] + 16 - G.sm[0][1]]; }
-// Where everything is this frame, or null while there are no cards: each card (left, top, scale), how far the
-// Ordering card is in and the frames are there, and where a stage picture goes to stand in its card's room (a stage
-// point q goes to t + k * q). The caches picture is on its way there from the stage itself (mv).
+// Where everything is this frame, or null while there is no card: each card (left, top, scale), how far the Ordering
+// card is in and the Coherency card's frame is there, and where a stage picture goes to stand in its card's room (a
+// stage point q is drawn at t + k * q); mv: how far the caches picture is on its way there.
 function hubNow() {
   const h = clamp(PS.hub, 0, 1); if (h <= 0.001) return null;
-  const p = smooth(clamp(PS.part, 0, 1)) * (LEGO.state === 'ready' ? 1 : 0);   // no castle to stand between them: they stay side by side
-  const cards = [0, 1].map((i) => { const a = HUB.at[i], b = HUB.apart[i]; return [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(1, b[2], p)]; });
+  const pr = smooth(clamp(PS.pair, 0, 1)), p = smooth(clamp(PS.part, 0, 1)) * (LEGO.state === 'ready' ? 1 : 0);   // no castle to stand between them: they stay side by side
+  const side = [HUB.at[0], [lerp(HUB.alone, HUB.at[1][0], pr), HUB.at[1][1]]];   // the Coherency card is pushed to the right as the Ordering card comes
+  const cards = [0, 1].map((i) => { const a = side[i], b = HUB.apart[i]; return [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(1, b[2], p)]; });
   const pic = (i, box) => { const k = Math.min(HUB.pic[2] / box[2], HUB.pic[3] / box[3]), [cx, cy, s] = cards[i]; return { k: s * k, tx: cx + s * (HUB.pic[0] + (HUB.pic[2] - box[2] * k) / 2 - box[0] * k), ty: cy + s * (HUB.pic[1] + (HUB.pic[3] - box[3] * k) / 2 - box[1] * k) }; };
-  const mv = smooth(seg(h, 0, 0.8, linear)), co = pic(1, hubCachesBox()), in0 = smooth(seg(h, 0.3, 1, linear));
-  return { h, mv, cards, in0, frame: seg(h, 0.5, 0.95), slide: -(1 - in0) * 780, ord: pic(0, HUB.ordBox), co: { k: lerp(1, co.k, mv), tx: lerp(0, co.tx, mv), ty: lerp(0, co.ty, mv) } };
+  const in0 = smooth(seg(clamp(PS.pair, 0, 1), 0.15, 1, linear));
+  return { h, mv: smooth(seg(h, 0, 0.85, linear)), cards, in0, frame: seg(h, 0.5, 0.95), slide: -(1 - in0) * 820, ord: pic(0, HUB.ordBox), co: pic(1, hubCachesBox()) };
 }
+// Where the caches picture stands (a stage point q is drawn at t + k * q): on the stage as it is, then on its way
+// into its card's room.
+function hubPicture(hb) { return hb ? { k: lerp(1, hb.co.k, hb.mv), tx: lerp(0, hb.co.tx, hb.mv), ty: lerp(0, hb.co.ty, hb.mv) } : { k: 1, tx: 0, ty: 0 }; }
 // The pictures' loop: the three threads take their turns, from the left (blue, pink, yellow). u(i): how far the i-th
 // to go is in its turn; a: the lists are there (they come at the loop's start and go shortly before its end).
 function hubTurns(t) {
   const tt = ((t % HUB.T) + HUB.T) % HUB.T;
   return { u: (i) => clamp((tt - 0.3 - i * HUB.turn) / HUB.turn, 0, 1), a: seg(tt, 0, 0.3) * (1 - seg(tt, HUB.T - 0.7, HUB.T - 0.25)) };
 }
-// Ordering: through the lock one at a time, each reading what the ones before it stored (lockRun), numbered 1, 2, 3.
+// Ordering: through the lock one at a time, each reading what the ones before it stored (lockRun). Their numbers and
+// the arrows between them are hubBehind's.
 function ordLoopRun(t) {
   const { u, a } = hubTurns(t);
-  return { ...lockRun([0, 1, 2].map((i) => 3 * seg(u(i), 0.06, 0.9, linear)), { memA: a, icons: 1, a }), nums: [1, 1, 1] };
+  return lockRun([0, 1, 2].map((i) => 3 * seg(u(i), 0.06, 0.9, linear)), { memA: a, icons: 1, a });
 }
-// Coherency: the same turns in the caches picture; when a thread stores, the list is the new one in memory and in
-// both caches at once.
+// Coherency: "the threads inside working coherently". The same turns in the caches picture, where each cache holds
+// the list. A thread reads the list out of its own cache, adds itself, and stores; the write goes straight on to
+// memory, and from memory into the other cache. So the next thread's read, out of its cache, gets the latest write,
+// and the list ends with all three.
 function cohLoopRun(t, fade = 1) {
-  const { u, a } = hubTurns(t), inside = [0, 0, 0], released = [0, 0, 0], trace = [-1, -1, -1], lockLine = [null, null, null]; let list = [], flash = 0;
+  const { u, a } = hubTurns(t), prog = [0, 0, 0], snap = [[], [], []], inside = [0, 0, 0], released = [0, 0, 0], trace = [-1, -1, -1], lockLine = [null, null, null], req = [], wb = [], up = [];
+  const l1 = [[], []], lit = [0, 0, 0]; let list = [], mem = [];   // lit: the list in cache 0, in cache 1, in memory
   TH_ORDER.forEach((b, i) => {
-    const v = u(i); if (v >= 0.84) list = [...list, b].sort((x, y) => x - y);   // its store lands at 0.84 of its turn
-    inside[b] = seg(v, 0, 0.05) * (1 - seg(v, 0.93, 0.98)); released[b] = seg(v, 0.93, 0.98) * a;
-    if (v > 0 && v < 0.98) { if (v < 0.12) lockLine[b] = 'b'; else if (v >= 0.86) lockLine[b] = 'e'; else trace[b] = Math.min(2, Math.floor((v - 0.12) / (0.74 / 3))); }
-    flash = Math.max(flash, seg(v, 0.82, 0.84) * (1 - seg(v, 0.84, 1)));
+    const v = u(i), own = i === 0 ? 0 : 1, other = 1 - own, now = [...list, b].sort((x, y) => x - y), fl = (at, d = 0.07) => seg(v, at - 0.01, at) * (1 - seg(v, at, at + d));   // blue has a cache of its own; pink and yellow share the other
+    snap[b] = list;
+    prog[b] = seg(v, 0.14, 0.3, linear) + seg(v, 0.3, 0.5, linear) + seg(v, 0.5, 0.66, linear);
+    inside[b] = seg(v, 0, 0.05) * (1 - seg(v, 0.93, 0.97)); released[b] = seg(v, 0.93, 0.97) * a;
+    if (v > 0 && v < 0.97) { if (v < 0.08) lockLine[b] = 'b'; else if (v >= 0.66) lockLine[b] = 'e'; }
+    const asking = v >= 0.08 && v < 0.14; if (asking) req.push({ b, u: seg(v, 0.08, 0.14, linear), mem: false });   // its read asks its cache, and the list is there
+    trace[b] = asking ? 0 : prog[b] > 0.003 && prog[b] < 3 ? clamp(Math.ceil(prog[b]) - 1, 0, 2) : -1;
+    if (prog[b] >= 2.9) l1[own] = now;                                                                                    // its store, in its cache
+    if (v > 0.66 && v < 0.8) wb.push({ k: own, list: now, u: smooth(seg(v, 0.66, 0.8, linear)), a: seg(v, 0.66, 0.69) });   // straight on to memory
+    if (v >= 0.8) mem = now;
+    if (v > 0.8 && v < 0.92) up.push({ k: other, list: now, u: smooth(seg(v, 0.8, 0.92, linear)), a: seg(v, 0.8, 0.83) });  // and from there into the other cache
+    if (v >= 0.92) l1[other] = now;
+    lit[own] = Math.max(lit[own], fl(0.645)); lit[2] = Math.max(lit[2], fl(0.8)); lit[other] = Math.max(lit[other], fl(0.92));
+    if (v >= 1) list = now;
   });
   const any = Math.max(...inside);
-  return { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: inside.map((w) => 1 - 0.55 * (any - w)), inside, released, lockLine, trace, lock: 1, icons: 1, a,
-    ex: { mem: list, memLit: flash * fade, l1: [list, list], l1A: [1, 1], l1Lit: [flash * fade, flash * fade], hit: [true, true, true], req: [], wb: [], a: a * fade } };
+  return { prog, snap, mem: [], dim: inside.map((w) => 1 - 0.55 * (any - w)), inside, released, lockLine, trace, lock: 1, icons: 1, a,
+    ex: { mem, memLit: lit[2] * fade, l1, l1A: [1, 1], l1Lit: [lit[0] * fade, lit[1] * fade], hit: [true, true, true], req, wb, up, a: a * fade } };
 }
 // A green check in a ring, drawn: the ring first, then the tick (p: 0 to 1).
 function hubCheck(ctx, cx, cy, r, p, a = 1) {
@@ -74,59 +100,73 @@ function hubCheck(ctx, cx, cy, r, p, a = 1) {
   }
   ctx.restore();
 }
-// A card's title with its check (chk: how far the check is drawn; the title makes room for it), and its line.
-// (cx, ty, ly): the middle, and the two baselines; k: the size (1 in a card at its own size).
-function hubHeader(ctx, i, cx, ty, ly, k, { title = 1, line = 1, chk = 0, a = 1, lineX = cx, linePx = 30 * k } = {}) {
+// A card's title with its check (chk: how far the check is drawn; the title makes room for it), and its line under
+// it. (cx, ty, ly): the middle, and the two baselines; k: the title's size (1 in a card at its own size).
+function hubHeader(ctx, i, cx, ty, ly, k, { title = 1, line = 1, chk = 0, a = 1, linePx = 30 * k } = {}) {
   const px = 58 * k, r = 25 * k, room = (2 * r + 18 * k) * smooth(seg(chk, 0, 0.3));
   ctx.save(); ctx.globalAlpha *= a;
   const w = writeText(ctx, HUB.names[i], cx + room / 2, ty, title, { px, weight: 600, family: SERIF, align: 'center' });
   hubCheck(ctx, cx + room / 2 - w / 2 - 18 * k - r, ty - px * 0.3, r, chk);
-  writeText(ctx, HUB.lines[i], lineX, ly, line, { px: linePx, family: SANS, color: C.fg2, align: 'center' });
+  writeText(ctx, HUB.lines[i], cx, ly, line, { px: linePx, family: SANS, color: C.fg2, align: 'center' });
   ctx.restore();
 }
-// Behind the caches picture: the two cards' panels, and the Ordering card's picture.
+// Behind the caches picture: the two cards' panels, and the Ordering card's picture with its arrows.
 function hubBehind(ctx, hb) {
   const t = loopT('hub'), lit = clamp(PS.hubLit, 0, 1), [cw, ch] = HUB.card;
   hb.cards.forEach(([x, y, s], i) => {
     const a = i === 0 ? hb.in0 : hb.frame; if (a <= 0.003) return;
-    ctx.save(); ctx.translate(x + (i === 0 ? hb.slide : 0), y); ctx.scale(s, s); ctx.globalAlpha *= i === 0 ? 1 - 0.5 * lit : 1;
+    ctx.save(); ctx.translate(x + (i === 0 ? hb.slide : 0), y); ctx.scale(s, s);
     rr(ctx, 0, 0, cw, ch, 18); ctx.fillStyle = hexA(C.bg, a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();   // the stage's own ground inside, so the pictures look as they did on it
-    if (i === 1 && lit > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.7 * lit); ctx.shadowBlur = 30 * lit; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, lit * a); rr(ctx, 0, 0, cw, ch, 18); ctx.stroke(); ctx.restore(); }   // "It's about coherency": that card is picked out
+    if (i === 1 && lit > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.7 * lit); ctx.shadowBlur = 30 * lit; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, lit * a); rr(ctx, 0, 0, cw, ch, 18); ctx.stroke(); ctx.restore(); }   // "The other half is coherency": that card is picked out
     ctx.restore();
   });
   if (hb.in0 <= 0.003) return;
-  ctx.save(); ctx.globalAlpha *= 1 - 0.5 * lit; ctx.translate(hb.slide + hb.ord.tx, hb.ord.ty); ctx.scale(hb.ord.k, hb.ord.k);
+  const o = hb.ord, K = TH.card, at = (qx, qy) => [hb.slide + o.tx + o.k * qx, o.ty + o.k * qy];   // a stage point of the ordering picture, on its card
+  ctx.save(); ctx.translate(hb.slide + o.tx, o.ty); ctx.scale(o.k, o.k);
   thDraw(ctx, { a: hb.in0, in: 1, pool: 1, frag: [1, 1, 1], all: 1, focus: 1, cards: 1, run: ordLoopRun(t), low: 1, side: 1, time: t, rule: false, listA: 1 });
   ctx.restore();
+  // "arrow from thread to thread", and "the numbers 1 2 3 need to be larger and more visible and arrows between
+  // threads": over each thread a large badge with its number, in its colour, and an arrow from each badge to the next.
+  // The badge of the thread whose turn it is stands out; an arrow is there faintly, and is drawn over brightly as the
+  // turn passes along it
+  const { u, a } = hubTurns(t), [cx0, cy0, s] = hb.cards[0], xs = [0, 1, 2].map((n) => at(K.cx + (n - 1) * (K.w + K.gap), 0)[0]), y = cy0 + s * 254, r = 31 * s;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha *= hb.in0;
+  [0, 1].forEach((i) => {
+    const P0 = [xs[i] + r + 12 * s, y], P2 = [xs[i + 1] - r - 14 * s, y], P1 = [(P0[0] + P2[0]) / 2, y - 30 * s], pass = seg(Math.max(u(i) - 0.9, u(i + 1) * 0.4) / 0.14, 0, 1, linear) * a;
+    const stroke = (to, col, al, w) => { if (al <= 0.003 || to <= 0) return; ctx.strokeStyle = hexA(col, al); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); for (let n = 1; n <= 24; n++) { const q = quad(P0, P1, P2, (to * n) / 24); ctx.lineTo(q[0], q[1]); } ctx.stroke(); };
+    const head = (col, al) => { if (al <= 0.003) return; const e = quad(P0, P1, P2, 1), b = quad(P0, P1, P2, 0.9), ang = Math.atan2(e[1] - b[1], e[0] - b[0]), L = 20 * s; ctx.fillStyle = hexA(col, al); ctx.beginPath(); ctx.moveTo(e[0] + 6 * s * Math.cos(ang), e[1] + 6 * s * Math.sin(ang)); ctx.lineTo(e[0] - L * Math.cos(ang - 0.44), e[1] - L * Math.sin(ang - 0.44)); ctx.lineTo(e[0] - L * Math.cos(ang + 0.44), e[1] - L * Math.sin(ang + 0.44)); ctx.closePath(); ctx.fill(); };
+    stroke(1, C.fg2, 0.4, 3.5 * s); head(C.fg2, 0.4 * (1 - seg(pass, 0.85, 1)));
+    stroke(smooth(pass), C.fg, seg(pass, 0, 0.1), 4.5 * s); head(C.fg, seg(pass, 0.85, 1));
+  });
+  TH_ORDER.forEach((b, i) => { const on = seg(u(i), 0, 0.05) * (1 - seg(u(i), 0.95, 1)) * a; wBadge(ctx, xs[i], y, r, TQ.cols[TH.band[b]], i + 1, lerp(0.62, 1, on), 1 + 0.14 * on); });
+  ctx.restore();
 }
-// Over it: the titles, their lines and checks, and the castle between the cards. Before there are cards, the title
-// "Coherency" stands above the caches picture (cx0: that picture's middle) with its line beside it; as the picture
-// becomes the card they go to their places on it.
-function hubFront(ctx, hb, cx0) {
-  const [ty0, px0, lpx0] = HUB.title, mv = hb ? hb.mv : 0;
-  if (PS.cohT > 0.003) {
-    font(ctx, px0, 600, SERIF); const wT = ctx.measureText(HUB.names[1]).width; font(ctx, lpx0, 500, SANS); const wL = ctx.measureText(HUB.lines[1]).width;
-    const gap = 30, on = clamp(PS.cohD, 0, 1) > 0 ? 1 : 0, group = wT + on * smooth(seg(PS.cohD, 0, 0.25)) * (gap + wL), x0 = cx0 - group / 2;   // the title makes room as its line starts to be written
-    const from = { cx: x0 + wT / 2, ty: ty0, lx: x0 + wT + gap + wL / 2, ly: ty0 - 3, k: px0 / 58, lpx: lpx0 };
-    const c = hb ? hb.cards[1] : [0, 0, 1], to = { cx: c[0] + c[2] * HUB.card[0] / 2, ty: c[1] + c[2] * HUB.titleY, lx: c[0] + c[2] * HUB.card[0] / 2, ly: c[1] + c[2] * HUB.lineY, k: c[2], lpx: 30 * c[2] };
-    const L = (key) => lerp(from[key], to[key], mv);
-    hubHeader(ctx, 1, L('cx'), L('ty'), 0, L('k'), { title: PS.cohT, line: 0, chk: PS.chk1 });
-    // the line does not travel (it would cross the title): it goes where it stood beside the title, and comes under it on the card
-    [[from, 1 - seg(mv, 0, 0.3)], [to, seg(mv, 0.62, 1)]].forEach(([at, a]) => writeText(ctx, HUB.lines[1], at.lx, at.ly, PS.cohD, { px: at.lpx, family: SANS, color: C.fg2, align: 'center', alpha: a }));
-  }
+// Over it: the titles, their lines and checks, the castle between the cards, and what is out of focus losing its
+// colour.
+function hubFront(ctx, hb) {
   if (!hb) return;
-  const [x, y, s] = hb.cards[0];
-  hubHeader(ctx, 0, x + hb.slide + s * HUB.card[0] / 2, y + s * HUB.titleY, y + s * HUB.lineY, s, { chk: PS.chk0, a: hb.in0 * (1 - 0.5 * clamp(PS.hubLit, 0, 1)) });
-  // "we get rid of the flickering": the castle between the cards, as the page's MLAB without an interlock draws it
-  // (it flickers on a GPU that runs its fragments together), and then steady. The page has no interlock to draw the
-  // real fix with, so the steady castle is ordinary blending, sorted for this view.
+  hb.cards.forEach(([x, y, s], i) => hubHeader(ctx, i, x + (i === 0 ? hb.slide : 0) + (s * HUB.card[0]) / 2, y + s * HUB.titleY, y + s * HUB.lineY, s,
+    i === 0 ? { chk: PS.chk0, a: hb.in0 } : { title: PS.cohT, line: PS.cohD, chk: PS.chk1 }));
+  // The castle between the cards, as the page's MLAB without an interlock draws it (it flickers on a GPU that runs
+  // its fragments together); from the moment the second check is drawn it is steady, and then the camera goes round
+  // it. The page has no interlock to draw the real fix with, so the steady castle is ordinary blending, sorted for
+  // the view it is seen from.
   const ca = clamp(PS.hubCastle, 0, 1);
   if (ca > 0.003 && LEGO.state === 'ready') {
-    const fixed = PS.fixed > 0.5;
-    drawLego(ctx, HUB.castle, { mode: fixed ? 'sorted' : 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: ca, behind: C.bg });
+    const fixed = PS.fixed > 0.5, ft = fixed ? Math.max(0, loopT('fixed') - HUB.orbit[0]) : 0, ramp = HUB.orbit[1], turned = PRES_LEGO.rate * (ft < ramp ? (ft * ft) / (2 * ramp) : ft - ramp / 2);   // the camera gets up to speed gently
+    drawLego(ctx, HUB.castle, { mode: fixed ? 'sorted' : 'racy', yaw: LEGO.VIEW0.yaw + turned, reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: HUB.opacity, a: ca, behind: C.bg });
     // its picture's ground is not quite the stage's: the edges of its box go over into the stage
     const r = HUB.castle, m = 46, strip = (x0, y0, x1, y1, bx, by, bw, bh) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, hexA(C.bg, ca)); g.addColorStop(1, hexA(C.bg, 0)); ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh); };
     strip(r[0], 0, r[0] + m, 0, r[0] - 1, r[1] - 1, m + 1, r[3] + 2); strip(r[0] + r[2], 0, r[0] + r[2] - m, 0, r[0] + r[2] - m, r[1] - 1, m + 1, r[3] + 2);
     strip(0, r[1], 0, r[1] + m, r[0] - 1, r[1] - 1, r[2] + 2, m + 1); strip(0, r[1] + r[3], 0, r[1] + r[3] - m, r[0] - 1, r[1] + r[3] - m, r[2] + 2, m + 1);
   }
+  // out of focus ("when I say focus on something try to decolor other things as well"): a card loses its colour and steps back
+  [[0, 0], [1, clamp(PS.dimC, 0, 1)]].forEach(([i, d]) => {
+    if (d <= 0.003) return;
+    const [cx, cy, cs] = hb.cards[i], bx = cx + (i === 0 ? hb.slide : 0) - 3, by = cy - 3, bw = HUB.card[0] * cs + 6, bh = HUB.card[1] * cs + 6, ga = ctx.globalAlpha;
+    ctx.save(); rr(ctx, bx, by, bw, bh, 20 * cs); ctx.clip();
+    ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = ga * 0.92 * d; ctx.fillStyle = '#808080'; ctx.fillRect(bx, by, bw, bh);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga * 0.5 * d; ctx.fillStyle = C.bg; ctx.fillRect(bx, by, bw, bh);
+    ctx.restore();
+  });
 }

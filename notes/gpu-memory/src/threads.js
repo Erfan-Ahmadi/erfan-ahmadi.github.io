@@ -26,6 +26,7 @@ const TH = {
   // dots of a write that is not in memory yet ("closer to the cache maybe on the vertical line and more dots")
   tier: { s: 0.95, top: 140, over: 16, lane: 128 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
+  ring: '#F2646A',                                         // the red of the dashed circle round what he is talking about (a red that is not the pink thread's)
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
 let TH_FRAGS = null;
@@ -247,14 +248,13 @@ function thDraw(ctx, q) {
     let at = null, planS = null; const post = [];   // post: what is drawn after everything, over the focus's veil too
     if (planA > 0.003) {
       const cp = clamp(q.copies || 0, 0, 1), X = R.ex, ea = q.full ?? 1, cA = q.copyA ?? 1;
-      // "have animations for highlighting the two when I point to them": the two versions of the list are picked out
-      // together (q.both: both glow, and a ripple goes out from each, once), then he points at one (q.hl: the list in
-      // blue's cache, the list in memory): it grows a little, glows, and ripples go out from it for as long as it is
-      // pointed at. No dashed frame here: round a list in a cache it ran through the cache's name
-      const both = clamp(q.both || 0, 0, 1), hl = [0, 1, 2].map((i) => smooth(clamp((q.hl || [])[i] || 0, 0, 1))), breath = 0.86 + 0.14 * Math.sin(q.time * 2.6);   // hl: the list in blue's cache, the one in memory, the one in the other cache
-      const point = [hl[0], hl[2], hl[1]].map((v, i) => { const b = i === 1 ? 0 : smooth(seg(both, 0, 0.35)); return { glow: Math.max(0.8 * b, v) * breath, k: 1 + 0.05 * Math.max(b, v) + 0.1 * v }; });   // blue's cache, the other cache, memory
+      // "have animations for highlighting the two when I point to them", and then, of the glow that did it first: "I
+      // don't need glow effect I need a red dashed circle or something when I'm talking about them". So what he talks
+      // about is circled in red dashes: the two versions of the list together (q.both), then one (q.hl: the list in
+      // blue's cache, the one in memory, the one in the other cache). The circles are drawn further down
+      const both = smooth(clamp(q.both || 0, 0, 1)), hl = [0, 1, 2].map((i) => smooth(clamp((q.hl || [])[i] || 0, 0, 1)));
       const S = X
-        ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a, ...point[2] }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k], ...point[k] })) }
+        ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
       planS = S;
       ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.42, 0.72))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
@@ -286,12 +286,12 @@ function thDraw(ctx, q) {
           ctx.stroke(); ctx.restore();
           pts.forEach(([x, y, r, a], i) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, pa * a * (0.26 + 0.74 * Math.max(0, Math.sin(q.time * 4.6 - i * 0.75)) ** 0.8)); ctx.fill(); });
         }
-        // the ripples from a list that is pointed at: its frame's shape going outward and fading (u: how far one is)
-        const ripple = (r, u, a) => { if (a <= 0.003 || u <= 0 || u >= 1) return; const m = 4 + 44 * (1 - (1 - u) ** 2); ctx.lineWidth = 1.5 + 3 * (1 - u); ctx.strokeStyle = hexA(C.accent, 0.85 * a * seg(u, 0, 0.1) * (1 - u) ** 1.4); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 7 + m * 0.6); ctx.stroke(); };
-        [[at.l1[0], hl[0], point[0].k, 1], [at.mem, hl[1], point[2].k, 1], [at.l1[1], hl[2], point[1].k, 0]].forEach(([r, v, k, two]) => post.push(() => {
-          if (two) ripple(clGrow(r, k), seg(both, 0.15, 1, linear), planA * X.a * (1 - v));   // "two versions": once, from both
-          if (v > 0.003) for (let n = 0; n < 2; n++) ripple(clGrow(r, k), ((q.hlT || 0) / 1.5 + n * 0.5) % 1, planA * X.a * v);   // pointed at: again and again
-        }));
+        // the red dashed circles: drawn round, then their dashes go round slowly. Round a cache it takes the whole
+        // strip of cells with its name (a circle close round the list alone would run through that name); round the
+        // list in memory, the same size
+        const circle = (cx, cy, p) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, 70, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };
+        const strip = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2 - 17];   // the middle of a cache's strip and name, from where its list is (a little higher: clear of the name on one side and of the SM's lower edge on the other)
+        circle(...strip(at.l1[0]), Math.max(both, hl[0])); circle(...clMid(at.mem), Math.max(both, hl[1])); circle(...strip(at.l1[1]), hl[2]);
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }
