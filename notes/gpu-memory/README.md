@@ -153,7 +153,7 @@ Known clash: the first transparency picture of the intro has four quads, one of 
 
 ## Not built yet
 
-- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21, 39 and 41 are presses that change nothing yet. Where the page does something at a press because the next animation needs it, or in a way the script does not spell out (beats 27b, 30, 31, 32, 35b, 35e, 36b, 38, 40, 41, 42, 44, 46, 48, 49, 50, 51 and 63 to 75c), the script says so after `Built:`.
+- The animations the script leaves to be filled in: beats 4b, 6b, 6c, 8f to 8h, 9, 20, 21, 39 and 41 are presses that change nothing yet. Where the page does something at a press because the next animation needs it, or in a way the script does not spell out (beats 27b, 30, 31, 32, 33d, 35b, 35e, 36b, 38, 40, 41, 42, 43, 44, 46, 48, 49, 50, 51 and 63 to 75c), the script says so after `Built:`.
 - Beats 3b, 8b and 8c were drawn for the transparency picture's array. With the castle in the card, what hung off that array hangs off the middle of the card's lower edge.
 
 - The end's comments (see `src/outro.js` above).

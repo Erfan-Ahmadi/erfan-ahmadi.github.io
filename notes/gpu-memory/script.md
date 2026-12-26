@@ -85,21 +85,21 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **29.** [Continue the rays here, and show the order.]
 > So what do we do when every pixel needs to blend the colors in a different order?
 
-**30.** [Then move them to their place in the array, once the array shows up. When the image transforms into the array thing, the small writing above it says "color arrays". A subtle 0, 1, 2 is written in these color lists: in the slots, and on the entries too (design B on the bench). Built: the screen grows and the 3D view makes way, an empty list comes into every pixel, the rays' numbered dots go into their two pixels' lists, and then the objects and the rays go.]
+**30.** [Then move them to their place in the array, once the array shows up. When the image transforms into the array thing, the small writing above it says "color arrays". A subtle 0, 1, 2 is written in these color lists: in the slots, and on the entries too (design B on the bench). In 29 to 30 the camera setup becomes empty after the colors move to the per-pixel array: it should remain, and be consistent with what's there on the color array. Built: the screen grows and the 3D view makes way, an empty list comes into every pixel, and the rays' numbered dots go into their two pixels' lists. The three objects and the two rays stay in the camera view: the lists hold all three colors, for those two pixels.]
 > The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean.
 
 (Beats 29b to 29h became 27b to 27h; their old numbers are not used again.)
 
-**31.** [Animation of what is said. Built: the two lists filled from the rays are cleared first, so that no stale data shows.]
+**31.** [Animation of what is said. Built: the two lists filled from the rays are cleared first, so that no stale data shows; with them the two rays, yellow and pink go from the camera view, which keeps blue: what the lists are about to hold.]
 > Blue pixels show up and insert themselves into the first position in the list,
 
-**32.–32c.** [Describe yellow like we did for pink, and explain it: highlight the ones that insert differently, and everything. For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying. Built: at 32, where a pixel's list is still empty, yellow goes straight in.]
+**32.–32c.** [Describe yellow like we did for pink, and explain it: highlight the ones that insert differently, and everything. For these two scenarios, highlight the pixels I'm talking about and grey out the rest, to focus on what I'm saying. At 32b and 32c, and similar animations after, the section for the pixels we're highlighting is also highlighted on the camera setup on the left, on the geometry itself. Built: at 32, where a pixel's list is still empty, yellow goes straight in. At 32b and 32c the part of the yellow quad that the picked-out pixels see is picked out on the quad in the camera view, a patch a pixel.]
 > and when yellow shows up... [32b] for some pixels it inserts in the beginning, where it's sitting in front of blue, [32c] and for others it inserts itself at the end, where it's sitting behind blue.
 
-**33.–33e.** [The pink one should also say something, and show something similar to specializing for yellow: highlight the pixels I'm talking about and grey out the rest.]
-> Similarly for pink: [33d] for some pixels it inserts in the beginning, where it's sitting in front of the others, [33e] and for others it inserts itself at the end, where it's sitting behind everything else.
+**33.–33d.** [The pink one should also say something, and show something similar to specializing for yellow: highlight the pixels I'm talking about and grey out the rest. 32e is a bit unnecessary, remove it. Built: Claude read "32e" as 33e, pink's second group (there is no 32e). It is no press any more: at 33d the pixels where pink is in front are picked out and it goes to the beginning, and then, on the same press, those where it is behind everything, and it goes to the end. On the pink quad in the camera view the same two parts are picked out in turn.]
+> Similarly for pink: [33d] for some pixels it inserts in the beginning, where it's sitting in front of the others, and for others it inserts itself at the end, where it's sitting behind everything else.
 
-(Beats 33b and 33c were pink's two scenarios, which are yellow's now; their numbers are not used again.)
+(Beats 33b and 33c were pink's two scenarios, which are yellow's now; 33e was pink's second group. Their numbers are not used again.)
 
 **34.** [Blend, and turn the array into the final image. It should just go together, and the final color appear at once, rather than incremental merging. It should render as highest resolution: not step by step increasing resolution, it fades to the highest resolution quickly, and the grid fades away. I don't want it to look blocky, I want it to look correct.]
 > Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image.
@@ -137,7 +137,7 @@ Suggested: "This is nothing new", you might say here. [40b] "This race condition
 **42.** [The pseudo code adds a different color thing around the code: beginPixelLock() and endPixelLock(). Built: the aside closes and memory is empty again.]
 > We basically added a lock around this process, so that only one thread accesses the array at a time.
 
-**43.** [Add a lock and unlock icon: the original lock thing, with the icons the same size.]
+**43.** [Add a lock and unlock icon: the original lock thing, with the icons the same size. After the pixel interlocks are there, I want the numbers and arrows to show up as well. Also, when something is disabled or greyed out, I want it to have a lock picture on it. Built: once the icons are there, a large 1, 2, 3 comes in over the three cards, one after the other, with an arrow from each to the next; in the walk that follows the number of the thread whose turn it is stands out and the arrow is drawn over as the turn passes. From here on, wherever the lock is in the picture, a thread's card that is greyed because another thread is in the lock wears a shut padlock (Claude's reading of "something disabled": the threads; nothing else that is greyed gets one).]
 > In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time.
 
 **44.–44i.** [Continue what we did before, but make each step navigable; no repeat of what happens. When yellow is inserting, an animation pushes pink to the other slot. Built: with yellow at the far right they go from the left, blue, pink, then yellow, so that yellow inserts in the middle.]

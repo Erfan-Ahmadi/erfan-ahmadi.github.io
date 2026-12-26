@@ -69,6 +69,26 @@ function thPadlock(ctx, x, y, s, open, col, a) {
   const k = s / S;
   ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x - R * k, y - R * k, 2 * R * k, 2 * R * k); ctx.restore();
 }
+// The order the threads go in, over their cards: for each a large badge with its number, in its colour, and an arrow
+// from each badge to the next ("the numbers 1 2 3 need to be larger and more visible and arrows between threads").
+// xs: the badges' middles, in the order the threads go; on[i]: it is that thread's turn (its badge stands out);
+// pass[i]: the turn has gone along the arrow from i to the next (drawn over brightly); show: how far each is in, when
+// they come one after the other (badge, arrow, badge, arrow, badge).
+function thOrderMarks(ctx, xs, y, r, on, pass, show = [1, 1, 1, 1, 1], a = 1) {
+  if (a <= 0.003) return;
+  const s = r / 31;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha *= a;
+  [0, 1].forEach((i) => {
+    const sh = clamp(show[2 * i + 1], 0, 1); if (sh <= 0.003) return;
+    const P0 = [xs[i] + r + 12 * s, y], P2 = [xs[i + 1] - r - 14 * s, y], P1 = [(P0[0] + P2[0]) / 2, y - 30 * s], ps = clamp(pass[i], 0, 1);
+    const stroke = (to, col, al, w) => { if (al <= 0.003 || to <= 0) return; ctx.strokeStyle = hexA(col, al); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); for (let n = 1; n <= 24; n++) { const q = quad(P0, P1, P2, (to * n) / 24); ctx.lineTo(q[0], q[1]); } ctx.stroke(); };
+    const head = (col, al) => { if (al <= 0.003) return; const e = quad(P0, P1, P2, 1), b = quad(P0, P1, P2, 0.9), ang = Math.atan2(e[1] - b[1], e[0] - b[0]), L = 20 * s; ctx.fillStyle = hexA(col, al); ctx.beginPath(); ctx.moveTo(e[0] + 6 * s * Math.cos(ang), e[1] + 6 * s * Math.sin(ang)); ctx.lineTo(e[0] - L * Math.cos(ang - 0.44), e[1] - L * Math.sin(ang - 0.44)); ctx.lineTo(e[0] - L * Math.cos(ang + 0.44), e[1] - L * Math.sin(ang + 0.44)); ctx.closePath(); ctx.fill(); };
+    stroke(smooth(sh), C.fg2, 0.4, 3.5 * s); head(C.fg2, 0.4 * seg(sh, 0.85, 1) * (1 - seg(ps, 0.85, 1)));
+    stroke(smooth(ps), C.fg, seg(ps, 0, 0.1), 4.5 * s); head(C.fg, seg(ps, 0.85, 1));
+  });
+  TH_ORDER.forEach((b, i) => { const sh = clamp(show[2 * i], 0, 1), o = clamp(on[i], 0, 1); if (sh > 0.003) wBadge(ctx, xs[i], y, r, TQ.cols[TH.band[b]], i + 1, lerp(0.62, 1, o) * Math.min(1, sh * 2), (1 + 0.14 * o) * backOut(sh)); });
+  ctx.restore();
+}
 // A key: a ring, a shaft, two teeth. (x, y) is its middle.
 function thKey(ctx, x, y, s, col, a) {
   if (a <= 0.003) return;
@@ -235,6 +255,19 @@ function thDraw(ctx, q) {
       lit = Math.max(lit, bump(p, 0.03, 0.5), bump(p, 2.5, 0.5));
     });
     lit = Math.max(lit, 0.6 * (R.flash || 0));
+    // "when something is disabled/greyed out, I want it to have a lock picture on it": while the lock is in the
+    // picture, a thread's card that is greyed because another thread is in the lock wears a shut padlock (grey, as the
+    // card is; the mint ones on the lock's two lines are the thread's that holds it), on a dark disc so that it reads
+    // on the faded card
+    if (L > 0.003) for (let b = 0; b < 3; b++) {
+      const off = clamp((1 - held(b)) / 0.4, 0, 1) * L * runA * clamp(popOf(b), 0, 1); if (off <= 0.003) continue;
+      const [px, py] = cardPt(b, cardX(b), top + cardH / 2 + 14);
+      ctx.beginPath(); ctx.arc(px, py, 64 * cs, 0, TAU); ctx.fillStyle = hexA(C.bg, 0.72 * off); ctx.fill();
+      thPadlock(ctx, px, py - 3 * cs, 74 * cs, 0, C.fg2, 0.95 * off);
+    }
+    // the order they go in, over the cards (q.marks, from beat 43: "after the pixel interlocks are there I want the
+    // numbers and arrows to show up as well"); they go when the caches come
+    if (q.marks) { const mk = q.marks, ma = (mk.a ?? 1) * (1 - seg(tierRaw, 0, 0.25)) * seg(cards, 0.8, 1); if (ma > 0.003) thOrderMarks(ctx, TH_ORDER.map((b) => cardX(b)), top - 58, 33, mk.on, mk.pass, mk.show, ma); }
     // the pixel's list, in memory
     wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: tierRaw > 0.001 ? 0 : memA * listA, lit: lit * runA, outline: 1, time: q.time });
     // "the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and the gpu memory (highlight the gpu memory)": a dashed frame round each, its dashes going round

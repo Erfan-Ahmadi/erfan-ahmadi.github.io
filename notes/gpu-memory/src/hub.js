@@ -175,17 +175,8 @@ function hubBehind(ctx, hb) {
   // threads": over each thread a large badge with its number, in its colour, and an arrow from each badge to the next.
   // The badge of the thread whose turn it is stands out; an arrow is there faintly, and is drawn over brightly as the
   // turn passes along it
-  const { u, a } = hubTurns(t), [, cy0, s0] = hb.cards[0], xs = [0, 1, 2].map((n) => at(K.cx + (n - 1) * (K.w + K.gap), 0)[0]), y = lerp(cy0 + s0 * 254, HUB.ordBig.by, hb.z), r = lerp(31 * s0, HUB.ordBig.r, hb.z), s = r / 31;
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha *= hb.in0 * oa;
-  [0, 1].forEach((i) => {
-    const P0 = [xs[i] + r + 12 * s, y], P2 = [xs[i + 1] - r - 14 * s, y], P1 = [(P0[0] + P2[0]) / 2, y - 30 * s], pass = seg(Math.max(u(i) - 0.9, u(i + 1) * 0.4) / 0.14, 0, 1, linear) * a;
-    const stroke = (to, col, al, w) => { if (al <= 0.003 || to <= 0) return; ctx.strokeStyle = hexA(col, al); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); for (let n = 1; n <= 24; n++) { const q = quad(P0, P1, P2, (to * n) / 24); ctx.lineTo(q[0], q[1]); } ctx.stroke(); };
-    const head = (col, al) => { if (al <= 0.003) return; const e = quad(P0, P1, P2, 1), b = quad(P0, P1, P2, 0.9), ang = Math.atan2(e[1] - b[1], e[0] - b[0]), L = 20 * s; ctx.fillStyle = hexA(col, al); ctx.beginPath(); ctx.moveTo(e[0] + 6 * s * Math.cos(ang), e[1] + 6 * s * Math.sin(ang)); ctx.lineTo(e[0] - L * Math.cos(ang - 0.44), e[1] - L * Math.sin(ang - 0.44)); ctx.lineTo(e[0] - L * Math.cos(ang + 0.44), e[1] - L * Math.sin(ang + 0.44)); ctx.closePath(); ctx.fill(); };
-    stroke(1, C.fg2, 0.4, 3.5 * s); head(C.fg2, 0.4 * (1 - seg(pass, 0.85, 1)));
-    stroke(smooth(pass), C.fg, seg(pass, 0, 0.1), 4.5 * s); head(C.fg, seg(pass, 0.85, 1));
-  });
-  TH_ORDER.forEach((b, i) => { const on = seg(u(i), 0, 0.05) * (1 - seg(u(i), 0.95, 1)) * a; wBadge(ctx, xs[i], y, r, TQ.cols[TH.band[b]], i + 1, lerp(0.62, 1, on), 1 + 0.14 * on); });
-  ctx.restore();
+  const { u, a } = hubTurns(t), [, cy0, s0] = hb.cards[0], xs = [0, 1, 2].map((n) => at(K.cx + (n - 1) * (K.w + K.gap), 0)[0]), y = lerp(cy0 + s0 * 254, HUB.ordBig.by, hb.z), r = lerp(31 * s0, HUB.ordBig.r, hb.z);
+  thOrderMarks(ctx, xs, y, r, [0, 1, 2].map((i) => seg(u(i), 0, 0.05) * (1 - seg(u(i), 0.95, 1)) * a), [0, 1].map((i) => seg(Math.max(u(i) - 0.9, u(i + 1) * 0.4) / 0.14, 0, 1, linear) * a), [1, 1, 1, 1, 1], hb.in0 * oa);
 }
 // Over it: the titles, their lines and checks, the castle between the cards, and what is out of focus losing its
 // colour. Before there are cards, "Coherency" and its line stand over the caches picture in the middle of the stage;

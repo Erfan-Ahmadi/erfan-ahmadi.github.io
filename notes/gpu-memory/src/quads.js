@@ -41,6 +41,16 @@ function tqRay(G, [u, v]) {
   const hits = G.map((q) => ({ i: q.i, s: q.K / (TQ.E - q.m * z0) })).filter((hit) => { const p = at(hit.s), q = G[hit.i]; return hit.s > 1 && Math.abs((p[0] - q.c[0]) * q.hx + (p[2] - q.c[2]) * q.hz) <= TQ.w && Math.abs(p[1] - q.c[1]) <= TQ.h; });
   return { at, hits: hits.sort((a, b) => a.s - b.s) };
 }
+// The patch of a quad that the pixel in column c, row r sees: the pixel's four corners, cast onto the quad and kept
+// inside it.
+function tqPatch(quad, c, r) {
+  const [gx, gy] = TQ.grid;
+  return [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].map(([i, j]) => {
+    const z0 = (0.5 - i / gx) * 2 * TQ.A, y0 = (0.5 - j / gy) * 2 * TQ.B, sAt = quad.K / (TQ.E - quad.m * z0), p = [-TQ.E + sAt * TQ.E, sAt * y0, sAt * z0];
+    const a = clamp(((p[0] - quad.c[0]) * quad.hx + (p[2] - quad.c[2]) * quad.hz) / TQ.w, -1, 1), b = clamp((p[1] - quad.c[1]) / TQ.h, -1, 1);
+    return [quad.c[0] + a * TQ.w * quad.hx, quad.c[1] + b * TQ.h, quad.c[2] + a * TQ.w * quad.hz];
+  });
+}
 // A frame is where the image sits on the stage, corner by corner; a point of the image goes to a point of the frame.
 const tqMap = (F, u, v) => { const t = [lerp(F[0][0], F[1][0], u), lerp(F[0][1], F[1][1], u)], b = [lerp(F[3][0], F[2][0], u), lerp(F[3][1], F[2][1], u)]; return [lerp(t[0], b[0], v), lerp(t[1], b[1], v)]; };
 const tqPlaneFrame = (P = tqP) => [P(0, TQ.B, TQ.A), P(0, TQ.B, -TQ.A), P(0, -TQ.B, -TQ.A), P(0, -TQ.B, TQ.A)];
@@ -158,6 +168,22 @@ function tqDrawNow(ctx, q) {
     const p = q.drawn[2 - quad.i], now = p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0;   // lit while it is the one being drawn
     tqPath(ctx, tqCorners(quad).map((pt) => P(...pt))); ctx.lineWidth = (2.5 + 3.5 * now) * lerp(1, ls, seg(view, 0.3, 1)); ctx.lineJoin = 'round'; ctx.strokeStyle = mixHex(OIT.cols[TQ.cols[quad.i]], C.fg, 0.55 * now, 0.95 * QA[quad.i] * out3); ctx.stroke();
   });
+  // "I want the section for the pixels we're highlighting also highlight on the camera setup on the left on the
+  // geometry itself": where a group of pixels is picked out in the lists (focus: where yellow is in front of blue, or
+  // behind it; focusP: the same for pink), the part of that quad those pixels see is picked out on the quad, a patch
+  // a pixel
+  const [fcL, fcR] = q.focus || [0, 0], [fpL, fpR] = q.focusP || [0, 0];
+  if (Math.max(fcL, fcR, fpL, fpR) > 0.003 && out3 > 0.003) {
+    const [gx, gy] = TQ.grid;
+    for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) {
+      const mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5;
+      for (const [i, lit] of [[1, hits.includes(1) && hits.includes(2) ? (left ? fcL : fcR) : 0], [0, hits.includes(0) ? (left ? fpL : fpR) : 0]]) {
+        if (lit <= 0.003) continue;
+        tqPath(ctx, tqPatch(G[i], c, r).map((pt) => P(...pt))); ctx.fillStyle = hexA(OIT.cols[TQ.cols[i]], 0.8 * lit * out3); ctx.fill();
+        ctx.lineWidth = 1.5 * ls; ctx.lineJoin = 'round'; ctx.strokeStyle = hexA(C.fg, 0.75 * lit * out3); ctx.stroke();
+      }
+    }
+  }
   if (q.cross > 0.5) { const top = P(TQ.Xc, TQ.h + 30, 0), bot = P(TQ.Xc, -TQ.h - 30, 0); ctx.strokeStyle = hexA(C.fg, 0.5 * seg(q.cross, 0.5, 1) * Math.min(...QA)); ctx.lineWidth = 2 * ls; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); }
   // the image, beside it: a copy of the image plane that leaves it and straightens out
   const out = tqOutFrame(), F = plane.map((p, n) => [lerp(p[0], out[n][0], q.morph), lerp(p[1], out[n][1], q.morph)]);

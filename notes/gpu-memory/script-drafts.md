@@ -960,3 +960,20 @@ Thanks you all, and see you in the next video.
 ```text
 70e to 71 seems to quick again, something is weird and different, doesn't look like other transitions timing
 ```
+
+```text
+in 29->30  the camera setup becomes empty after the colors move to per pixel array. it should remain and be consistent with what's there on the color array.
+32b and 32c and similar animations after I want the section for the pixels we're highlighting also highlight on the camera setup on the left on the geometry itself
+```
+
+```text
+32e is a bit unnecessary remove it.
+```
+
+```text
+43 after the pixel interlocks are there I want the numbers and arrows to show up as well
+```
+
+```text
+also when  something is disabled/greyed out, I want it to have a lock picture on it
+```

@@ -114,6 +114,7 @@ const PS_DEFAULTS = () => ({
   // in: 1 the first six, 2 all twelve) and cmA (them, there), thr (the thumbnail small, as a thread), avail (a copy
   // of it out in memory), vis (the crowd that can see it)
   outro: 0, thumb: 0, cm: 0, cmA: 1, thr: 0, avail: 0, vis: 0,
+  ordN: 0,   // the numbers and arrows over the three threads' cards, from beat 43 (how far they have come in)
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -206,15 +207,18 @@ const BEATS = [
   { n: '29', name: 'so what do we do', run: () => { tw('ordL', 1, 1.0, { ease: linear }); return tw('ordR', 1, 1.0, { ease: linear, delay: 0.8 }); } },
   // "and then move them to their place in the array once the array shows up": the screen grows (a pixel needs room for
   // its list) and the 3D view makes way, an empty list comes into every pixel, and the rays' dots go to their places in
-  // their two pixels' lists; then the objects and the rays go
+  // their two pixels' lists. The objects and the two rays stay ("in 29->30 the camera setup becomes empty after the
+  // colors move to per pixel array. it should remain and be consistent with what's there on the color array"): the
+  // lists hold all three colours, for those two pixels
   { n: '30', name: 'a list for each pixel', run: async () => {
     tw('pic', 0, 0.5); tw('wide', 1, 1.1, { delay: 0.2 }); await tw('lists', 1, 0.8, { delay: 1.0 });
-    await tw('fly', 1, 1.4, { ease: linear }); PS.pre = 1;
-    tw('qaP', 0, 0.5); tw('qaY', 0, 0.5); tw('qaB', 0, 0.5); tw('rayL', 0, 0.5); await tw('rayR', 0, 0.5);
-    PS.fly = 0; PS.ordL = 0; PS.ordR = 0; } },
+    await tw('fly', 1, 1.4, { ease: linear }); PS.pre = 1; } },
   // "Blue pixels show up and insert themselves to the first position in the list"
-  // (the two lists filled from the rays are cleared first: left there, they were stale data)
-  { n: '31', name: 'blue goes in', run: async () => { await tw('pre', 0, 0.45); tw('qaB', 1, 0.7); return tw('iB', 1, 2.0, { ease: linear }); } },
+  // (the two lists filled from the rays are cleared first: left there, they were stale data; and with them the rays,
+  // yellow and pink go from the camera view, which keeps what the lists are about to hold: blue)
+  { n: '31', name: 'blue goes in', run: async () => {
+    tw('rayL', 0, 0.45); tw('rayR', 0, 0.45); tw('qaY', 0, 0.45); tw('qaP', 0, 0.45); await tw('pre', 0, 0.45); Object.assign(PS, { fly: 0, ordL: 0, ordR: 0 });
+    tw('qaB', 1, 0.3); return tw('iB', 1, 2.0, { ease: linear }); } },
   // "let's describe yellow like we did for pink and explain it and highlight the ones that insert differently": yellow
   // shows up (where a list is still empty it goes straight in); then the pixels where it is in front of blue are picked
   // out and it goes to the beginning; then those where it is behind blue, and it goes to the end
@@ -225,8 +229,10 @@ const BEATS = [
   // kept simple): pink shows up; then the pixels where it is in front of the others are picked out and it goes to the
   // beginning; then those where it is behind everything else, and it goes to the end. (33b and 33c are not used again.)
   { n: '33', name: 'pink shows up', run: () => { tw('fL', 0, 0.4); tw('fR', 0, 0.4); tw('qaP', 1, 0.7); return tw('iPs', 1, 1.4, { ease: linear, delay: 0.3 }); } },
-  { n: '33d', name: 'in front of the others: at the beginning', run: () => { tw('gL', 1, 0.5); return tw('iPL', 1, 1.5, { ease: linear, delay: 0.5 }); } },
-  { n: '33e', name: 'behind everything else: at the end', run: () => { tw('gL', 0, 0.5); tw('gR', 1, 0.5); return tw('iPR', 1, 1.5, { ease: linear, delay: 0.5 }); } },
+  // "32e is a bit unnecessary remove it" (read as 33e: there is no 32e, and pink's second group was that press): the
+  // two groups go one after the other on the one press. 33e is not used again.
+  { n: '33d', name: 'in front of the others: at the beginning; behind everything else: at the end', run: async () => {
+    tw('gL', 1, 0.5); await tw('iPL', 1, 1.4, { ease: linear, delay: 0.5 }); tw('gL', 0, 0.4); tw('gR', 1, 0.5); return tw('iPR', 1, 1.4, { ease: linear, delay: 0.45 }); } },
   // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
   // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
@@ -306,7 +312,9 @@ const BEATS = [
   // happens?" The walk is the one of beats 44 to 44i, a press a step. Their numbers are not used again.)
   // "This is where things get interesting and gpu specific...."; "add a lock and unlock icon in 79, and write: in theory
   // this should've fixed our flickering, because access to the list is limited to only 1 thread at a time"
-  { n: '43', name: 'interesting, and GPU specific; in theory, fixed', run: () => tw('lockIcons', 1, 0.8) },
+  // "43 after the pixel interlocks are there I want the numbers and arrows to show up as well": once the icons are
+  // there, a large 1, 2, 3 over the three cards and an arrow from each to the next, as on the Ordering card later
+  { n: '43', name: 'in theory, fixed: one thread at a time, in this order', run: () => { tw('lockIcons', 1, 0.8); return tw('ordN', 1, 1.6, { ease: linear, delay: 0.7 }); } },
   // "blue would read ... (continue what we did before but make step navigatable)": through the lock, a press a step.
   // With yellow's card at the far right they go from the left: blue, pink, then yellow, into the middle
   { n: '44', name: 'blue would read', run: () => tw('lk0', 1, 1.4, { ease: linear }) },
@@ -820,6 +828,16 @@ function exampleNow() {
   if (!R.nums && PS.nums > 0.5) R.nums = [1, 1, 1];
   return R;
 }
+// The numbers and arrows over the three cards, from beat 43: how far they have come in (PS.ordN: badge, arrow, badge,
+// arrow, badge), whose turn it is, and which arrows the turn has gone along: by the walk of beats 44 to 44i, a press a
+// step, or by the lock's loop in the aside of beat 45.
+function threadMarks() {
+  const v = clamp(PS.ordN, 0, 1); if (v <= 0.003) return null;
+  const show = [seg(v, 0, 0.2), seg(v, 0.16, 0.45), seg(v, 0.4, 0.6), seg(v, 0.56, 0.85), seg(v, 0.8, 1)];
+  if (PS.lockFlick > 0.5) { const f = flickerNow(FLICK[1], [0, 1, 2]), on = TH_ORDER.map((b) => f.turn[b]); return { show, on, pass: [clamp(on[1] + on[2], 0, 1), on[2]] }; }
+  const lk = [PS.lk0, PS.lk1, PS.lk2];
+  return { show, on: lk.map((x) => seg(x, 0, 0.12) * (1 - seg(x, 2.88, 3))), pass: [clamp(lk[1] / 0.4, 0, 1), clamp(lk[2] / 0.4, 0, 1)] };
+}
 function threadsRun() {
   if (PS.exOn > 0.5) return exampleNow();
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
@@ -895,7 +913,7 @@ function drawBase(ctx) {
   if (un > 0 && uo <= 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
+  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
   ctx.restore();
   ctx.save();
   if (uo > 0) { const A = hubPicture(null, 0), k = pp.k / A.k; ctx.translate(pp.tx - k * A.tx, pp.ty - k * A.ty); ctx.scale(k, k); ctx.globalAlpha *= 1 - seg(uo, 0.15, 0.6); }   // what stood where the large picture stood, taken along with it
