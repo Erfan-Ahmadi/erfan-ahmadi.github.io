@@ -4,16 +4,15 @@ Texts to paste, and what is settled. Erfan, 26 Dec, with the recording done: "le
 
 ## What is left
 
-As of 26 Dec, after the titles were settled. Erfan asked: "what's left on todo".
+As of 26 Dec, after the final thumbnails.
 
 - [x] Titles for the A/B test (below).
-- [x] Thumbnail text: GPU MEMORY CASTLE. Six designs made here as a start.
-- [ ] Thumbnail, final: Erfan designs it in another chat ("I'll design the title later in another chat": read as the thumbnail, since the titles are settled in the same message; to confirm).
-- [ ] Description: the draft below, for Erfan to go through. It still needs the chapters' times from the final cut, the music credit, and the blog link.
-- [ ] LinkedIn and X: the two texts, once Erfan has picked the clip; the link goes in the first comment or reply.
-- [ ] After the upload: the video's link into this file and into the socials' first comment.
-- [ ] Blog post: the video at the top, the description's opening, the chapters.
-- [ ] Housekeeping: push the local commits (Erfan's word); the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
+- [x] Thumbnails for the A/B test: Erfan's own two (below).
+- [ ] Description (below): Erfan is working on it. Still open: the chapters' times from the final cut, and the music credit.
+- [ ] LinkedIn and X: the texts are drafted (below); Erfan picks the clip. The link goes in the first comment or reply.
+- [ ] After the upload: the video's link into this file, the socials' first comment and the blog post.
+- [ ] Blog post: the draft is made (below); the video's id, the chapters and the date go in after the upload, then `draft: true` comes out.
+- [ ] Housekeeping: push the local commits (Erfan's word), and a pull request when Erfan asks, so the post reaches the site; the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
 
 ## Titles: settled. Thumbnail text: settled
 
@@ -29,7 +28,16 @@ Erfan, 26 Dec: "I'm thinking "GPU Memory Castle" like a little play on words", a
 
 Before his idea, six pairings of a title with its own thumbnail text were on the table: "The GPU Bug a Lock Couldn't Fix" / LOCKED. STILL BROKEN.; "The Lie in Every Picture of GPU Memory" / THIS IS A LIE; "Your GPU Threads Don't See the Same Memory" / SAME LIST?; "One Keyword Fixed Our Flickering GPU Bug" / ONE WORD; "I Fixed the Race Condition. It Still Flickered." / BUT WHY?!; "The Accidental Disco Castle (a GPU Memory Bug)" / NOT A FEATURE.
 
-## Thumbnails: six designs to choose from
+## Thumbnails: final
+
+Erfan's own, made in another chat (26 Dec: "these are my thumbnails for A/B testing use the second one with disco in the name for my website/blog"). In `thumbnails/final/`, as he sent them (2000 x 1125, WebP):
+
+- **A, `a-split.webp`:** GPU MEMORY CASTLE, the last word yellow; the castle breaks into pixels on red at the left and is whole on green at the right.
+- **B, `b-disco.webp`:** GPU MEMORY CASTLE with DISCO written in by hand between the last two words, in pink; the castle in full flicker on purple. **This one is the website's**, everywhere: the card, the player and link previews.
+
+The site's card is 16:10, so B has a version for it with more of its ground above the words and a little less at the bottom (`thumbnails/card.py`): cut to 16:10 as it is, it would lose the first and the last letter.
+
+## The six designs made here before that
 
 On a design canvas: https://claude.ai/artifact/SdhFn9qbupojTxRiEyGFpp (each can be opened, its words and pieces changed there, and saved with the download button above it: PNG 1x gives 1280 x 720). The same six as files: `thumbnails/out/`, with a sheet of all of them. All say GPU MEMORY CASTLE, in the last thumbnail's type (Anton, off-white, the last word orange) on its dark ground; since the words only name the thing, each picture carries the question.
 
@@ -44,7 +52,7 @@ How they are made (`thumbnails/`): `castle.cjs` renders the castle with the page
 
 The flickering castle is put together, not captured: this session has no graphics card, and without one the race does not show. Blocks of pixels take either the right picture or the one blended in a random order. A frame from Erfan's own machine could take its place.
 
-Chosen: none here. Erfan designs the final one in another chat; these six are there to start from.
+Chosen: none of these; Erfan made his own (above).
 
 ## The castle, its license, and the word "Lego"
 
@@ -59,18 +67,19 @@ Yes to both. What was checked (26 Dec, from search results; ldraw.org and lego.c
 - The trademark is a separate matter from the license. The LEGO Group asks that its logo is not used, that the word is not made a brand of yours (not in a title, not large on a picture), and suggests a line saying it is not involved. Saying "Lego" in passing in the narration is ordinary use.
 - This is a reading of the published terms, not legal advice.
 
-The two lines for the description:
+The line for the description, which is the credit the license asks for:
 
 ```text
 The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
-LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this video.
 ```
+
+The trademark line the LEGO Group suggests stood under it until Erfan took it out (26 Dec: "remove the lego trademark"). It is a courtesy, not part of the parts' license.
 
 Sources: https://sources.debian.org/src/ldraw-parts/2502%2Bds-2/CAreadme.txt (a copy of the readme), https://www.ldraw.org/docs-main/licenses/legal-info.html, https://www.ldraw.org/docs-main/licenses/ldraw-org-contributor-agreement.html, https://www.lego.com/legal/notices-and-policies/fair-play
 
 ## YouTube description: draft, for Erfan to go through
 
-Claude's draft, from the words of the script. The chapters' names are suggestions after the video's own sections (the last video's were Erfan's, from the final cut); their times, the blog link and the music line wait for the final cut.
+Claude's draft, from the words of the script. The chapters' names are suggestions after the video's own sections (the last video's were Erfan's, from the final cut); their times and the music line wait for the final cut. No blog link in it (Erfan, 26 Dec: "remove blog post from description. I'm working  on it").
 
 ```text
 Recently at work, our translucent objects started flickering. It looked like a classic race condition, so we added a lock. The flickering stayed.
@@ -98,11 +107,8 @@ TODO The Fix
 TODO Beyond the GPU
 TODO Wrap up
 
-Blog post: TODO
-
 Credits
 The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
-LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this video.
 Music: TODO
 ```
 
@@ -110,8 +116,40 @@ Links that could go under the Vulkan one, if wanted (checked 26 Dec): the SPIR-V
 
 ## LinkedIn, X and the clip
 
-To write, after the description. The link goes in the first comment or reply, not in the post.
+Drafts, from the script's own lines, in the manner of the last video's. The link goes in the first comment or reply, not in the post.
+
+LinkedIn, with the clip attached:
+
+```text
+Recently at work, our translucent objects were constantly flickering.
+
+It looked like a classic race condition, so we added a lock around it. It still flickered.
+
+The reason was surprising: it had to do with how the algorithm interacts with GPU memory. So I made a video about how to think about GPU memory when you write GPU programs.
+
+Full video in the first comment.
+```
+
+First comment: `VIDEO LINK`
+
+X, with the same clip:
+
+```text
+Our translucent objects were constantly flickering. It looked like a classic race condition, so we added a lock.
+
+It still flickered.
+
+The reason was surprising, so I made a video about it: how to think about GPU memory.
+```
+
+Reply to it with: `Full video: VIDEO LINK`
+
+The clip, a suggestion: from "You might say here: 'This is nothing new...'" (beat 40) to "But why?" (beat 45b). It has the race, the lock, and the flickering that stays, and it stops on the question the video answers. Erfan picks.
 
 ## The blog post
 
-To write, after the upload: the video at the top, the description's opening, and the chapters.
+`src/content/posts/2026-12-26-how-to-think-about-gpu-memory/index.mdx`, a draft, as the last video's began: the description's three paragraphs, the Vulkan Memory Model link and the LDraw credit, with thumbnail B on the card, the player and link previews. Choices of Claude's, to overrule: the title is the first of the two (the more descriptive one), and the address `/blog/how-to-think-about-gpu-memory/`, which cannot change once the post is out.
+
+After the upload: put the id into `youtube:`, the chapters under a heading like the last video's post, the day's date into `date:` and the folder's name, and take `draft: true` out.
+
+The site's players show the post's own picture since this post (`src/components/YouTube.astro`): YouTube's would switch between A and B while the test runs.

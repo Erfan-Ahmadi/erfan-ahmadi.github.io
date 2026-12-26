@@ -1,0 +1,24 @@
+---
+title: "How to Think About GPU Memory: Ordering and Coherency"
+description: "Our translucent objects kept flickering. It looked like a classic race condition, so we added a lock, and the flickering stayed. This video follows that bug to the two things a correct GPU program needs from memory: ordering and coherency."
+date: 2026-12-26
+# youtube: VIDEO_ID         # The part of the YouTube link after "v=". Uncomment once the video is up: it then shows at the top of the post.
+thumbnail: ./thumbnail.webp # the card, 16:10
+socialImage: ./social.webp  # link previews and the player, as on YouTube (16:9)
+tags: ["Synchronization", "Rendering", "Shaders"]
+draft: true                 # Live at its link for proofreading, but not listed anywhere. Delete this line to publish.
+---
+
+Recently at work, our translucent objects started flickering. It looked like a classic race condition, so we added a lock. The flickering stayed.
+
+The reason was surprising: it had to do with how the algorithm interacts with GPU memory. This video follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
+
+What you'll learn here doesn't only apply to transparency. It applies to any algorithm on the GPU in which multiple threads communicate through memory.
+
+For a more formal definition of these concepts, see the [Vulkan Memory Model](https://docs.vulkan.org/spec/latest/appendices/memorymodel.html).
+
+{/* Chapters, once the video is up: a "## Chapters" heading and a list like the one in "The Hidden Assumption in Every Volume Renderer", one line per part with its time:
+- [0:00](https://www.youtube.com/watch?v=VIDEO_ID&t=0s) Intro & Motivation
+*/}
+
+The castle in the video is built from parts of the [LDraw Parts Library](https://www.ldraw.org), licensed under CC BY 2.0.

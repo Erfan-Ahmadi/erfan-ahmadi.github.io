@@ -1301,3 +1301,11 @@ How to Think About GPU Memory: Ordering and Coherency
 What a Flickering Bug Taught Me About GPU Memory
 what's left on todo
 ```
+
+(With two pictures, his thumbnails: GPU MEMORY CASTLE with the castle breaking into pixels on red and whole on green; and GPU MEMORY ^DISCO CASTLE on purple. They are in `thumbnails/final/`.)
+
+```text
+these are my thumbnails for A/B testing use the second one with disco in the name for my website/blog (also this is a todo to make it a blog post)
+
+remove blog post from description. I'm working  on it. remove the lego trademark.
+```
