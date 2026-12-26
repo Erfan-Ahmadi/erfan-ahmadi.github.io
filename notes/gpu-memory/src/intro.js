@@ -366,11 +366,13 @@ const BEATS = [
     tw('runA', 0, 0.4); await tw('exFade', 0, 0.45); Object.assign(PS, { stOn: 1, st: 1, runA: 1 }); return tw('exFade', 1, 0.6); } },
   // "I need dashed circle highlights on places where i'm refering to. like pinks empty list in cache or when both blue
   // cache and memory is the same": once blue's write is in memory, the list in its cache and the one in memory are
-  // circled; then pink's copy, until pink has read it; and at the end what is left in memory
+  // circled; then pink's copy. "Pink gets the old empty list (highlight the empty in cache) instead of the more
+  // updated one in memory (highlight the one in memory)": the circle stays on that copy while pink reads it, and
+  // then goes to the list in memory
   { n: '63b', name: 'blue\u2019s write makes it all the way: memory has the latest list', run: async () => { await tw('st', 2, ST.dur[0], { ease: linear }); return tw('both', 1, 0.7); } },
   { n: '63c', name: 'pink\u2019s cache could still hold a copy from earlier, where the list is empty', run: () => { tw('both', 0, 0.4); return tw('hlC2', 1, 0.6); } },
-  { n: '63d', name: 'pink gets the old list', run: () => { tw('hlC2', 0, 0.5, { delay: 1.2 }); return tw('st', 3, ST.dur[1], { ease: linear }); } },
-  { n: '63e', name: 'adds itself, writes it back: blue is gone again', run: async () => { await tw('st', 4, ST.dur[2], { ease: linear }); return tw('hlM', 1, 0.7); } },
+  { n: '63d', name: 'pink gets the old empty list', run: () => tw('st', 3, ST.dur[1], { ease: linear }) },
+  { n: '63e', name: 'instead of the more updated one in memory', run: () => { tw('hlC2', 0, 0.4); return tw('hlM', 1, 0.6); } },
   // "What we want is the opposite of that, and it has a name: coherency. Coherency means every reader gets the latest
   // write. (here a static animation, with coherency written above, the threads inside working coherently and under
   // the title 'Every read gets the latest write')"; "in 64 as soon as coherency comes the camera setup should
@@ -690,25 +692,24 @@ function exampleRun(e, fade = 1, pend = EX.pend) {
   return { prog, snap, mem: [], dim: on.map((v) => 1 - 0.55 * (some - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req: [], wb, pend: pd, sm, a: fade } };
 }
-// The second story (beats 63 to 63e), a press a step (e: 1 to 4). It starts where blue has stored: its list is in its
+// The second story (beats 63 to 63e), a press a step (e: 1 to 3). It starts where blue has stored: its list is in its
 // cache already ("63b should start with the blue list already in cache"), the other cache holds a copy from earlier,
 // which is empty, and memory is empty. 1 to 2, blue's write is in memory too, at once ("63b the blue write immediately
-// affects memory instead of moving slowly to it"); 2 to 3, pink's read stops at its own cache and takes the old list;
-// 3 to 4, pink adds itself to that and stores, and its write is in memory over blue's at once.
-const ST = { dur: [1.0, 2.0, 2.6] };   // 63b, 63d, 63e
+// affects memory instead of moving slowly to it"); 2 to 3, pink's read stops at its own cache and takes the old list.
+// It ends there: "Pink gets the old empty list ... instead of the more updated one in memory. (remove the rest of the
+// explanation it's too much words. about pink)"; what pink went on to do with that list is not shown any more.
+const ST = { dur: [1.0, 2.0] };   // 63b, 63d
 function staleRun(e, fade = 1) {
-  const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.03, down = 0.3) => seg(e, at - up, at) * (1 - seg(e, at, at + down)), v = st(2), w = st(3);
-  const prog = [0, 0, seg(v, 0.12, 1, linear) + seg(w, 0.04, 0.42, linear) + seg(w, 0.42, 0.8, linear)], snap = [[], [], []], hit = [true, false, true];
-  const inside = [0, 0, seg(v, 0, 0.1) * (1 - seg(w, 0.84, 0.9))], released = [fade, 0, seg(w, 0.84, 0.9) * fade];   // blue has been through the lock already
+  const st = (k) => clamp(e - k, 0, 1), v = st(2);
+  const prog = [0, 0, seg(v, 0.12, 1, linear)], snap = [[], [], []], hit = [true, false, true];
+  const inside = [0, 0, seg(v, 0, 0.1)], released = [fade, 0, 0];   // blue has been through the lock already
   const on = [1 - seg(v, 0, 0.1), 0, seg(v, 0, 0.1)];   // blue, whose write this is about, stands out until pink runs
-  const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [false, false, v > 0.06 && v <= 0.12];
-  const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p)));
-  const tB = 1.35, tP = 3 + 0.42 + 0.38 * 0.9, pinkIn = prog[2] >= 2.9;   // when blue's write is in memory, and when pink's store lands (in its cache and in memory at the same moment)
-  const l1 = [[0], pinkIn ? [2] : []], mem = pinkIn ? [2] : e >= tB ? [0] : [];
-  const memLit = Math.max(seg(e, tB - 0.02, tB) * (1 - 0.55 * seg(e, tB + 0.1, tB + 0.5)) * (1 - seg(e, 3.02, 3.3)), fl(tP, 0.01, 0.9));   // memory has it: valid and updated; and then it does not
-  const l1Lit = [fl(tB, 0.02, 0.45), Math.max(seg(e, 2.1, 2.12) * (1 - 0.5 * seg(e, 2.4, 3)) * (1 - seg(e, 3.02, 3.3)), fl(tP, 0.01, 0.25))];   // blue's cache, as its write goes through; pink's cache, what it read from
+  const trace = prog.map((p, b) => (b === 2 && v > 0.06 && v <= 0.12 ? 0 : p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1));
+  const tB = 1.35, mem = e >= tB ? [0] : [];   // when blue's write is in memory
+  const memLit = seg(e, tB - 0.02, tB) * (1 - 0.55 * seg(e, tB + 0.1, tB + 0.5));   // memory has it: valid and updated
+  const l1Lit = [seg(e, tB - 0.02, tB) * (1 - seg(e, tB, tB + 0.45)), seg(e, 2.1, 2.12) * (1 - 0.5 * seg(e, 2.4, 3))];   // blue's cache, as its write goes through; pink's cache, what it reads from
   return { prog, snap, mem: [], dim: on.map((x) => 1 - 0.55 * (1 - x)), inside, released, lockLine: [null, null, null], trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
-    ex: { mem, memLit: memLit * fade, l1, l1A: [1, 1], l1Lit: l1Lit.map((x) => x * fade), hit, req: [], wb: [], a: fade } };
+    ex: { mem, memLit: memLit * fade, l1: [[0], []], l1A: [1, 1], l1Lit: l1Lit.map((x) => x * fade), hit, req: [], wb: [], a: fade } };
 }
 function exampleNow() {
   const order = (b) => TH_ORDER.indexOf(b); let R;

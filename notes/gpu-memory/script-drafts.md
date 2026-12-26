@@ -863,3 +863,7 @@ where they feel slow: the animation loops where it's playing it back to back. gi
 ```text
 63b should start with the blue list already in cache
 ```
+
+```text
+Pink gets the old empty list (highlight the empty in cache) instead of the more updated one in memory (highlight the one in memory). (remove the rest of the explanantion it's too much words. about pink
+```
