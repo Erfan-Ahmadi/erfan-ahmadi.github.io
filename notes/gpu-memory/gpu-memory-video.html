@@ -3096,13 +3096,24 @@ function clCard(ctx, cx, top, s, b, a) {
   thPadlock(ctx, x0 + 26 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 26, 1, C.accent, 0.6);
   ctx.restore();
 }
-// The list, or a copy of it: three cells, the list's frame round them, and what is in it (entries: the threads' bands,
+// The list, or a copy of it: three slots, the list's frame round them, and what is in it (entries: the threads' bands,
 // in the order they stand). lit: it is being read or written right now; ea: how much its entries show.
+// "the color arrays in the caches everywhere should have the 0, 1, 2 on them and something that communicates it's an
+// empty list vs the memory or cache is empty" (Erfan, 26 Dec): every slot carries its number, faint where it is free
+// and dark on an entry (as the lists in the image's pixels do), so a list with nothing in it still reads as a list:
+// three numbered slots in its frame. Where there is no list at all there are only the cache's or memory's own cells,
+// fainter and with nothing in them (clGrid).
 function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
-  const c = r[2] / 3;
-  for (let i = 0; i < 3; i++) { ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); }
-  entries.forEach((e, i) => { const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, r[1] + r[3] / 2 - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = hexA(clCol(e), a * ea); ctx.fill(); });
+  const c = r[2] / 3, px = c * 0.5, cy = r[1] + r[3] / 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
+    wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' });
+  }
+  entries.forEach((e, i) => {
+    const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(C.bg, clCol(e), ea, a); ctx.fill();
+    wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, weight: 600, color: C.bg, a: 0.5 * a * ea, align: 'center' });
+  });
   ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
   ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
@@ -3115,7 +3126,7 @@ const clHasOf = (has) => (typeof has === 'number' ? { a: has, list: [] } : { lis
 function clGrid(ctx, cx, top, name, has, a, n = CL.n, rows = 1) {
   const x = cx - (n * CL.cw) / 2, y = top + 27, h = clHasOf(has);
   wText(ctx, name, x, top + 8, { px: 20, family: MONO, color: C.muted, a });
-  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) drawCell(ctx, x + (i + 0.5) * CL.cw, y + (j + 0.5) * CL.ch, CL.cw, CL.ch, { a, wall: C.muted });   // the cells plain to see, the same in every cache
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) drawCell(ctx, x + (i + 0.5) * CL.cw, y + (j + 0.5) * CL.ch, CL.cw, CL.ch, { a, wall: C.dim });   // its own cells, the same in every cache: there, and with nothing in them
   const r = [x + ((n - 3) / 2) * CL.cw, y, 3 * CL.cw, CL.ch]; clList(ctx, r, h.a * a, h.list, h); return r;
 }
 // A cache: a bar with the grid in its middle.
@@ -3190,11 +3201,12 @@ function clAlong(pts, u) {
 const clMid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
 const clBus = (G, at, k) => { const m = clMid(at.mem), c = clMid(at.l1[k]); return [m, [m[0], G.lane], [c[0], G.lane], c]; };
 const clOnBus = (G, at, k, v) => { const [x, y] = clAlong(clBus(G, at, k), v); return [x - at.mem[2] / 2, y - at.mem[3] / 2, at.mem[2], at.mem[3]]; };
-// "copies of it sit in caches (copies into cache levels)": one copy after the other, from memory into each L1 cache
-const clPlanHas = (cp) => [0, 1].map((k) => seg(cp, 0.42 + k * 0.42, 0.5 + k * 0.42));
+// "copies of it sit in caches (copies into cache levels)": from memory into each L1 cache, "both done at the same time
+// and doesn't have to follow the lines, just move them into place" (Erfan, 26 Dec)
+const clPlanHas = (cp) => [0, 1].map(() => seg(cp, 0.8, 0.94));
 function clPlanCopies(ctx, G, at, cp, a, list = [], ea = 1) {
   if (cp <= 0.003 || cp >= 1) return;
-  at.l1.forEach((r, k) => { const v = seg(cp, 0.04 + k * 0.42, 0.46 + k * 0.42, linear); if (v > 0 && v < 1) clList(ctx, clOnBus(G, at, k, smooth(v)), a * Math.min(seg(v, 0, 0.12), 1), list, { ea }); });
+  const v = seg(cp, 0.05, 0.86, linear); if (v > 0 && v < 1) at.l1.forEach((r) => clList(ctx, lerpRect(at.mem, r, smooth(v)), a * Math.min(seg(v, 0, 0.12), 1), list, { ea }));
 }
 
 // The four layouts. Each draws itself and returns where the list is at each level, for the copies that travel between them.
@@ -3282,19 +3294,21 @@ function unCores(ctx, x, y, n, s, g, mine, a) {
     else { ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke(); }
   }
 }
-// the CPU: its cores
-function unCPU(ctx, r, a) {
+// the CPU: its cores (row2: how much its second row of them is there)
+function unCPU(ctx, r, a, row2 = 1) {
   if (a <= 0.003) return;
   unBox(ctx, r, 'CPU', a);
   const n = 4, s = 46, g = 16, x = r[0] + (r[2] - (n * s + (n - 1) * g)) / 2;
-  unCores(ctx, x, r[1] + 96, n, s, g, {}, a); unCores(ctx, x, r[1] + 96 + s + g, n, s, g, {}, a);
+  unCores(ctx, x, r[1] + 96, n, s, g, {}, a); unCores(ctx, x, r[1] + 96 + s + g, n, s, g, {}, a * row2);
 }
-// the GPU: its cores (ours among them), and GPU memory in it, with the list (has: as clGrid takes it). Returns the list's place
-function unGPU(ctx, r, a, has = { a: 1, list: CL.all }) {
+// the GPU: its cores (ours among them), and GPU memory in it, with the list (has: as clGrid takes it; memA: how much
+// that block of memory is there). Returns the list's place
+function unGPU(ctx, r, a, has = { a: 1, list: CL.all }, memA = 1) {
   if (a <= 0.003) return null;
   unBox(ctx, r, 'GPU', a);
   const n = 9, s = 40, g = 14, x = r[0] + (r[2] - (n * s + (n - 1) * g)) / 2;
   unCores(ctx, x, r[1] + 92, n, s, g, { 2: 0, 4: 2, 5: 1 }, a);
+  a *= memA; if (a <= 0.003) return null;
   const m = [r[0] + 26, r[1] + r[3] - 26 - 150, r[2] - 52, 150];   // GPU memory, in it: the block with pins, as everywhere in the video
   ctx.strokeStyle = hexA(C.line2, a); ctx.lineWidth = 4; ctx.lineCap = 'butt'; ctx.beginPath();
   for (let i = 0; i < 22; i++) { const px = m[0] + 22 + i * ((m[2] - 44) / 21); ctx.moveTo(px, m[1] + m[3]); ctx.lineTo(px, m[1] + m[3] + 12); }
@@ -3315,16 +3329,24 @@ function unLink(ctx, x0, x1, y, a, time, grow = 1) {
   wText(ctx, 'PCIe', (x0 + x1) / 2, y - 40, { px: 24, family: MONO, color: C.fg2, a: a * seg(grow, 0.6, 1), align: 'center', weight: 600 });
 }
 // The stage of beat 61, by how far it is (u, 0 to 1): the GPU's box comes round the shrinking picture, what is in the
-// box takes that picture's place, the CPU comes in from the left, and PCIe grows from it to the GPU
-function drawUnits(ctx, u, time) {
+// box takes that picture's place, the CPU comes in from the left, and PCIe grows from it to the GPU. Then beat 61b (v,
+// 0 to 1; vt: the seconds since): "use the D version where the view is inside them", the fourth setup of bench tab
+// 19. GPU memory in the GPU's box gives way to "GPU's view", the CPU's box grows to hold "CPU's view", and the small
+// story of that tab plays over and over: the views agree, the CPU writes, the GPU's view is the old one, the write is
+// carried over PCIe, they agree again.
+function drawUnits(ctx, u, time, v = 0, vt = 0) {
   if (u <= 0.003) return;
-  const g = UN.gpu, c = UN.cpu;
-  const inA = seg(u, 0.58, 0.92);
-  unGPU(ctx, g, inA);
+  const g = UN.gpu, c0 = UN.cpu, sv = smooth(clamp(v, 0, 1)), c = lerpRect(c0, [c0[0], g[1], c0[2], g[3]], sv), inA = seg(u, 0.58, 0.92), py = g[1] + 292;
+  unGPU(ctx, g, inA, { a: 1, list: CL.all }, 1 - seg(v, 0, 0.5));
   rr(ctx, g[0], g[1], g[2], g[3], 26); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * seg(u, 0.22, 0.5) * (1 - inA)); ctx.stroke();   // first only its outline, round the picture as that gets small; the box itself takes over from it
   const slide = 1 - smooth(seg(u, 0.5, 0.9, linear));
-  ctx.save(); ctx.translate(-(c[0] + c[2] + 40) * slide, 0); unCPU(ctx, c, seg(u, 0.5, 0.62)); ctx.restore();
+  ctx.save(); ctx.translate(-(c[0] + c[2] + 40) * slide, 0); unCPU(ctx, c, seg(u, 0.5, 0.62), 1 - seg(v, 0, 0.5)); ctx.restore();   // its second row of cores makes room for its view
   unLink(ctx, c[0] + c[2], g[0], UN.y, 1, time, seg(u, 0.84, 1));
+  if (v <= 0.003) return;
+  const t = vt % VW.T, S = vwNow(t), a = seg(v, 0.45, 1), ea = wFade(t, VW.T, 0.5, 0.6), stale = S.wrote * (1 - S.got) * ea, xc = c[0] + c[2] / 2, xg = g[0] + g[2] / 2;   // ea: the lists empty for a moment where the story starts over
+  vwPanel(ctx, xc, py, 'CPU\u2019s view', S.cpu, a, S.cpuLit, 0, ea); vwPanel(ctx, xg, py, 'GPU\u2019s view', S.gpu, a, S.gpuLit, stale, ea);
+  if (S.carry > 0 && S.carry < 1) { const k = smooth(S.carry); vwList(ctx, lerp(xc, xg, k), py + 21 - 170 * Math.sin(Math.PI * k), VW.now, a * Math.sin(Math.PI * S.carry) ** 0.5, 0, 0.84); }
+  else vwSign(ctx, (c[0] + c[2] + g[0]) / 2, UN.y - 96, S.agree, a * ea, 64);
 }
 
 // ---------- the CPU's view and the GPU's view: four setups to choose from (Erfan, 26 Dec) ----------
@@ -3346,13 +3368,13 @@ function vwUnit(ctx, r, name, a, n = 4) {
   unBox(ctx, r, name, a); const s = 42, g = 14; unCores(ctx, r[0] + (r[2] - (n * s + (n - 1) * g)) / 2, r[1] + 88, n, s, g, {}, a);
 }
 // the thing, or one side's view of it: the list as it is there, its middle at (cx, cy), k times the usual size
-function vwList(ctx, cx, cy, list, a, lit = 0, k = 1) { const w = 3 * CL.cw * k, h = CL.ch * k, r = [cx - w / 2, cy - h / 2, w, h]; clList(ctx, r, a, list, { lit }); return r; }
+function vwList(ctx, cx, cy, list, a, lit = 0, k = 1, ea = 1) { const w = 3 * CL.cw * k, h = CL.ch * k, r = [cx - w / 2, cy - h / 2, w, h]; clList(ctx, r, a, list, { lit, ea }); return r; }
 // a view: a small panel with whose view it is, and the list as that side sees it; stale: it is the old one
-function vwPanel(ctx, cx, cy, title, list, a, lit = 0, stale = 0) {
+function vwPanel(ctx, cx, cy, title, list, a, lit = 0, stale = 0, ea = 1) {
   const w = 270, h = 150, r = [cx - w / 2, cy - h / 2, w, h];
   rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 2 + stale; ctx.strokeStyle = mixHex(C.line2, C.red, stale, a); ctx.stroke();
   wText(ctx, title, cx, r[1] + 34, { px: 22, family: MONO, color: C.fg2, a, align: 'center' });
-  vwList(ctx, cx, r[1] + 96, list, a, lit); return r;
+  vwList(ctx, cx, r[1] + 96, list, a, lit, 1, ea); return r;
 }
 // do the two agree: "=" when they do, the other sign when they do not
 function vwSign(ctx, x, y, agree, a, px = 60) {
@@ -3429,7 +3451,7 @@ const vwMoments = () => VW.mark;
 defWay('w-view', 'two windows onto one thing', VW.T, (ctx, t) => drawViews(ctx, t, 'windows'), vwMoments);
 defWay('w-view', 'two address spaces, the same thing in both', VW.T, (ctx, t) => drawViews(ctx, t, 'spaces'), vwMoments);
 defWay('w-view', 'each looks at it: what it sees is its view', VW.T, (ctx, t) => drawViews(ctx, t, 'looks'), vwMoments);
-defWay('w-view', 'only the two views, and whether they agree', VW.T, (ctx, t) => drawViews(ctx, t, 'pair'), vwMoments);
+defWay('w-view', 'only the two views, and whether they agree (in the video)', VW.T, (ctx, t) => drawViews(ctx, t, 'pair'), vwMoments);
 
 // ---------- the parts of the transparency section, in the order of the flow; and, last in each, what was built before ----------
 const WAY_PARTS = [['w-order', 'Why order matters'], ['w-pixel', 'Order per pixel'], ['w-buffer', 'An array per pixel'], ['w-threads', 'Fragments are threads'], ['w-race', 'Race and lock']];
@@ -3800,7 +3822,7 @@ function thMemMorph(ctx, G, m, a) {
   wText(ctx, 'GPU memory', cx - half, r[1] + lerp(34, E.top + 8 - G.mem[1], m), { px: lerp(22, 20, m), family: MONO, color: C.muted, a });
   for (let i = -side; i <= side; i++) {
     const v = clamp((half - (Math.abs(i) - 0.5) * cw) / cw, 0, 1); if (v <= 0.003) continue;   // a cell is there once the row reaches past it
-    drawCell(ctx, cx + i * cw, cy, cw, ch, { a: 0.55 * (1 - m) * v * a }); drawCell(ctx, cx + i * cw, cy, cw, ch, { a: m * v * a, wall: C.muted });
+    drawCell(ctx, cx + i * cw, cy, cw, ch, { a: 0.55 * (1 - m) * v * a }); drawCell(ctx, cx + i * cw, cy, cw, ch, { a: m * v * a, wall: C.dim });
   }
 }
 function thDraw(ctx, q) {
@@ -3838,16 +3860,16 @@ function thDraw(ctx, q) {
   // list is in memory and in each cache, and what is on its way between them (exampleRun in intro.js). For the
   // bench's lock ideas, another way to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
-  const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1;
+  const R = q.run || { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1] }, L = clamp(R.lock || 0, 0, 1), cardH = K.h + 68 * L, runA = R.a ?? 1, hot = R.hot || 0;   // hot: the line a thread is at stands out more (beat 45)
   const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
   // the fuller picture (q.tier): the cards go to their places in the floor plan, blue into one SM's box, pink and
   // yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
   // ("91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing"): over the first part of q.tier what is there moves (tier: the cards, and memory by thMemMorph), over
   // the last part what is new appears (planA: the SMs' boxes, the caches, the line to memory)
-  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.62), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
+  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.5), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
-  const planA = seg(tierRaw, 0.5, 1) * seg(cards, 0.78, 1);
+  const planA = seg(tierRaw, 0.42, 0.72) * seg(cards, 0.78, 1), planGlow = bump(tierRaw, 0.6, 0.4);   // planGlow: "the caches are briefly highlighted glowing or something that shows they just came into the picture"
   clPlanFrames(ctx, G, planA);   // the SMs' boxes, behind the cards
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cxNow(b), cTop); ctx.scale(cs, cs); ctx.translate(-cx, -top); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, cardH]));
@@ -3911,13 +3933,13 @@ function thDraw(ctx, q) {
         const na = R.nums ? R.nums[b] : 0; if (na > 0.003) wBadge(ctx, cx - K.w / 2 + 46, top + 46, 23, TQ.cols[TH.band[b]], TH_ORDER.indexOf(b) + 1, Math.min(1, 2 * na), backOut(na));
         TH.lines.forEach((line, i) => {
           const on = i === at, ly = lineY(i);
-          if (on && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, 0.3 * runA); ctx.fill(); }
+          if (on && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, lerp(0.3, 0.62, hot) * runA); ctx.fill(); }
           wText(ctx, line, tx, ly, { px: 22, family: MONO, color: on && runA > 0.5 ? C.fg : C.muted });
         });
         // the lock: two lines in another colour around the three, and a bar down their side, heavier while this thread is inside it
         if (L > 0.003) {
           const la = L, bx = cx - K.w / 2 + 18, inside = R.inside ? R.inside[b] : 0, lockAt = R.lockLine ? R.lockLine[b] : null;
-          if (lockAt && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12, (lockAt === 'b' ? line0 - pitch : line0 + 3 * pitch) - pitch * 0.38, K.w - 24, pitch * 0.76, 8); ctx.fillStyle = hexA(C.accent, 0.24 * runA * la); ctx.fill(); }   // the thread is at one of the lock's two lines
+          if (lockAt && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12, (lockAt === 'b' ? line0 - pitch : line0 + 3 * pitch) - pitch * 0.38, K.w - 24, pitch * 0.76, 8); ctx.fillStyle = hexA(C.accent, lerp(0.24, 0.5, hot) * runA * la); ctx.fill(); }   // the thread is at one of the lock's two lines
           wText(ctx, 'beginPixelLock()', cx - K.w / 2 + 26, line0 - pitch, { px: 22, family: MONO, color: C.accent, a: la });
           wText(ctx, 'endPixelLock()', cx - K.w / 2 + 26, line0 + 3 * pitch, { px: 22, family: MONO, color: C.accent, a: la });
           ctx.strokeStyle = hexA(C.accent, la); ctx.lineWidth = 3 + 2 * inside; ctx.beginPath(); ctx.moveTo(bx, line0 - pitch + 20); ctx.lineTo(bx, line0 + 3 * pitch - 20); ctx.stroke();
@@ -3933,7 +3955,7 @@ function thDraw(ctx, q) {
         }
       });
       const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
-      ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - seg(tierRaw, 0, 0.3))); ctx.lineWidth = 2.5 + 5.5 * lk;   // the threads' lines to memory go first: the caches come in between
+      ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - seg(tierRaw, 0, 0.24))); ctx.lineWidth = 2.5 + 5.5 * lk;   // the threads' lines to memory go first: the caches come in between
       if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
       const foot = cardPt(b, cx, top + cardH); ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
       if (R.style === 'line' && L > 0.003) {   // (the bench's lock ideas) a padlock where the thread's line goes into memory: shut while it waits, open for the one whose turn it is
@@ -3960,7 +3982,8 @@ function thDraw(ctx, q) {
         ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
       planS = S;
-      ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.5, 1))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
+      ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.42, 0.72))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
+      if (planGlow > 0.003) G.l1.forEach((r) => { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.95 * planGlow); ctx.shadowBlur = 34 * planGlow; ctx.lineWidth = 2 + 2 * planGlow; ctx.strokeStyle = hexA(C.accent, planGlow); rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.stroke(); ctx.stroke(); ctx.restore(); });   // new in the picture: each cache glows once
       clList(ctx, at.mem, S.mem.a * planA, S.mem.list, S.mem);
       if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
       else {
@@ -3971,7 +3994,7 @@ function thDraw(ctx, q) {
         });
         // a write on its way from a cache back to memory, along that line; and (X.up) the list on its way from memory into a cache
         X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
-        (X.up || []).forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, u), planA * a * X.a, list));
+        (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }
     if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it
@@ -3998,13 +4021,13 @@ function thDraw(ctx, q) {
       // the insert, in two moves: the thread's own colour comes from its square to just over its place in the copy; then
       // it goes down into the row, and as it gets there it pushes whatever stands in its place one slot along
       const fly = smooth(seg(p, 1.46, 1.68, linear)), drop = seg(p, 1.68, 1.96, linear), push = backOut(clamp((drop - 0.42) / 0.58, 0, 1));   // the push starts when the two touch
-      const entry = (e, cxy, w2, h2) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); };
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); }
+      const entry = (e, cxy, w2, h2, n = null) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); if (X && n != null) wText(ctx, String(n), cxy[0], cxy[1] + 1, { px: cell * 0.5, family: MONO, weight: 600, color: C.bg, a: 0.5 * a, align: 'center' }); };   // n: the slot it is at rest in (the lists of the caches picture carry their slots' numbers)
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); if (X) wText(ctx, String(i), rect[0] + (i + 0.5) * cell, mid + 1, { px: cell * 0.5, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' }); }
       if (X && away > 0.003) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a * away); rr(ctx, rect[0] - 4, rect[1] - 4, rect[2] + 8, rect[3] + 8, 7); ctx.stroke(); }   // in the example it is the list, frame and all, until it is small by the thread's line
-      snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66));   // what it read: pushed along where the new one comes in before it
+      snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66, push <= 0.001 ? n : push >= 0.999 ? after.indexOf(e) : null));   // what it read: pushed along where the new one comes in before it
       if (fly > 0.003) {
         const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chip, over, fly);
-        entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly));
+        entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly), drop >= 1 ? after.indexOf(b) : null);
       }
     });
     // "when I say focus on something try to decolor other things as well" (q.veil): everything drawn so far loses its
@@ -4585,7 +4608,7 @@ const PS_DEFAULTS = () => ({
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
   // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
-  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0,
+  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0, views: 0,   // views: each of the two has its view in its own box (beat 61b)
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -4817,11 +4840,11 @@ const BEATS = [
   // 26 Dec: "91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing": the cards and memory move to their places (memory widening into its long row), then the boxes, the
   // caches and the line to memory appear
-  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hi', 0, 0.4); return tw('tier', 1, 2.0, { ease: linear, delay: 0.2 }); } },
+  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hi', 0, 0.4); return tw('tier', 1, 2.7, { ease: linear, delay: 0.2 }); } },   // the things move, the caches appear, and each cache glows once (26 Dec: "briefly highlighted glowing or something that shows they just came into the picture")
   // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
   // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
   { n: '49', name: 'our list, in GPU memory', run: () => tw('listA', 1, 0.7) },
-  { n: '49b', name: 'copies of it sit in the caches', run: () => tw('copies', 1, 2.0, { ease: linear }) },
+  { n: '49b', name: 'copies of it sit in the caches', run: () => tw('copies', 1, 1.4, { ease: linear }) },
   // "let's see where things go wrong": the example starts from an empty list and caches with nothing in them, so the
   // colours and the copies go here
   { n: '50', name: 'where things go wrong', run: async () => { tw('copyA', 0, 0.6); await tw('full', 0, 0.6); Object.assign(PS, { exOn: 1, ex: 0 }); } },
@@ -4879,7 +4902,9 @@ const BEATS = [
   { n: '61', name: 'not only threads and caches inside the GPU', run: () => {
     tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7);
     return tw('unit', 1, 3.0, { ease: linear, delay: 0.45 }); } },
-  { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: still },
+  // "it's about the cpu's view of something and gpu view of something ... stay in agreement"; "in 61b use the D
+  // version where the view is inside them" (of the four on bench tab 19)
+  { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: () => { loopStart('views'); return tw('views', 1, 1.1); } },
   // his line of 24 Dec (it was beat 52, then 55), which neither later text has: parked as the last line until he
   // says; nothing changes on the stage
   { n: '62', name: 'on a CPU you did not have to worry', run: still },
@@ -5084,7 +5109,7 @@ function flickerNow(F, first) {
     for (const [reads, lands, begins, ends] of list) {
       if ((begins ?? reads) > tt) break;
       if (tt >= reads && tt < lands) trace[b] = Math.min(2, Math.floor((3 * (tt - reads)) / Math.max(1e-6, lands - reads)));
-      if (begins != null && tt < ends) { hold[b] = 1; if (tt < reads) lockLine[b] = 'b'; else if (tt >= lands) lockLine[b] = 'e'; }
+      if (begins != null && tt < ends) { hold[b] = clamp(Math.min(tt - begins, ends - tt) / 0.05, 0, 1); if (tt < reads) lockLine[b] = 'b'; else if (tt >= lands) lockLine[b] = 'e'; }   // holding the lock: in and out over a moment, so the cards do not flash
       const d = tt - reads; if (d >= 0 && d < 0.18) link[b] = Math.max(link[b], 0.55 * (1 - d / 0.18));
     }
   });
@@ -5141,10 +5166,10 @@ function exampleRun(e, fade = 1) {
 // one with the blue in it." e: a press a step (0 to 3). First each cache gets a copy of the list, empty as it is (it
 // was read before). Then blue takes its whole turn in one press, and its write goes all the way to memory. Then
 // pink's read asks its cache, finds the old list there, and takes it.
-const ST = { dur: [1.7, 4.8, 2.4] };
+const ST = { dur: [1.4, 4.8, 2.4] };
 function staleRun(e, fade = 1) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.03, down = 0.3) => seg(e, at - up, at) * (1 - seg(e, at, at + down)), c = st(0), u = st(1), v = st(2);
-  const up = [0, 1].map((k) => ({ k, list: [], u: smooth(seg(c, 0.1 + k * 0.4, 0.5 + k * 0.4, linear)), a: 1 })).filter((m) => m.u > 0 && m.u < 1), has = [seg(c, 0.46, 0.54), seg(c, 0.86, 0.94)];
+  const up = [0, 1].map((k) => ({ k, list: [], u: smooth(seg(c, 0.08, 0.84, linear)), a: 1, straight: true })).filter((m) => m.u > 0 && m.u < 1), has = [0, 1].map(() => seg(c, 0.78, 0.92));   // both at once, straight into place, as at 49b
   const prog = [seg(u, 0.07, 0.25, linear) + seg(u, 0.25, 0.48, linear) + seg(u, 0.48, 0.7, linear), 0, seg(v, 0.32, 1, linear)], snap = [[], [], []], hit = [true, false, true];
   const inside = [seg(u, 0, 0.04) * (1 - seg(u, 0.68, 0.72)), 0, seg(v, 0, 0.1)], any = Math.max(...inside), released = [seg(u, 0.68, 0.72) * fade, 0, 0];
   const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [u > 0.01 && u <= 0.07, false, v > 0.06 && prog[2] <= 0.003];
@@ -5180,7 +5205,8 @@ function threadsRun() {
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
   if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
     const f = flickerNow(FLICK[1], [0, 1, 2]);
-    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.hold, released: f.lockLine.map((v) => (v === 'e' ? 1 : 0)), lockLine: f.lockLine, link: f.link, trace: f.trace, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
+    const any = Math.max(...f.hold);   // "in 45 make sure the code [that] is running is highlighted and in focus": the thread that holds the lock stands out, its line marked more strongly, and the other two step back
+    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: f.hold.map((v) => 1 - 0.6 * (any - v)), hot: 1, inside: f.hold, released: f.lockLine.map((v) => (v === 'e' ? 1 : 0)), lockLine: f.lockLine, link: f.link, trace: f.trace, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
   }
   if (PS.lockOn > 0.5) return lockRun([PS.lk0, PS.lk1, PS.lk2], { memA: PS.memFade, lock: PS.lock, icons: PS.lockIcons, a: PS.runA });
   if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, trace: f.trace, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
@@ -5247,7 +5273,7 @@ function drawBase(ctx) {
   thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
   ctx.restore();
   // "Write above, Incoherent reads and writes"
-  drawUnits(ctx, un, loopT('threads'));
+  drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
   if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', W / 2, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });

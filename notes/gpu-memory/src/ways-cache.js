@@ -34,13 +34,24 @@ function clCard(ctx, cx, top, s, b, a) {
   thPadlock(ctx, x0 + 26 + ctx.measureText('endPixelLock()').width + 28, line0 + 3 * pitch, 26, 1, C.accent, 0.6);
   ctx.restore();
 }
-// The list, or a copy of it: three cells, the list's frame round them, and what is in it (entries: the threads' bands,
+// The list, or a copy of it: three slots, the list's frame round them, and what is in it (entries: the threads' bands,
 // in the order they stand). lit: it is being read or written right now; ea: how much its entries show.
+// "the color arrays in the caches everywhere should have the 0, 1, 2 on them and something that communicates it's an
+// empty list vs the memory or cache is empty" (Erfan, 26 Dec): every slot carries its number, faint where it is free
+// and dark on an entry (as the lists in the image's pixels do), so a list with nothing in it still reads as a list:
+// three numbered slots in its frame. Where there is no list at all there are only the cache's or memory's own cells,
+// fainter and with nothing in them (clGrid).
 function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
-  const c = r[2] / 3;
-  for (let i = 0; i < 3; i++) { ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]); }
-  entries.forEach((e, i) => { const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, r[1] + r[3] / 2 - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = hexA(clCol(e), a * ea); ctx.fill(); });
+  const c = r[2] / 3, px = c * 0.5, cy = r[1] + r[3] / 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
+    wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' });
+  }
+  entries.forEach((e, i) => {
+    const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(C.bg, clCol(e), ea, a); ctx.fill();
+    wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, weight: 600, color: C.bg, a: 0.5 * a * ea, align: 'center' });
+  });
   ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
   ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
@@ -53,7 +64,7 @@ const clHasOf = (has) => (typeof has === 'number' ? { a: has, list: [] } : { lis
 function clGrid(ctx, cx, top, name, has, a, n = CL.n, rows = 1) {
   const x = cx - (n * CL.cw) / 2, y = top + 27, h = clHasOf(has);
   wText(ctx, name, x, top + 8, { px: 20, family: MONO, color: C.muted, a });
-  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) drawCell(ctx, x + (i + 0.5) * CL.cw, y + (j + 0.5) * CL.ch, CL.cw, CL.ch, { a, wall: C.muted });   // the cells plain to see, the same in every cache
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) drawCell(ctx, x + (i + 0.5) * CL.cw, y + (j + 0.5) * CL.ch, CL.cw, CL.ch, { a, wall: C.dim });   // its own cells, the same in every cache: there, and with nothing in them
   const r = [x + ((n - 3) / 2) * CL.cw, y, 3 * CL.cw, CL.ch]; clList(ctx, r, h.a * a, h.list, h); return r;
 }
 // A cache: a bar with the grid in its middle.
@@ -128,11 +139,12 @@ function clAlong(pts, u) {
 const clMid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
 const clBus = (G, at, k) => { const m = clMid(at.mem), c = clMid(at.l1[k]); return [m, [m[0], G.lane], [c[0], G.lane], c]; };
 const clOnBus = (G, at, k, v) => { const [x, y] = clAlong(clBus(G, at, k), v); return [x - at.mem[2] / 2, y - at.mem[3] / 2, at.mem[2], at.mem[3]]; };
-// "copies of it sit in caches (copies into cache levels)": one copy after the other, from memory into each L1 cache
-const clPlanHas = (cp) => [0, 1].map((k) => seg(cp, 0.42 + k * 0.42, 0.5 + k * 0.42));
+// "copies of it sit in caches (copies into cache levels)": from memory into each L1 cache, "both done at the same time
+// and doesn't have to follow the lines, just move them into place" (Erfan, 26 Dec)
+const clPlanHas = (cp) => [0, 1].map(() => seg(cp, 0.8, 0.94));
 function clPlanCopies(ctx, G, at, cp, a, list = [], ea = 1) {
   if (cp <= 0.003 || cp >= 1) return;
-  at.l1.forEach((r, k) => { const v = seg(cp, 0.04 + k * 0.42, 0.46 + k * 0.42, linear); if (v > 0 && v < 1) clList(ctx, clOnBus(G, at, k, smooth(v)), a * Math.min(seg(v, 0, 0.12), 1), list, { ea }); });
+  const v = seg(cp, 0.05, 0.86, linear); if (v > 0 && v < 1) at.l1.forEach((r) => clList(ctx, lerpRect(at.mem, r, smooth(v)), a * Math.min(seg(v, 0, 0.12), 1), list, { ea }));
 }
 
 // The four layouts. Each draws itself and returns where the list is at each level, for the copies that travel between them.

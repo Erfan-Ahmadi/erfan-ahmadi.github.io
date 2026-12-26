@@ -77,7 +77,7 @@ const PS_DEFAULTS = () => ({
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
   // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
-  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0,
+  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0, views: 0,   // views: each of the two has its view in its own box (beat 61b)
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -309,11 +309,11 @@ const BEATS = [
   // 26 Dec: "91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing": the cards and memory move to their places (memory widening into its long row), then the boxes, the
   // caches and the line to memory appear
-  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hi', 0, 0.4); return tw('tier', 1, 2.0, { ease: linear, delay: 0.2 }); } },
+  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hi', 0, 0.4); return tw('tier', 1, 2.7, { ease: linear, delay: 0.2 }); } },   // the things move, the caches appear, and each cache glows once (26 Dec: "briefly highlighted glowing or something that shows they just came into the picture")
   // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
   // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
   { n: '49', name: 'our list, in GPU memory', run: () => tw('listA', 1, 0.7) },
-  { n: '49b', name: 'copies of it sit in the caches', run: () => tw('copies', 1, 2.0, { ease: linear }) },
+  { n: '49b', name: 'copies of it sit in the caches', run: () => tw('copies', 1, 1.4, { ease: linear }) },
   // "let's see where things go wrong": the example starts from an empty list and caches with nothing in them, so the
   // colours and the copies go here
   { n: '50', name: 'where things go wrong', run: async () => { tw('copyA', 0, 0.6); await tw('full', 0, 0.6); Object.assign(PS, { exOn: 1, ex: 0 }); } },
@@ -371,7 +371,9 @@ const BEATS = [
   { n: '61', name: 'not only threads and caches inside the GPU', run: () => {
     tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7);
     return tw('unit', 1, 3.0, { ease: linear, delay: 0.45 }); } },
-  { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: still },
+  // "it's about the cpu's view of something and gpu view of something ... stay in agreement"; "in 61b use the D
+  // version where the view is inside them" (of the four on bench tab 19)
+  { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: () => { loopStart('views'); return tw('views', 1, 1.1); } },
   // his line of 24 Dec (it was beat 52, then 55), which neither later text has: parked as the last line until he
   // says; nothing changes on the stage
   { n: '62', name: 'on a CPU you did not have to worry', run: still },
@@ -576,7 +578,7 @@ function flickerNow(F, first) {
     for (const [reads, lands, begins, ends] of list) {
       if ((begins ?? reads) > tt) break;
       if (tt >= reads && tt < lands) trace[b] = Math.min(2, Math.floor((3 * (tt - reads)) / Math.max(1e-6, lands - reads)));
-      if (begins != null && tt < ends) { hold[b] = 1; if (tt < reads) lockLine[b] = 'b'; else if (tt >= lands) lockLine[b] = 'e'; }
+      if (begins != null && tt < ends) { hold[b] = clamp(Math.min(tt - begins, ends - tt) / 0.05, 0, 1); if (tt < reads) lockLine[b] = 'b'; else if (tt >= lands) lockLine[b] = 'e'; }   // holding the lock: in and out over a moment, so the cards do not flash
       const d = tt - reads; if (d >= 0 && d < 0.18) link[b] = Math.max(link[b], 0.55 * (1 - d / 0.18));
     }
   });
@@ -633,10 +635,10 @@ function exampleRun(e, fade = 1) {
 // one with the blue in it." e: a press a step (0 to 3). First each cache gets a copy of the list, empty as it is (it
 // was read before). Then blue takes its whole turn in one press, and its write goes all the way to memory. Then
 // pink's read asks its cache, finds the old list there, and takes it.
-const ST = { dur: [1.7, 4.8, 2.4] };
+const ST = { dur: [1.4, 4.8, 2.4] };
 function staleRun(e, fade = 1) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.03, down = 0.3) => seg(e, at - up, at) * (1 - seg(e, at, at + down)), c = st(0), u = st(1), v = st(2);
-  const up = [0, 1].map((k) => ({ k, list: [], u: smooth(seg(c, 0.1 + k * 0.4, 0.5 + k * 0.4, linear)), a: 1 })).filter((m) => m.u > 0 && m.u < 1), has = [seg(c, 0.46, 0.54), seg(c, 0.86, 0.94)];
+  const up = [0, 1].map((k) => ({ k, list: [], u: smooth(seg(c, 0.08, 0.84, linear)), a: 1, straight: true })).filter((m) => m.u > 0 && m.u < 1), has = [0, 1].map(() => seg(c, 0.78, 0.92));   // both at once, straight into place, as at 49b
   const prog = [seg(u, 0.07, 0.25, linear) + seg(u, 0.25, 0.48, linear) + seg(u, 0.48, 0.7, linear), 0, seg(v, 0.32, 1, linear)], snap = [[], [], []], hit = [true, false, true];
   const inside = [seg(u, 0, 0.04) * (1 - seg(u, 0.68, 0.72)), 0, seg(v, 0, 0.1)], any = Math.max(...inside), released = [seg(u, 0.68, 0.72) * fade, 0, 0];
   const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [u > 0.01 && u <= 0.07, false, v > 0.06 && prog[2] <= 0.003];
@@ -672,7 +674,8 @@ function threadsRun() {
   const store = (v, rank) => (v <= 2 ? v : 2 + clamp((v - 2 - 0.18 * rank) / 0.64, 0, 1)), landed = (p) => p >= 2.9, sorted = (list) => [...list].sort((x, y) => x - y);
   if (PS.lockOn > 0.5 && PS.lockFlick > 0.5) {   // the second aside: the lock is there, one at a time, and the list still flickers
     const f = flickerNow(FLICK[1], [0, 1, 2]);
-    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], inside: f.hold, released: f.lockLine.map((v) => (v === 'e' ? 1 : 0)), lockLine: f.lockLine, link: f.link, trace: f.trace, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
+    const any = Math.max(...f.hold);   // "in 45 make sure the code [that] is running is highlighted and in focus": the thread that holds the lock stands out, its line marked more strongly, and the other two step back
+    return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: f.hold.map((v) => 1 - 0.6 * (any - v)), hot: 1, inside: f.hold, released: f.lockLine.map((v) => (v === 'e' ? 1 : 0)), lockLine: f.lockLine, link: f.link, trace: f.trace, flash: f.flash, lock: PS.lock, icons: PS.lockIcons, a: PS.runA };
   }
   if (PS.lockOn > 0.5) return lockRun([PS.lk0, PS.lk1, PS.lk2], { memA: PS.memFade, lock: PS.lock, icons: PS.lockIcons, a: PS.runA });
   if (PS.raceLoop > 0.5) { const f = flickerNow(FLICK[0], [1]); return { prog: [0, 0, 0], snap: [[], [], []], mem: f.mem, dim: [1, 1, 1], link: f.link, trace: f.trace, flash: f.flash, a: PS.runA }; }   // the first aside: no lock
@@ -739,7 +742,7 @@ function drawBase(ctx) {
   thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
   ctx.restore();
   // "Write above, Incoherent reads and writes"
-  drawUnits(ctx, un, loopT('threads'));
+  drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
   if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', W / 2, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });

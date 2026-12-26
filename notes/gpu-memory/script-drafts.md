@@ -668,3 +668,13 @@ I can't find the right flow that keeps things interesting between these. I don't
 ```text
 don't check the intro and treat as ground truth. I'm going back there and might change things.
 ```
+
+## Notes on the caches part (26 Dec, later)
+
+```text
+in 45 make sure the code is running is highlighted and in focus
+in 48 make sure the caches are briefly highlighted glowing or something that shows they just came into the picture
+in 49b make sure the copies are both done at the same time and doesn't have to follow the lines, just move them into place.
+the color arrays in the caches everywhere should have the, 0, 1, 2 on them and something that communicates it's an empty list vs the memory or cache is empty
+in 61b use the D version where the view is inside them
+```

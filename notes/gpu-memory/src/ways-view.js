@@ -17,13 +17,13 @@ function vwUnit(ctx, r, name, a, n = 4) {
   unBox(ctx, r, name, a); const s = 42, g = 14; unCores(ctx, r[0] + (r[2] - (n * s + (n - 1) * g)) / 2, r[1] + 88, n, s, g, {}, a);
 }
 // the thing, or one side's view of it: the list as it is there, its middle at (cx, cy), k times the usual size
-function vwList(ctx, cx, cy, list, a, lit = 0, k = 1) { const w = 3 * CL.cw * k, h = CL.ch * k, r = [cx - w / 2, cy - h / 2, w, h]; clList(ctx, r, a, list, { lit }); return r; }
+function vwList(ctx, cx, cy, list, a, lit = 0, k = 1, ea = 1) { const w = 3 * CL.cw * k, h = CL.ch * k, r = [cx - w / 2, cy - h / 2, w, h]; clList(ctx, r, a, list, { lit, ea }); return r; }
 // a view: a small panel with whose view it is, and the list as that side sees it; stale: it is the old one
-function vwPanel(ctx, cx, cy, title, list, a, lit = 0, stale = 0) {
+function vwPanel(ctx, cx, cy, title, list, a, lit = 0, stale = 0, ea = 1) {
   const w = 270, h = 150, r = [cx - w / 2, cy - h / 2, w, h];
   rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 2 + stale; ctx.strokeStyle = mixHex(C.line2, C.red, stale, a); ctx.stroke();
   wText(ctx, title, cx, r[1] + 34, { px: 22, family: MONO, color: C.fg2, a, align: 'center' });
-  vwList(ctx, cx, r[1] + 96, list, a, lit); return r;
+  vwList(ctx, cx, r[1] + 96, list, a, lit, 1, ea); return r;
 }
 // do the two agree: "=" when they do, the other sign when they do not
 function vwSign(ctx, x, y, agree, a, px = 60) {
@@ -100,4 +100,4 @@ const vwMoments = () => VW.mark;
 defWay('w-view', 'two windows onto one thing', VW.T, (ctx, t) => drawViews(ctx, t, 'windows'), vwMoments);
 defWay('w-view', 'two address spaces, the same thing in both', VW.T, (ctx, t) => drawViews(ctx, t, 'spaces'), vwMoments);
 defWay('w-view', 'each looks at it: what it sees is its view', VW.T, (ctx, t) => drawViews(ctx, t, 'looks'), vwMoments);
-defWay('w-view', 'only the two views, and whether they agree', VW.T, (ctx, t) => drawViews(ctx, t, 'pair'), vwMoments);
+defWay('w-view', 'only the two views, and whether they agree (in the video)', VW.T, (ctx, t) => drawViews(ctx, t, 'pair'), vwMoments);
