@@ -60,9 +60,10 @@ const PS_DEFAULTS = () => ({
   // think2: in the first aside the thought's words change to "This is a classic race condition"
   think2: 0,
   // after the second aside: camA and ruleA (the camera view and the upright line by it, which go), thMid (the threads
-  // and memory in the middle of the stage), listA (the list picked out in memory), hiT and hiM (a frame round the
-  // threads, round memory), tier (the fuller picture, with the caches), copies (the list copied into them)
-  camA: 1, ruleA: 1, thMid: 0, listA: 1, hiT: 0, hiM: 0, tier: 0, copies: 0,
+  // and memory in the middle of the stage), listA (the list picked out in memory), hi and hiAt (the one dashed
+  // frame, and where it is: 0 round the threads, 1 round memory), tier (the fuller picture, with the caches), copies
+  // (the list copied into them)
+  camA: 1, ruleA: 1, thMid: 0, listA: 1, hi: 0, hiAt: 0, tier: 0, copies: 0,
   // full (the list shows its three colours, in memory and in its copies), copyA (the copies in the caches are there);
   // the example: exOn (it is what the threads do), ex (how far it is, a press a step: 0 to 10), exLoop (it plays
   // again and again)
@@ -286,13 +287,19 @@ const BEATS = [
   // the whole truth either. when a bunch of threads and only ONE GPU memory is what they all talk to." The frames of
   // his first version stay with the same words: "a bunch of threads (highlight the three threads with a rect around
   // it or something) and the gpu memory (highlight the gpu memory)"
-  { n: '47', name: 'a bunch of threads', run: () => tw('hiT', 1, 0.6) },
-  { n: '47b', name: 'and only one GPU memory', run: () => tw('hiM', 1, 0.6) },
+  // 26 Dec: "the dashes rect around the 2 parts only remain briefly when I'm speaking on them and moves to the point
+  // I'm talking about next, there is 2 at the same time right now which is wrong": one frame, which goes from the
+  // threads to memory at 47b and is gone at 48
+  { n: '47', name: 'a bunch of threads', run: () => tw('hi', 1, 0.6) },
+  { n: '47b', name: 'and only one GPU memory', run: () => tw('hiAt', 1, 0.9) },
   // "I[t] was never that simple. between the cores and the the memory sit caches": the floor plan he picked on the
   // bench, as he then changed it: "let's remove l2 cache, make pink and yellow have the same l1 cache. also you can
   // expand the grids in memory by a lot". A box round blue and its L1 cache, a box round pink and yellow and theirs,
   // memory under both with a row of cells from end to end ("make gpu memory single row it's ok")
-  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hiT', 0, 0.4); tw('hiM', 0, 0.4); return tw('tier', 1, 1.7, { ease: linear, delay: 0.25 }); } },
+  // 26 Dec: "91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
+  // appearing": the cards and memory move to their places (memory widening into its long row), then the boxes, the
+  // caches and the line to memory appear
+  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hi', 0, 0.4); return tw('tier', 1, 2.0, { ease: linear, delay: 0.2 }); } },
   // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
   // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
   { n: '49', name: 'our list, in GPU memory', run: () => tw('listA', 1, 0.7) },
@@ -300,7 +307,7 @@ const BEATS = [
   // "let's see where things go wrong": the example starts from an empty list and caches with nothing in them, so the
   // colours and the copies go here
   { n: '50', name: 'where things go wrong', run: async () => { tw('copyA', 0, 0.6); await tw('full', 0, 0.6); Object.assign(PS, { exOn: 1, ex: 0 }); } },
-  // the example, a press a step (exampleRun)
+  // the example, a press a step (exampleRun); the two writes back to memory at its end are a press each
   { n: '51', name: 'blue reads the list', run: () => tw('ex', 1, EX.dur[0], { ease: linear }) },
   { n: '51b', name: 'the list is brought into the cache', run: () => tw('ex', 2, EX.dur[1], { ease: linear }) },
   { n: '51c', name: 'it inserts blue', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
@@ -310,7 +317,8 @@ const BEATS = [
   { n: '51g', name: 'inserts pink and finishes', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
   { n: '51h', name: 'yellow shares pink\u2019s cache: it reads the list', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
   { n: '51i', name: 'inserts yellow', run: () => tw('ex', 9, EX.dur[8], { ease: linear }) },
-  { n: '51j', name: 'a list with only yellow and pink', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
+  { n: '51j', name: 'blue\u2019s write gets to memory', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
+  { n: '51k', name: 'the other cache\u2019s write lands over it: only yellow and pink', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
   // (beat 52, the line about the CPU, is now the last one, 55; its number is not used again)
   // "I hope by now you've seen where things went wrong. we made sure all threads run in order. (animation playing again
   // runing in order) because of our special lock, but we still had the same flickering problem": the example again,
@@ -543,11 +551,11 @@ function lockRun(steps, o = {}) {
 // the list is brought into cache, it inserts the color blue in the list, and writes it back to the cache, but before
 // the write has a chance to make it all the way back to memory, the next thread runs, reads the stale value, inserts
 // pink and finishes, here yellow shares the same cache as pink so it reads the list, inserts yellow, and what you end
-// up with is a list with only yellow and pink." e: how far it is, a press a step (0 to 10); fade: for the loop, the
+// up with is a list with only yellow and pink." e: how far it is, a press a step (0 to 11); fade: for the loop, the
 // end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
 // Blue's write stays in its cache until the last step: it was first drawn creeping towards memory from the moment
 // the next thread ran, and Erfan did not want that ("I don't like the slow movement to the gpu of the blue list").
-const EX = { dur: [1.3, 2.3, 1.5, 1.7, 1.4, 2.4, 3.0, 1.6, 3.0, 3.0], loop: { speed: 1.2, out: 0.7, hold: 2.6 } };
+const EX = { dur: [1.3, 2.3, 1.5, 1.7, 1.4, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6 } };
 EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
 const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
 function exampleRun(e, fade = 1) {
@@ -564,13 +572,14 @@ function exampleRun(e, fade = 1) {
   // what each cache holds: nothing, then the list as its thread read it, then what was stored into it
   const l1 = [prog[0] < 0.5 ? null : prog[0] < 2.9 ? [] : [0], prog[2] < 0.5 ? null : prog[2] < 2.9 ? [] : prog[1] < 2.9 ? [2] : [1, 2]];
   const l1A = [seg(prog[0], 0.46, 0.54), seg(prog[2], 0.46, 0.54)];
-  // the writes go back to memory only at the last press, at the pace of everything else: blue's out of its cache, then
-  // the other cache's, over it
+  // the writes go back to memory only at the end, at the pace of everything else, a press each ("105 has two parts
+  // when two l1 caches make [it] to memory, I want them to be navigatable individually"): blue's out of its cache,
+  // then the other cache's, over it
   const wb = [];
-  if (e > 9.02 && e < 9.42) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.02, 9.42, linear)), a: seg(e, 9.02, 9.07) });
-  if (e > 9.52 && e < 9.9) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 9.52, 9.9, linear)), a: seg(e, 9.52, 9.57) });
-  const mem = e < 9.42 ? [] : e < 9.9 ? [0] : [1, 2];
-  const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.42), fl(9.9, 0.04, 0.9));
+  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12) });
+  if (e > 10.05 && e < 10.75) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 10.05, 10.75, linear)), a: seg(e, 10.05, 10.12) });
+  const mem = e < 9.75 ? [] : e < 10.75 ? [0] : [1, 2];
+  const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.75, 0.04, 0.9), fl(10.75, 0.04, 0.9));
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
   return { prog, snap, mem: [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, a: fade } };
@@ -579,7 +588,7 @@ function exampleRun(e, fade = 1) {
 function exampleNow() {
   if (PS.exLoop > 0.5) {
     const { speed, out, hold } = EX.loop, D = EX.at[EX.dur.length] / speed, t = loopT('ex') % (out + D + hold);
-    return t < out ? exampleRun(10, 1 - seg(t, 0, out * 0.8)) : exampleRun(exAt((t - out) * speed));
+    return t < out ? exampleRun(EX.dur.length, 1 - seg(t, 0, out * 0.8)) : exampleRun(exAt((t - out) * speed));
   }
   return exampleRun(PS.ex);
 }
@@ -647,7 +656,7 @@ function drawBase(ctx) {
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
   ctx.save(); if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hiT: PS.hiT, hiM: PS.hiM, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA });
+  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA });
   ctx.restore();
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it

@@ -619,3 +619,11 @@ I don't like the slow movement to the gpu of the blue list don't do tha
 ```text
 also push
 ```
+
+```text
+91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches appearing, and also the dashes rect around the 2 parts only remain briefly when I'm speaking on them and moves to the point I'm talking about next, there is 2 at the same time right now which is wrong
+```
+
+```text
+105 has two parts when two l1 caches make to memory, I want them to be navigatable individually
+```

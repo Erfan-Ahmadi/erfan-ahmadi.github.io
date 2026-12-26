@@ -63,7 +63,14 @@ function clBar(ctx, r, name, has, a, fill = C.panel) {
 }
 // GPU memory, as the video draws it, a block with pins; its cells from end to end.
 const clOdd = (w) => { const n = Math.floor(w / CL.cw); return n % 2 ? n : n - 1; };   // how many cells fit in a width (an odd number, so the list is in the middle)
+// where its cells are: how many in a row, their left end, the top of its grid (the name's line), the height of the
+// middle of its first row, and the list's place
+function clMemAt(r, rows = 1) {
+  const n = clOdd(r[2] - 80), top = r[1] + (r[3] - 27 - rows * CL.ch) / 2, x = r[0] + r[2] / 2 - (n * CL.cw) / 2;
+  return { n, x, top, cy: top + 27 + CL.ch / 2, list: [x + ((n - 3) / 2) * CL.cw, top + 27, 3 * CL.cw, CL.ch] };
+}
 function clMem(ctx, r, has, a, rows = 1) {
+  if (a <= 0.003) return clMemAt(r, rows).list;
   ctx.strokeStyle = hexA(C.line2, a); ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
   for (let i = 0; i < 34; i++) { const px = r[0] + 30 + i * ((r[2] - 60) / 33); ctx.moveTo(px, r[1] + r[3]); ctx.lineTo(px, r[1] + r[3] + 16); }
   ctx.stroke(); ctx.lineCap = 'round';
@@ -98,15 +105,16 @@ function clPlanGeo(cx, top, s) {
 }
 function clPlanFrames(ctx, G, a) { G.sm.forEach((r) => clFrame(ctx, r, a)); }
 // the caches and memory (S: the list in memory and in each L1 cache, as clHasOf reads it), and the line between
-// them; returns the list's places
-function clPlanCaches(ctx, G, a, S) {
+// them; returns the list's places. memA: how much memory itself is drawn here (the video draws it itself, on its
+// way from where it was: thMemMorph)
+function clPlanCaches(ctx, G, a, S, memA = a) {
   if (a <= 0.003) return null;
   const xs = G.sm.map((r) => r[0] + r[2] / 2), bx = G.mem[0] + G.mem[2] / 2;
   ctx.strokeStyle = hexA(C.fg2, 0.5 * a); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath();
   G.sm.forEach((r, k) => { ctx.moveTo(xs[k], r[1] + r[3]); ctx.lineTo(xs[k], G.lane); });
   ctx.moveTo(Math.min(...xs), G.lane); ctx.lineTo(Math.max(...xs), G.lane); ctx.moveTo(bx, G.lane); ctx.lineTo(bx, G.mem[1]); ctx.stroke();
   const l1 = G.l1.map((r, k) => clBar(ctx, r, 'L1 cache', S.l1[k], a));
-  return { l1, mem: clMem(ctx, G.mem, S.mem, a, CL.rows) };
+  return { l1, mem: clMem(ctx, G.mem, S.mem, memA, CL.rows) };
 }
 // A point a fraction u of the way along a line of points, by length.
 function clAlong(pts, u) {

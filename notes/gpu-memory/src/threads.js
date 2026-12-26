@@ -72,6 +72,24 @@ function thKey(ctx, x, y, s, col, a) {
   ctx.beginPath(); ctx.moveTo(-s * 0.08, 0); ctx.lineTo(s * 0.46, 0); ctx.moveTo(s * 0.27, 0); ctx.lineTo(s * 0.27, s * 0.15); ctx.moveTo(s * 0.43, 0); ctx.lineTo(s * 0.43, s * 0.2); ctx.stroke();
   ctx.restore();
 }
+// GPU memory on its way (m, 0 to 1) from the block under the three cards (TH.mem: nine large cells) to the floor
+// plan's (G.mem: a row of small cells from end to end). "I want the stuff to morph into their position": the block
+// moves down and widens, its nine cells get smaller and become the middle nine of the row, and the rest of the row
+// comes out on both sides as there is room for it. At 0 it is the block as thDraw draws it before; at 1 it is clMem's.
+function thMemMorph(ctx, G, m, a) {
+  if (a <= 0.003) return;
+  const M = TH.mem, E = clMemAt(G.mem, CL.rows), r = lerpRect([M.x, M.y, M.w, M.h], G.mem, m), cx = r[0] + r[2] / 2;
+  const cw = lerp(M.cw, CL.cw, m), ch = lerp(M.ch, CL.ch, m), cy = r[1] + lerp(M.h / 2 + 16, E.cy - G.mem[1], m), half = lerp(M.n * M.cw, E.n * CL.cw, m) / 2, side = (E.n - 1) / 2;   // half: how far the row reaches from its middle by now
+  ctx.save(); ctx.strokeStyle = hexA(C.line2, a); ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
+  for (let i = 0; i < 34; i++) { const px = r[0] + 30 + i * ((r[2] - 60) / 33); ctx.moveTo(px, r[1] + r[3]); ctx.lineTo(px, r[1] + r[3] + 16); }
+  ctx.stroke(); ctx.restore();
+  rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();
+  wText(ctx, 'GPU memory', cx - half, r[1] + lerp(34, E.top + 8 - G.mem[1], m), { px: lerp(22, 20, m), family: MONO, color: C.muted, a });
+  for (let i = -side; i <= side; i++) {
+    const v = clamp((half - (Math.abs(i) - 0.5) * cw) / cw, 0, 1); if (v <= 0.003) continue;   // a cell is there once the row reaches past it
+    drawCell(ctx, cx + i * cw, cy, cw, ch, { a: 0.55 * (1 - m) * v * a }); drawCell(ctx, cx + i * cw, cy, cw, ch, { a: m * v * a, wall: C.muted });
+  }
+}
 function thDraw(ctx, q) {
   if (q.a <= 0.003) return;
   const F = thFrags(), [gx, gy] = TQ.grid, [x, y, w, h] = lerpRect(TQ.wide.out, TQ.work.out, smooth(clamp(q.in, 0, 1))), cw = w / gx, ch = h / gy;
@@ -102,8 +120,8 @@ function thDraw(ctx, q) {
   // their icons (icons), how lit each thread's line to memory is (link), the line each is at where that is given
   // outright (trace), and, for the bench's lock ideas, another way (below). On q itself: tier (the fuller picture,
   // with the caches), copies (the list copied into them; copyA: how much those copies are still there), listA (the
-  // list picked out in memory; full: how much it shows its three colours), hiT and hiM (a frame round the threads,
-  // round memory), rule (the upright line by the camera view). In the example of beats 51 on, run.ex says what the
+  // list picked out in memory; full: how much it shows its three colours), hi and hiAt (one dashed frame, and where
+  // it is: 0 round the threads, 1 round memory), rule (the upright line by the camera view). In the example of beats 51 on, run.ex says what the
   // list is in memory and in each cache, and what is on its way between them (exampleRun in intro.js). For the
   // bench's lock ideas, another way to show the lock (style: 'thread', 'line', 'list' or 'key')
   const K = TH.card, top = K.top, chipY = top + 58, cardX = (b) => K.cx + (TH.slot[b] - 1) * (K.w + K.gap);
@@ -111,9 +129,12 @@ function thDraw(ctx, q) {
   const held = (b) => R.dim[b], popOf = (b) => backOut(seg(cards, 0.62 + TH.slot[b] * 0.05, 0.86 + TH.slot[b] * 0.05, linear));
   // the fuller picture (q.tier): the cards go to their places in the floor plan, blue into one SM's box, pink and
   // yellow into the other's; the old memory block goes, and the caches and memory of the plan come in
-  const tier = smooth(clamp(q.tier || 0, 0, 1)), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
+  // ("91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
+  // appearing"): over the first part of q.tier what is there moves (tier: the cards, and memory by thMemMorph), over
+  // the last part what is new appears (planA: the SMs' boxes, the caches, the line to memory)
+  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.62), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
-  const planA = seg(tier, 0.45, 1) * seg(cards, 0.78, 1);
+  const planA = seg(tierRaw, 0.5, 1) * seg(cards, 0.78, 1);
   clPlanFrames(ctx, G, planA);   // the SMs' boxes, behind the cards
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cxNow(b), cTop); ctx.scale(cs, cs); ctx.translate(-cx, -top); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, cardH]));
@@ -157,8 +178,9 @@ function thDraw(ctx, q) {
     // the camera view on one side, the threads on the other: a faint line between them
     if (ruleA > 0.003) { ctx.strokeStyle = hexA(C.line2, 0.9 * seg(cards, 0.7, 1) * ruleA); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(K.rule, top + 10); ctx.lineTo(K.rule, M.y + M.h); ctx.stroke(); }
     // GPU memory, as at the video's start: a block with pins, its name, a row of cells; three of them are this pixel's list
-    if (memA > 0.003) {
-      ctx.save(); ctx.globalAlpha *= memA * (1 - seg(tier, 0.1, 0.55)); ctx.translate(0, 26 * (1 - memA));   // the block as it was goes as the floor plan's memory comes
+    if (tierRaw > 0.001) thMemMorph(ctx, G, tier, memA);   // on its way to the floor plan's place and shape, or there
+    else if (memA > 0.003) {
+      ctx.save(); ctx.globalAlpha *= memA; ctx.translate(0, 26 * (1 - memA));
       ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
       for (let i = 0; i < 34; i++) { const px = M.x + 30 + i * ((M.w - 60) / 33); ctx.moveTo(px, My + M.h); ctx.lineTo(px, My + M.h + 16); }
       ctx.stroke(); ctx.lineCap = 'round';
@@ -196,7 +218,7 @@ function thDraw(ctx, q) {
         }
       });
       const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
-      ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - tier)); ctx.lineWidth = 2.5 + 5.5 * lk;
+      ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - seg(tierRaw, 0, 0.3))); ctx.lineWidth = 2.5 + 5.5 * lk;   // the threads' lines to memory go first: the caches come in between
       if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
       const foot = cardPt(b, cx, top + cardH); ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
       if (R.style === 'line' && L > 0.003) {   // (the bench's lock ideas) a padlock where the thread's line goes into memory: shut while it waits, open for the one whose turn it is
@@ -207,11 +229,11 @@ function thDraw(ctx, q) {
     });
     lit = Math.max(lit, 0.6 * (R.flash || 0));
     // the pixel's list, in memory
-    wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: memA * listA * (1 - seg(tier, 0.1, 0.55)), lit: lit * runA, outline: 1, time: q.time });
+    wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: tierRaw > 0.001 ? 0 : memA * listA, lit: lit * runA, outline: 1, time: q.time });
     // "the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and the gpu memory (highlight the gpu memory)": a dashed frame round each, its dashes going round
     const frame = (r, a) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.stroke(); ctx.restore(); };
-    frame([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], q.hiT || 0);
-    frame([M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], q.hiM || 0);
+    // (one frame, never two: "the dashes rect around the 2 parts only remain briefly when I'm speaking on them and moves to the point I'm talking about next")
+    frame(lerpRect([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], [M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], smooth(clamp(q.hiAt || 0, 0, 1))), q.hi || 0);
     // the fuller picture: the floor plan's L1 caches (blue has its own, pink and yellow the same one) and memory. The
     // list is picked out in memory (listA) with its three colours (q.full), then "copies of it sit in caches (copies
     // into cache levels)" (q.copies), "with the full colors". In the example (R.ex) what the list is in memory and in
@@ -219,9 +241,11 @@ function thDraw(ctx, q) {
     let at = null;
     if (planA > 0.003) {
       const cp = clamp(q.copies || 0, 0, 1), X = R.ex, ea = q.full ?? 1, cA = q.copyA ?? 1;
-      at = clPlanCaches(ctx, G, planA, X
+      const S = X
         ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
-        : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) });
+        : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
+      ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.5, 1))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
+      clList(ctx, at.mem, S.mem.a * planA, S.mem.list, S.mem);
       if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
       else {
         // a read asks its way down: a dot from the thread's first line to its cache and, if the list is not there, on to memory along the line in the lane
