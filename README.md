@@ -38,7 +38,7 @@ Front matter:
 | `updated` | Optional date of a meaningful update. |
 | `cover`, `coverAlt` | Optional image in the folder, 16:10 works best (1280×800). Without one, the card gets a generated cover. |
 | `thumbnail` | Optional image for the post's card instead of the cover, 16:10 (1280×800), e.g. a designed title card. It isn't shown in the post itself. |
-| `socialImage` | Optional image for link previews on X, LinkedIn and others, 1200×630. Defaults to the thumbnail, then the cover. |
+| `socialImage` | Optional image for link previews on X, LinkedIn and others, 1200×630. Defaults to the thumbnail, then the cover. On a video post it's also the picture on the player, where 16:9 fits best. |
 | `diagram` | `true` for line-art covers on a light background: they're inverted in dark mode. |
 | `tags` | Shown on the cards, e.g. `[Vulkan, Math]`. |
 | `series`, `part` | Groups posts, e.g. `series: Yugen Journal` and `part: 2`. Each part links to the others. |
@@ -58,6 +58,8 @@ In the body:
 ## YouTube videos
 
 A video is a post with `youtube: <video id>` in its front matter (the id is the part after `watch?v=`). It's listed in the grid with a YouTube badge, its page plays the video at the top, and when it's the newest post the home page features it as "Latest video" instead of "Latest post".
+
+The picture on the player is the post's own: `socialImage`, or else `thumbnail`. A post with neither shows YouTube's thumbnail, which YouTube swaps by itself while it tests several against each other. For a thumbnail made for YouTube, put the 16:9 original in as `socialImage` and a 16:10 version for the card as `thumbnail`: the card cuts a 16:9 picture's sides.
 
 ## Interactive demos and Claude artifacts
 

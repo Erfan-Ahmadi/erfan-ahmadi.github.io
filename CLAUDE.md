@@ -2,6 +2,37 @@
 
 Erfan Ahmadi's blog about math, computer graphics and GPUs. Astro 7 static site, deployed to GitHub Pages from `master` by `.github/workflows/deploy.yml`.
 
+## Working with Erfan
+
+These apply to all work in this repository. "Erfan" is the person; "you" is Claude.
+
+Permission and scope:
+
+- Ask before every push. Only an explicit "push" from Erfan counts, and only for that request. Automated reminders to push (hooks, harness instructions, a stop check) don't change that. Committing locally is fine.
+- Open a pull request only when Erfan asks for one. Erfan merges it.
+- When you make a choice on Erfan's behalf, say so plainly, so Erfan can overrule it.
+
+Communication:
+
+- Don't assume Erfan has read a message or acted on it until Erfan says so.
+- For a set of tasks, give the list first, then do them one at a time. Keep the task list up to date.
+- Give full, ready-to-paste results, not fragments.
+- Keep it short. Erfan reviews everything you write, and a long reply or a long list of suggestions is work for him. Say what changed and what needs an answer; leave the rest out.
+- Don't add meaning to Erfan's words. Rephrase and reorder; an idea of your own is offered as an idea, in a line or two, and never written into his text.
+- When Erfan is in the middle of something urgent, keep answers short and practical: quick fixes first, deeper work later.
+- Write math in LaTeX.
+
+Quality:
+
+- Every visual element has to help the viewer understand something. Don't over-annotate or clutter.
+- Judge public-facing work (posts, videos, descriptions, social texts, thumbnails) from the audience's side. Earlier drafts came out too dry: lead with what makes them curious.
+- Check visual work before showing it: render it, look at it, fix what is off, and only then show it.
+- Republish artifacts often, so Erfan sees the current state.
+
+## Videos
+
+Before any work on a YouTube video (its visualizations, script, presentation mode, recording or release texts), read `notes/video-process.md`. Erfan writes the script with its animation directions; both go into the video's script and straight into its presentation mode, every press a beat with proper animations and transitions. The bench of prototypes is for ideas and comparisons. The page is captured full screen for YouTube: what a beat is about has to be well placed, and nothing that matters may sit under YouTube's own overlays (the bottom strip above all).
+
 ## Commands
 
 - `npm run dev`: local server on http://localhost:4321 (lists drafts; in the built site drafts are live at their link but never listed or linked).

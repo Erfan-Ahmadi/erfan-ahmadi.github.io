@@ -43,7 +43,7 @@ const inYear = (year: number) => posts.filter((p) => yearOf(p) === year).length;
       <section class="latest" aria-label={latest.data.youtube ? 'Latest video' : 'Latest post'}>
         {latest.data.youtube ? (
           <div class="featured">
-            <YouTube id={latest.data.youtube} title={`Play: ${latest.data.title}`} />
+            <YouTube id={latest.data.youtube} title={`Play: ${latest.data.title}`} poster={latest.data.socialImage ?? latest.data.thumbnail} sizes="(max-width: 760px) calc(100vw - 36px), 640px" />
             <div>
               <p class="kicker">Latest video</p>
               <h2><a href={postUrl(latest)} data-track="post-click" data-track-post={latest.id} data-track-location="latest">{latest.data.title}</a></h2>

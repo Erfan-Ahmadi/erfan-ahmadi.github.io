@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU memory video</title>
+<meta name="claude:search" content="A bench of animation prototypes for a video about GPU memory, and the video's opening played one key press at a time. Try order-independent transparency, where four numbered quads are drawn in an order you set and their threads insert themselves into a pixel's array, a chained prefix sum drawn as a scan network, and flickering pixels, each with its own buttons and settings. A dark animated canvas with hand-drawn stick figures, like an explainer video's storyboard or a presentation with speaker notes.">
+<style>
+/*FONTS*/
+/* One look, the dark stage of the videos. Layout: the title and the animations to try, the 16:9 stage, then the open
+   animation's buttons and settings; the notes panel (when a second window can't open) under it all. */
+:root {
+  color-scheme: dark;
+  --bg: #141311; --raise: #1C1B18; --line: #2E2C27; --line2: #47443D; --fg: #EEEAE2; --fg2: #C8C2B6; --muted: #948E82; --accent: #6FD3A3;
+  --sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 13px; overflow: hidden; -webkit-font-smoothing: antialiased; }
+#app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px; }
+/* each part keeps its row, so a hidden one leaves the stage where it is */
+.bar { grid-row: 1; } #stageWrap { grid-row: 2; } .ctl { grid-row: 3; } #notesPanel { grid-row: 4; }
+.bar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.1; white-space: nowrap; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; flex-basis: 100%; }
+.tab { font: inherit; font-size: 13px; cursor: pointer; color: var(--fg2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px 4px; display: inline-flex; gap: 7px; align-items: baseline; white-space: nowrap; }
+.tab .n { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tab:hover { color: var(--fg); border-color: var(--line2); }
+.tab[aria-selected="true"] { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+.tab[aria-selected="true"] .n { color: #666; }
+.hint { margin-left: auto; color: var(--muted); font-size: 12px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--fg2); }
+#stageWrap { min-height: 0; display: flex; align-items: center; justify-content: center; }
+#stage { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+#cv { display: block; width: 100%; height: 100%; }
+/* Another artifact shown live in place of the stage (bench.js, embedShow). The embed draws its own frame; the children show where it can't run. */
+#stage { position: relative; }
+#embedHost { position: absolute; inset: 0; background: var(--bg); }
+#embedHost .embed { width: 100%; height: 100%; text-align: center; color: var(--fg2); font-size: 15px; }
+#embedHost .embed p { margin: 23% 0 10px; }
+#embedHost .embed a { color: var(--accent); }
+/* The beat counter while the video plays (main.js, hudTick): lower left, small, out of the way. */
+#hud { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 12px; align-items: baseline; padding: 5px 11px 6px; border-radius: 8px; background: rgba(20, 19, 17, .78); border: 1px solid var(--line2); font: 500 12.5px/1.2 var(--mono); color: var(--fg2); pointer-events: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hud b { color: var(--accent); font-size: 15px; }
+.ctl { display: grid; gap: 8px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.row1 { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.anims { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.btn { font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--fg); background: var(--raise); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 12px; white-space: nowrap; }
+.btn:hover { border-color: #5E5E5E; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.quiet { background: transparent; color: var(--fg2); }
+.acc { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.acc .sw { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line2); padding: 0; cursor: pointer; }
+.acc .sw[aria-pressed="true"] { border-color: var(--fg); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--fg); }
+.acc input[type="color"] { width: 26px; height: 22px; padding: 0; border: 1px solid var(--line2); border-radius: 6px; background: none; cursor: pointer; }
+.btn:focus-visible, .tab:focus-visible, select:focus-visible, input:focus-visible, .ochip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stepinfo { font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 0 4px; font-variant-numeric: tabular-nums; }
+.glob { margin-left: auto; display: flex; gap: 6px 10px; align-items: center; color: var(--fg2); flex-wrap: wrap; }
+.params { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: end; color: var(--fg2); }
+.rng { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 200px; }
+.rng.speed { width: 150px; }
+.rng output { font-family: var(--mono); font-size: 11.5px; color: var(--fg); }
+.rng input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+.sel { display: grid; gap: 3px; }
+select { font: inherit; font-size: 12.5px; color: var(--fg); background: var(--raise); border: 1px solid var(--line2); border-radius: 7px; padding: 4px 8px; }
+.chk { display: flex; gap: 7px; align-items: center; padding-bottom: 4px; cursor: pointer; }
+.chk input { accent-color: var(--accent); margin: 0; }
+.order { display: grid; gap: 4px; }
+.ochips { display: flex; gap: 6px; }
+.ochip { width: 36px; height: 30px; border-radius: 8px; border: 2px solid transparent; font: 700 14px var(--mono); color: var(--bg); cursor: pointer; padding: 0; transition: transform .12s; }
+.ochip[aria-pressed="true"] { border-color: var(--fg); box-shadow: 0 0 0 2px var(--bg) inset; transform: translateY(-3px); }
+@media (max-width: 760px) {
+  #app { padding: 8px 10px; }
+  .hint { display: none; } .glob { margin-left: 0; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+}
+/* Nothing but the stage: H (Hide controls) on the bench, and the video (V). */
+body.clean #app, body.presenting #app { padding: 0; gap: 0; }
+body.clean .bar, body.clean .ctl, body.presenting .bar, body.presenting .ctl { display: none; }
+body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
+body.presenting.rested #stage, body.presenting.rested #stage * { cursor: none; }   /* a resting pointer is not in the recording */
+#showBtn { position: fixed; right: 12px; bottom: 12px; opacity: 0; transition: opacity .2s; }
+#showBtn:hover, #showBtn:focus-visible { opacity: 1; }
+/* On a phone or a tablet (no pointer that hovers): the video is stepped by touching the left or the right half of the
+   screen (main.js); the two buttons can be seen, since there is no key to press; the notes fill what a screen held
+   upright leaves under the stage. */
+#stage { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+#touchNotesBtn { position: fixed; right: 140px; bottom: 12px; display: none; opacity: .6; }
+@media (hover: none) {
+  #showBtn { opacity: .6; }
+  body.presenting #touchNotesBtn { display: block; }
+  #notesPanel .n-keys, #notesPanel .n-hint { display: none; }
+  #notesPanel { padding-bottom: 58px; }               /* room for the two buttons over its foot */
+  #hud span:nth-of-type(n+2) { display: none; }       /* the beat and where it is in the video; a small stage has no room for more */
+  body.presenting.notes-on #showBtn, body.presenting.notes-on #touchNotesBtn { opacity: .9; }
+}
+@media (hover: none) and (orientation: portrait) {    /* held upright: the stage on top, the notes in all that is left under it */
+  body.presenting.notes-on #app { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  body.presenting.notes-on #stageWrap { height: 56.25vw; }
+  body.presenting.notes-on #notesPanel { max-height: none; }
+}
+@media (hover: none) and (orientation: landscape) {   /* on its side: the stage on the left, the notes beside it */
+  body.presenting.notes-on #app { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); }
+  body.presenting.notes-on #stageWrap { grid-row: 1; grid-column: 1; }
+  body.presenting.notes-on #notesPanel { grid-row: 1; grid-column: 2; max-height: none; border-top: 0; border-left: 1px solid var(--line); padding-bottom: 0; }
+  body.presenting.notes-on #showBtn { right: calc(40vw + 12px); }           /* the buttons under the stage, not over the notes */
+  body.presenting.notes-on #touchNotesBtn { right: calc(40vw + 140px); }
+}
+/* The notes, when they can't have a window of their own (notes.js). */
+#notesPanel { max-height: 34vh; overflow-y: auto; background: var(--raise); border-top: 1px solid var(--line); font: 400 17px/1.5 var(--sans); color: var(--fg); }
+#notesPanel .n-top { position: sticky; top: 0; z-index: 2; background: var(--raise); }
+#notesPanel header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
+#notesPanel .n-beat b { font-size: 26px; color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
+#notesPanel .n-beat span { color: #DCD7CC; font-size: 15px; }
+#notesPanel .n-beat i { display: block; font-style: normal; color: #6F6A60; font-size: 12px; }
+#notesPanel .n-count { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+#notesPanel .n-count i { margin-left: 10px; font-style: normal; color: var(--accent); }
+#notesPanel .n-count b { margin-left: 10px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--raise); font-size: 13px; font-weight: 600; }
+#notesPanel .n-clock { text-align: right; font-variant-numeric: tabular-nums; }
+#notesPanel .n-clock b { font-size: 20px; font-weight: 500; }
+#notesPanel .n-clock span { display: block; color: var(--muted); font-size: 12px; }
+#notesPanel main { padding: 12px 20px; max-width: 120ch; }
+#notesPanel main p { margin: 0; }
+#notesPanel .past { color: #A59F94; }
+#notesPanel .later { color: #CFC9BD; }
+#notesPanel .now { color: #FFFDF9; font-size: 21px; background: rgba(111, 211, 163, .13); border-radius: 5px; padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#notesPanel .mark { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 7px; margin: 0 5px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); vertical-align: middle; }
+#notesPanel .mark.next { background: var(--accent); border-color: var(--accent); color: var(--raise); font-weight: 600; }
+#notesPanel .note { color: #A59F94; font-style: italic; font-size: 14px; margin: 0 0 8px; }
+#notesPanel footer { margin: 0 20px; padding: 8px 0; border-top: 1px solid var(--line); color: #A59F94; font-size: 15px; }
+#notesPanel footer b { color: #CFC9BD; font-weight: 500; }
+#notesPanel .n-keys { color: var(--line2); font-size: 12px; padding: 2px 20px 10px; }
+#notesPanel .n-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 20px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+#notesPanel .n-tools button { font: inherit; color: var(--fg); background: #26241F; border: 1px solid var(--line2); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+#notesPanel .n-tools .n-copy { background: var(--accent); border-color: var(--accent); color: var(--raise); font-weight: 600; }
+#notesPanel .n-edn { color: #F0B45A; } #notesPanel .n-warn { color: #F2646A; } #notesPanel .n-hint { margin-left: auto; color: #6F6A60; }
+#notesPanel .n-out { display: block; box-sizing: border-box; width: calc(100% - 40px); height: 130px; margin: 8px 20px; padding: 8px 10px; background: #141311; color: #DCD7CC; border: 1px solid var(--line2); border-radius: 8px; font: 400 12px/1.5 ui-monospace, Menlo, monospace; }
+#notesPanel .n-out[hidden] { display: none; }
+#notesPanel .n-par { outline: none; border-radius: 6px; padding: 4px 6px; margin-left: -6px; }
+#notesPanel .n-par[contenteditable="true"] { background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 2px var(--accent); cursor: text; }
+#notesPanel .n-g { margin: 0 0 16px; padding-left: 10px; border-left: 3px solid transparent; } #notesPanel .n-g.cur { border-left-color: var(--accent); }
+#notesPanel .n-h { font-size: 12px; color: #6F6A60; cursor: pointer; } #notesPanel .n-h b { color: var(--accent); font-size: 14px; margin-right: 8px; }
+#notesPanel .n-h u, #notesPanel .n-beat u { text-decoration: none; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #F0B45A; color: #1C1B18; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <h1>GPU memory video</h1>
+    <span class="hint"><kbd>1</kbd>–<kbd id="lastKey">9</kbd> or <kbd>[</kbd><kbd>]</kbd> animation · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> step · <kbd>V</kbd> play the video · <kbd>M</kbd> notes · <kbd>H</kbd> hide controls · <kbd>F</kbd> full screen</span>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Animations to try"></nav>
+  </header>
+  <main id="stageWrap"><div id="stage"><canvas id="cv" aria-label="The stage: the animation being tried, or the video's current beat"></canvas><div id="embedHost" hidden></div><div id="hud" hidden></div></div></main>
+  <footer class="ctl">
+    <div class="row1">
+      <div class="anims" id="anims" role="group" aria-label="This animation"></div>
+      <span class="stepinfo" id="stepinfo"></span>
+      <div class="glob">
+        <button class="btn" id="pauseBtn" type="button">Pause</button>
+        <label class="rng speed" for="speed"><span>Speed</span><output id="speedOut">1.00×</output><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></label>
+        <button class="btn" id="presentBtn" type="button" title="The video's beats, one key press each: → ← step, Space pauses, Esc comes back here">Play the video</button>
+        <span class="acc" id="accentPick" role="group" aria-label="Accent colour" title="The colour of highlights, the lock, and what is picked out. In the video: C goes through them"><span>Accent</span></span>
+        <button class="btn quiet" id="notesBtn" type="button" title="The presenter view (M): the narration of the current beat, for recording">Notes</button>
+        <button class="btn quiet" id="hideBtn" type="button">Hide controls</button>
+        <button class="btn quiet" id="fsBtn" type="button">Full screen</button>
+      </div>
+    </div>
+    <div class="params" id="params"></div>
+  </footer>
+  <aside id="notesPanel" aria-label="Notes" hidden></aside>
+</div>
+<button class="btn" id="showBtn" type="button" hidden>Show controls</button>
+<button class="btn" id="touchNotesBtn" type="button">Notes</button>
+<script type="application/json" id="legoData">/*LEGO_DATA*/</script>
+<script type="text/plain" id="prevThumb">/*PREV_THUMB*/</script>
+<script type="text/plain" id="ytIcon">/*YT_ICON*/</script>
+<script type="application/json" id="commentData">/*COMMENTS*/</script>
+<script>
+/*APP_JS*/
+</script>
+</body>
+</html>
