@@ -2,18 +2,29 @@
 
 Texts to paste, and what is settled. Erfan, 26 Dec, with the recording done: "let's tackle things one by one": the title and the thumbnail's text first, then the description, then the socials. The link to the video: TODO (after the upload).
 
-## Thumbnail text: settled. Title: to settle
+## What is left
+
+As of 26 Dec, after the titles were settled. Erfan asked: "what's left on todo".
+
+- [x] Titles for the A/B test (below).
+- [x] Thumbnail text: GPU MEMORY CASTLE. Six designs made here as a start.
+- [ ] Thumbnail, final: Erfan designs it in another chat ("I'll design the title later in another chat": read as the thumbnail, since the titles are settled in the same message; to confirm).
+- [ ] Description: the draft below, for Erfan to go through. It still needs the chapters' times from the final cut, the music credit, and the blog link.
+- [ ] LinkedIn and X: the two texts, once Erfan has picked the clip; the link goes in the first comment or reply.
+- [ ] After the upload: the video's link into this file and into the socials' first comment.
+- [ ] Blog post: the video at the top, the description's opening, the chapters.
+- [ ] Housekeeping: push the local commits (Erfan's word); the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
+
+## Titles: settled. Thumbnail text: settled
 
 Erfan, 26 Dec: "I'm thinking "GPU Memory Castle" like a little play on words", and then: "I'm thinking GPU Memory Castle to be a thumnail thing still need ideas on title which needs to be better I think. maybe both should be the same and that's ok? I was thinking the actual title should be more descriptive of what's in there and the thumbnail should cause curiousity".
 
 - **Thumbnail text: GPU MEMORY CASTLE.** Settled.
-- **Title: not the same words.** The two are shown side by side, so the same words twice tell the viewer one thing instead of two. The title says what is inside. Four, most recommended first:
-  1. A Lock Didn't Fix Our Race Condition: GPU Memory Explained
-  2. What a Flickering Bug Taught Me About GPU Memory
-  3. How to Think About GPU Memory: Ordering and Coherency
-  4. Why GPU Threads Read Stale Data, and How to Fix It
+- **Titles, for the A/B test. Settled** (Erfan, 26 Dec: "I'll go with these two titles for A/B test"):
+  - How to Think About GPU Memory: Ordering and Coherency
+  - What a Flickering Bug Taught Me About GPU Memory
 
-  Claude's pick: 1, with 2 as the A/B title. Erfan's pick: TODO.
+  They came from four that Claude offered; the other two were "A Lock Didn't Fix Our Race Condition: GPU Memory Explained" (Claude's pick) and "Why GPU Threads Read Stale Data, and How to Fix It". The title is not the thumbnail's words: the two are shown side by side, so the same words twice tell the viewer one thing instead of two.
 - No "Lego" in either (see the license section).
 
 Before his idea, six pairings of a title with its own thumbnail text were on the table: "The GPU Bug a Lock Couldn't Fix" / LOCKED. STILL BROKEN.; "The Lie in Every Picture of GPU Memory" / THIS IS A LIE; "Your GPU Threads Don't See the Same Memory" / SAME LIST?; "One Keyword Fixed Our Flickering GPU Bug" / ONE WORD; "I Fixed the Race Condition. It Still Flickered." / BUT WHY?!; "The Accidental Disco Castle (a GPU Memory Bug)" / NOT A FEATURE.
@@ -33,7 +44,7 @@ How they are made (`thumbnails/`): `castle.cjs` renders the castle with the page
 
 The flickering castle is put together, not captured: this session has no graphics card, and without one the race does not show. Blocks of pixels take either the right picture or the one blended in a random order. A frame from Erfan's own machine could take its place.
 
-Chosen: TODO.
+Chosen: none here. Erfan designs the final one in another chat; these six are there to start from.
 
 ## The castle, its license, and the word "Lego"
 
@@ -57,9 +68,9 @@ LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, au
 
 Sources: https://sources.debian.org/src/ldraw-parts/2502%2Bds-2/CAreadme.txt (a copy of the readme), https://www.ldraw.org/docs-main/licenses/legal-info.html, https://www.ldraw.org/docs-main/licenses/ldraw-org-contributor-agreement.html, https://www.lego.com/legal/notices-and-policies/fair-play
 
-## YouTube description: draft, to go through with Erfan after the title
+## YouTube description: draft, for Erfan to go through
 
-Claude's draft, from the words of the script. The chapters and the music line wait for the final cut.
+Claude's draft, from the words of the script. The chapters' names are suggestions after the video's own sections (the last video's were Erfan's, from the final cut); their times, the blog link and the music line wait for the final cut.
 
 ```text
 Recently at work, our translucent objects started flickering. It looked like a classic race condition, so we added a lock. The flickering stayed.
@@ -72,15 +83,27 @@ For a more formal definition of these concepts, see the Vulkan Memory Model:
 https://docs.vulkan.org/spec/latest/appendices/memorymodel.html
 
 Chapters
-TODO: names and times from the final cut
-0:00 Intro
+0:00 Intro & Motivation
+TODO Transparency & Sorting
+TODO When Sorting Fails
+TODO A List Per Pixel
+TODO Pixels Become Threads
+TODO The Race Condition
+TODO Adding a Lock
+TODO But Why Does It Still Flicker?
+TODO Caches
+TODO Coherency
+TODO Ordering & Coherency
+TODO The Fix
+TODO Beyond the GPU
+TODO Wrap up
 
-TODO: blog post link
+Blog post: TODO
 
 Credits
 The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
 LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this video.
-TODO: music
+Music: TODO
 ```
 
 Links that could go under the Vulkan one, if wanted (checked 26 Dec): the SPIR-V extension the model comes with, https://github.khronos.org/SPIRV-Registry/extensions/KHR/SPV_KHR_vulkan_memory_model.html; Microsoft's page that documents `globallycoherent`, https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sm5-object-rwtexture2d; the Vulkan tutorial's chapter on memory models, https://docs.vulkan.org/tutorial/latest/Advanced_Vulkan_Compute/03_Memory_Models/01_introduction.html

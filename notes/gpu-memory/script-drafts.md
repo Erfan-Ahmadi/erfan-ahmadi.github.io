@@ -1293,3 +1293,11 @@ The same mirror also had ready-made models of real LEGO sets, including a castle
 ```text
 but I'm thinking GPU Memory Castle to be a thumnail thing still need ideas on title which needs to be better I think. maybe both should be the same and that's ok? I was thinking the actual title should be more descriptive of what's in there and the thumbnail should cause curiousity
 ```
+
+```text
+I'll design the title later in another chat.
+I'll go with these two titles for A/B test:
+How to Think About GPU Memory: Ordering and Coherency
+What a Flickering Bug Taught Me About GPU Memory
+what's left on todo
+```
