@@ -20,7 +20,7 @@ const TH = {
   // the fuller picture (beats 48 on) is the floor plan Erfan picked on the bench (clPlanGeo in ways-cache.js): each SM a
   // box with its threads' cards (scale s) over its L1 cache, the boxes over memory; top: its top edge. Without the L2
   // cache there is room for the cards at their full size, so at beat 48 they only go up a little
-  tier: { s: 1, top: 128 },
+  tier: { s: 1, top: 140 },   // room over it for a line of words (beat 57b)
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -194,6 +194,8 @@ function thDraw(ctx, q) {
       const b = f.b, cx = cardX(b), col = colOf(f), p = R.prog[b]; if (popOf(b) <= 0.01) return;
       const at = R.trace ? R.trace[b] : p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1, tx = cx - K.w / 2 + 26 + 14 * L;   // the line it is at
       inCard(b, () => {
+        // "show numbers": the order the threads run in, a badge in the card's corner (run.nums: how much each is there)
+        const na = R.nums ? R.nums[b] : 0; if (na > 0.003) wBadge(ctx, cx - K.w / 2 + 46, top + 46, 23, TQ.cols[TH.band[b]], TH_ORDER.indexOf(b) + 1, Math.min(1, 2 * na), backOut(na));
         TH.lines.forEach((line, i) => {
           const on = i === at, ly = lineY(i);
           if (on && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, 0.3 * runA); ctx.fill(); }
@@ -238,12 +240,13 @@ function thDraw(ctx, q) {
     // list is picked out in memory (listA) with its three colours (q.full), then "copies of it sit in caches (copies
     // into cache levels)" (q.copies), "with the full colors". In the example (R.ex) what the list is in memory and in
     // each cache is the example's to say, and so is what travels: a read asking its way down, a write going back
-    let at = null;
+    let at = null, planS = null;
     if (planA > 0.003) {
       const cp = clamp(q.copies || 0, 0, 1), X = R.ex, ea = q.full ?? 1, cA = q.copyA ?? 1;
       const S = X
         ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
+      planS = S;
       ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.5, 1))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
       clList(ctx, at.mem, S.mem.a * planA, S.mem.list, S.mem);
       if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
@@ -253,8 +256,9 @@ function thDraw(ctx, q) {
           const k = G.of[b], [px, py] = clAlong([clMid(mini(b, 0)), ...(mem ? clBus(G, at, k).reverse() : [clMid(at.l1[k])])], smooth(u));
           ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.fillStyle = hexA(bandCol(b), planA * seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1))); ctx.fill();
         });
-        // a write on its way from a cache back to memory, along that line
+        // a write on its way from a cache back to memory, along that line; and (X.up) the list on its way from memory into a cache
         X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
+        (X.up || []).forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }
     if (R.style === 'list' && L > 0.003) {   // (the bench's lock ideas) one padlock on the list: open and grey while nobody has it, shut in the colour of the thread that holds it
@@ -290,6 +294,19 @@ function thDraw(ctx, q) {
         entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly));
       }
     });
+    // "when I say focus on something try to decolor other things as well" (q.veil): everything drawn so far loses its
+    // colour and steps back, and what is focused on is drawn again over it, lit: an L1 cache (q.foc[0], q.foc[1]),
+    // the list in memory (q.foc[2])
+    const veil = clamp(q.veil || 0, 0, 1);
+    if (veil > 0.003 && at && planS) {
+      const ga = ctx.globalAlpha, foc = q.foc || [0, 0, 0];
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = ga * 0.9 * veil; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga * 0.5 * veil; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+      G.l1.forEach((r, k) => { if (foc[k] > 0.003) clBar(ctx, r, 'L1 cache', { ...planS.l1[k], lit: Math.max(planS.l1[k].lit || 0, 0.75 * foc[k]) }, foc[k] * veil); });
+      if (foc[2] > 0.003) clList(ctx, at.mem, planS.mem.a * foc[2] * veil, planS.mem.list, { ...planS.mem, lit: Math.max(planS.mem.lit || 0, 0.75 * foc[2]) });
+    }
   }
   ctx.restore();
 }

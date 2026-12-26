@@ -627,3 +627,21 @@ also push
 ```text
 105 has two parts when two l1 caches make to memory, I want them to be navigatable individually
 ```
+
+## After the example: the other side of the coin, the fix, CPU and GPU (26 Dec)
+
+```text
+53 when I say run in order, show numbers and highlight the threads one at a time. 
+I hope by now you've seen where things went wrong. We made sure all threads run in order, because of our special lock, but we still had the same flickering problem, because some writes didn't have the time to make it all the way back to GPU memory in time, we get flickering.
+
+and it's not always about writes making it in time., sometimes the gpu memory has a completely valid and updated value. but instead of reading that, the thread reads it's own stale value in cache, so in this scenario. pink reads an empty list in it's cache instead of reading the one witht the blue in it. (make the visualization)
+
+but both of these problems are two sides of the same coin, when your caches aren't syncronized (highlight and focus on caches having different values inside the caches, when I say focus on something try to decolor other things as well). or more technical term is the writes and reads are incoherent (Write above, Incoherent reads and writes)
+
+Then what can we do about it... aside
+
+It's really easy, and most gpu languages give you the tools to do so. for example in hlsl, you add a simple globally coherent keyword to your texture descriptors. (https://godbolt.devsh.eu/z/brzKK1 really simple psuedo code, doesn't have to represent it exactly, but a card with properly syntax highlighted hlsl and globally coherent with distinct color fades in and pushed the text. (so it's line 1 3 first and then coherent gets added)
+for us who are working with 64-bit gpu pointers, we had to do a little bit of a hardcore spirv programming (https://godbolt.devsh.eu/z/8eGevx show spirv code turning oploads into vulkan memory model make available visible ones here, don't write valid spirv, just for understandability as if you're working with enums)
+
+and this doesn't only apply to threads and the caches inside your gpu. (the whole gpu setup shrinks and becomes a single unit of GPU with the gpu memory in it, the cpu and pcie come from the left side). it's about the cpu's view of something and gpu view of something (how can I visualize "view" of cpu and gpu without mentioning ram or vram because that's not always the case, it's simply address spaces and not where things are resident, make me 4 different setups in a tab to see) stay in agreement, which is important when you're trying to communicate data between them.
+```
