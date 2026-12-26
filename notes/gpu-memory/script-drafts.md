@@ -1264,3 +1264,13 @@ I feel like this deserves its own video
 ```text
 also make sure the default doesn't show all the overlays (where we are in the page in the lower left corner) and it's ready for recording
 ```
+
+```text
+ok recording is done. now I'm trying to do the compositing + music + uploading. I need your help with:
+
+* Title and thumbnail (I need to generate 6 completely different design and title, let's settle on title and what goes on the thumbnail as text)
+* Video description (put a todo for timestamps, a description, etc.. and also I want to say, for more formal definition of the concepts, see vulkan memory model and link to it, also I need to mention the license for the castle lego thing, can I actually use that in the video If I have attribution? what about in the thumbnail?)
+* Then I will find a short extract for socials (linkedin and twitter) and have something similar to description for their texts and the link to video in the comments and everything.
+
+let's tackle things one by one. we can think about thumbnail and text and title and once settled you can begin generating ideas while I'm working on compositing and editting. then we go into the others
+```

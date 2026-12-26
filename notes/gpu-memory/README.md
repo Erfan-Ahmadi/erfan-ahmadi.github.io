@@ -1,6 +1,6 @@
 # GPU memory video: the bench and the video
 
-The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `outline.md` is the map of where the video is going and what exists; `notes/video-process.md` says how the videos are made.
+The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `outline.md` is the map of where the video is going and what exists; `publish.md` holds the release texts (title, thumbnail text, description, socials, and the castle's license); `notes/video-process.md` says how the videos are made.
 
 `gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it.
 
