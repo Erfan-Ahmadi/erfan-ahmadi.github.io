@@ -867,3 +867,8 @@ where they feel slow: the animation loops where it's playing it back to back. gi
 ```text
 Pink gets the old empty list (highlight the empty in cache) instead of the more updated one in memory (highlight the one in memory). (remove the rest of the explanantion it's too much words. about pink
 ```
+
+```text
+should read larger here in 64 and more space from title
+```
+(with a screenshot of beat 64: the title "Coherency" and, close under it, the line "Every read gets the latest write")

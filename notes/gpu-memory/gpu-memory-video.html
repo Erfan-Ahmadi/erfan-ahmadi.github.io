@@ -4278,7 +4278,7 @@ function codeCard(ctx, cx, cy, tag, lines, p, add, back = 0, w = CODE.w) {
 const HUB = {
   card: [700, 780],                                   // a card, at its own size
   at: [[240, 112], [980, 112]],                       // side by side: ordering, coherency (left, top)
-  big: [0.97, 178], head: [112, 52, 153, 28],         // before there are cards (64): the caches picture in the middle of the stage, this large and with its top here; above it the title's baseline and size, and the line's
+  big: [0.945, 200], head: [110, 52, 172, 38],        // before there are cards (64): the caches picture in the middle of the stage, this large and with its top here; above it the title's baseline and size, and the line's ("should read larger here in 64 and more space from title")
   apart: [[40, 255, 0.68], [1404, 255, 0.68]],        // stepped apart (left, top, scale), the castle between them
   castle: [520, 150, 880, 740], opacity: 11, orbit: [0.9, 1.6],   // the castle between them: its pieces' opacity in percent ("use less opacity value so transparency is more visible"); when the camera sets off after the flickering stops, and how long it takes to get up to speed
   titleY: 100, lineY: 158, pic: [28, 200, 644, 552],  // in a card: the title's and the line's baselines, the picture's room
