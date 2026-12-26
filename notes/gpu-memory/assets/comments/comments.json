@@ -1,31 +1,44 @@
 {
-  "note": "The comments on the cards at the end of the video (beats 74, 74b). They are five of the 22 that Erfan handed over as screenshots on 26 Dec 2026 (his artifact 'Video comment screenshots': the comments under his last video, https://www.youtube.com/watch?v=mHIJVclRZ18, taken in his own browser), chosen by Claude on his 'choose 4-5 wholesome ones'. text is the commenter's own words, as in the screenshot; where a card shows a snippet, the cut is marked with an ellipsis and full holds the whole comment. where is the card's place: left or right of the thumbnail, or below it. avatar, and the emoji pictures, are cropped from the screenshots in screenshots/. The build (build.mjs) puts the words and the cropped pictures into the page; the screenshots themselves stay here as the source.",
-  "emoji": { "❤": "emoji/heart.png", "😂": "emoji/joy.png", "🥲": "emoji/tear.png" },
+  "note": "The comments on the cards at the end of the video (beats 74, 74b). They are five of the 22 that Erfan handed over as screenshots on 26 Dec 2026 (his artifact 'Video comment screenshots': the comments under his last video, https://www.youtube.com/watch?v=mHIJVclRZ18, taken in his own browser), chosen by Claude on his 'choose 4-5 wholesome ones'; @gwiazdorrr's stands where @ahmadahmadi3620's did, which he asked to have replaced. text is the commenter's own words, as in the screenshot; where a card shows a snippet, the cut is marked with an ellipsis and full holds the whole comment. where is the card's place: left or right of the thumbnail, or below it. avatar, and the emoji pictures, are cropped from the screenshots in screenshots/. The build (build.mjs) puts the words and the cropped pictures into the page; the screenshots themselves stay here as the source.",
+  "emoji": {
+    "❤": "emoji/heart.png",
+    "🥲": "emoji/tear.png"
+  },
   "comments": [
     {
-      "who": "@rafbolacha", "where": "left",
-      "avatar": "avatars/05-rafbolacha.png", "shot": "screenshots/05-rafbolacha.png",
+      "who": "@rafbolacha",
+      "where": "left",
+      "avatar": "avatars/05-rafbolacha.png",
+      "shot": "screenshots/05-rafbolacha.png",
       "text": "This is so beautiful and so well explained. I've never heard of this before and yet I couldn't stop watching. Looking forward to this series ^-^"
     },
     {
-      "who": "@ahmadahmadi3620", "where": "right",
-      "avatar": "avatars/16-ahmadahmadi3620.png", "shot": "screenshots/16-ahmadahmadi3620.png",
-      "text": "Please stop making these quality contents! I'm going to quit my job and start rendering stuff😂\nGood job❤"
+      "who": "@gwiazdorrr",
+      "where": "right",
+      "avatar": "avatars/09-gwiazdorrr.png",
+      "shot": "screenshots/09-gwiazdorrr.png",
+      "text": "Fantastically explained, can't wait for the next video!"
     },
     {
-      "who": "@tropyen372", "where": "right",
-      "avatar": "avatars/04-tropyen372.png", "shot": "screenshots/04-tropyen372.png",
+      "who": "@tropyen372",
+      "where": "right",
+      "avatar": "avatars/04-tropyen372.png",
+      "shot": "screenshots/04-tropyen372.png",
       "text": "Your explanation has been incredibly helpful in helping me understand PBR. You explain things really well."
     },
     {
-      "who": "@fariesz6786", "where": "below",
-      "avatar": "avatars/06-fariesz6786.png", "shot": "screenshots/06-fariesz6786.png",
+      "who": "@fariesz6786",
+      "where": "below",
+      "avatar": "avatars/06-fariesz6786.png",
+      "shot": "screenshots/06-fariesz6786.png",
       "text": "3:46 ermergawd! you made my day! … that's so beautiful! thank you so much ❤",
       "full": "3:46 ermergawd! you made my day!\n\ni was like.. it can't be as simple as 25% now can it?\nbut i has to be, because the left-over 50% are our new 100%\n\nand then it dawned on me that you can break down a single box the same way.. compound interest – so that is where e is coming from!\nthat's so beautiful! thank you so much ❤"
     },
     {
-      "who": "@math-x2p", "where": "left",
-      "avatar": "avatars/21-math-x2p.png", "shot": "screenshots/21-math-x2p.png",
+      "who": "@math-x2p",
+      "where": "left",
+      "avatar": "avatars/21-math-x2p.png",
+      "shot": "screenshots/21-math-x2p.png",
       "text": "i thought we were only in the beginning and then the video ended 🥲 please do more!"
     }
   ]

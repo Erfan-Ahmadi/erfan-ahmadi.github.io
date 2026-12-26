@@ -53,6 +53,9 @@ const PS_DEFAULTS = () => ({
   // the L1 caches lit from the moment they come until the next press (48); at 63: the two lists' names written by
   // their circles (the old empty one in pink's cache, the most recent one in memory)
   glow: 0, lab2: 0, labM: 0,
+  // "a thread reading an outdated version of the list": written (63f), crossed out in red (64), turned into the
+  // title "Coherency" (64a)
+  idea: 0, ideaX: 0, ideaM: 0,
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
@@ -464,8 +467,14 @@ const BEATS = [
   // should be larger on screen so the viewer can see what coherency means". The wrong result goes, the camera view
   // goes, the picture comes to the middle of the stage, large, with the title written above it, and in it the
   // threads start over, working coherently, again and again (hub.js); then the line under the title
-  { n: '64', name: 'what we want has a name: coherency', run: async () => {
-    tw('hlM', 0, 0.3); tw('hlC2', 0, 0.3); tw('veil', 0, 0.4); tw('focM', 0, 0.4); tw('lab2', 0, 0.3); tw('labM', 0, 0.3); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); tw('cohT', 1, 0.9, { ease: linear, delay: 0.8 });
+  // Then, 26 Dec: "The idea is the same though, a thread reading an outdated version of the list. (write and the cross
+  // over with red cross and then morph into 'Coherency, the title' when I say coherency for the first time". So that
+  // phrase is written where the title will stand (63f); a red cross goes over it at "the opposite of that" (64); and
+  // at "coherency" (64a) it turns into the title, as the picture comes to the middle of the stage under it
+  { n: '63f', name: 'the same idea: a thread reading an outdated version of the list', run: () => { tw('veil', 0, 0.4); tw('focM', 0, 0.4); return tw('idea', 1, 1.5, { ease: linear }); } },
+  { n: '64', name: 'what we want is the opposite of that', run: () => tw('ideaX', 1, 0.7, { ease: linear }) },
+  { n: '64a', name: 'and it has a name: coherency', run: async () => {
+    tw('hlM', 0, 0.3); tw('hlC2', 0, 0.3); tw('veil', 0, 0.4); tw('focM', 0, 0.4); tw('lab2', 0, 0.3); tw('labM', 0, 0.3); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); PS.cohT = 1; tw('ideaM', 1, 1.1, { ease: linear, delay: 0.35 });
     await tw('exFade', 0, 0.45); loopStart('hub'); Object.assign(PS, { hubOn: 1, runA: 1 }); await tw('exFade', 1, 0.5); return there; } },
   // "64b highlight all three copies of the list when they are in sync": a red dashed circle round each of the three,
   // which answer, heavier for a moment, every time all three take a new value; they go when this becomes a card
@@ -732,6 +741,24 @@ function drawOpeningWords(ctx, a) {
   }
   writeText(ctx, OPEN.say[1], ax + len + gap, sy, PS.say2, { px: spx, weight: 600, family: SERIF, alpha: sa });
 }
+// "A thread reading an outdated version of the list": written where the title "Coherency" will stand, crossed out
+// with two red strokes, and then gone, smaller, as that title comes in its place (the title's part of this is
+// hubFront's: it is as present as PS.ideaM says).
+const IDEA = { text: 'A thread reading an outdated version of the list', px: 42 };
+function drawIdea(ctx) {
+  const p = clamp(PS.idea, 0, 1), m = clamp(PS.ideaM, 0, 1); if (p <= 0.003 || m >= 0.997) return;
+  const { text, px } = IDEA, y = HUB.head[0], k = lerp(1, 0.7, smooth(m)), x = clamp(PS.ideaX, 0, 1);
+  font(ctx, px, 600, SERIF); const w = ctx.measureText(text).width;
+  ctx.save(); ctx.translate(W / 2, y - px * 0.3); ctx.scale(k, k); ctx.translate(-W / 2, -(y - px * 0.3)); ctx.globalAlpha *= 1 - seg(m, 0, 0.55);
+  writeText(ctx, text, W / 2, y, p, { px, weight: 600, family: SERIF, align: 'center' });
+  if (x > 0.003) {
+    const x0 = W / 2 - w / 2 - 16, x1 = W / 2 + w / 2 + 16, y0 = y - px * 0.84, y1 = y + px * 0.24, a1 = smooth(seg(x, 0, 0.5, linear)), a2 = smooth(seg(x, 0.5, 1, linear));
+    ctx.strokeStyle = TH.ring; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(lerp(x0, x1, a1), lerp(y0, y1, a1));
+    if (a2 > 0) { ctx.moveTo(x0, y1); ctx.lineTo(lerp(x0, x1, a2), lerp(y1, y0, a2)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 // The three quads, as the beats have them now: for tqDraw.
 // Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
 // it goes and the empty lists come; blue, yellow, pink go in, each the same way (no picking out of groups here); the lists blend into the image; it stays a while.
@@ -991,6 +1018,7 @@ function drawBase(ctx) {
   drawUnits(ctx, un, loopT('threads'), PS.views, 0, vwAt(PS.vw));
   ctx.restore();
   hubFront(ctx, hb);   // the cards' titles, lines and checks; the castle between them
+  drawIdea(ctx);      // the phrase that is crossed out and becomes the title "Coherency" (63f to 64a)
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
   const up = smooth(clamp(PS.code2, 0, 1)), gap = 70, h1 = codeH(CODE.hlsl.length), h2 = codeH(CODE.spirv.length), mid = 548;

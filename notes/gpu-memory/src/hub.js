@@ -184,7 +184,7 @@ function hubBehind(ctx, hb) {
 function hubFront(ctx, hb) {
   if (PS.cohT > 0.003) {
     const [ty0, px0, ly0, lpx0] = HUB.head, mv = hb ? hb.mv : 0, c = hb ? hb.cards[1] : [0, 0, 1], L = (a, b) => lerp(a, b, mv);
-    hubHeader(ctx, 1, L(W / 2, c[0] + (c[2] * HUB.card[0]) / 2) + (hb ? hb.out : 0), L(ty0, c[1] + c[2] * HUB.titleY), L(ly0, c[1] + c[2] * HUB.lineY), L(px0 / 58, c[2]), { title: PS.cohT, line: PS.cohD, chk: PS.chk1, linePx: L(lpx0, 30 * c[2]) });
+    hubHeader(ctx, 1, L(W / 2, c[0] + (c[2] * HUB.card[0]) / 2) + (hb ? hb.out : 0), L(ty0, c[1] + c[2] * HUB.titleY), L(ly0, c[1] + c[2] * HUB.lineY), L(px0 / 58, c[2]), { title: PS.cohT, line: PS.cohD, chk: PS.chk1, linePx: L(lpx0, 30 * c[2]), a: PS.idea > 0.5 ? seg(PS.ideaM, 0.4, 1) : 1 });   // it comes out of the crossed-out phrase (intro.js, drawIdea)
   }
   if (!hb) return;
   const [x, y, s] = hb.cards[0], Z = (a, b) => lerp(a, b, hb.z);   // alone on the stage (71), "Ordering" and its line stand where "Coherency" and its line stood at 64
