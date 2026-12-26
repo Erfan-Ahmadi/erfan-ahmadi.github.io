@@ -163,7 +163,7 @@ function hubBehind(ctx, hb) {
     const a = i === 0 ? hb.in0 * (1 - hb.z) : hb.frame; if (a <= 0.003) return;   // the Ordering card's own edge goes as it takes the stage
     ctx.save(); ctx.translate(x + (i === 0 ? hb.slide : hb.out), y); ctx.scale(s, s);
     rr(ctx, 0, 0, cw, ch, 18); ctx.fillStyle = hexA(C.bg, a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();   // the stage's own ground inside, so the pictures look as they did on it
-    if (i === 1 && lit > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.7 * lit); ctx.shadowBlur = 30 * lit; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, lit * a); rr(ctx, 0, 0, cw, ch, 18); ctx.stroke(); ctx.restore(); }   // "The other half is coherency": that card is picked out
+    if (i === 1 && lit > 0.003) { ctx.save(); shadow(ctx, hexA(C.accent, 0.7 * lit), 30 * lit); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, lit * a); rr(ctx, 0, 0, cw, ch, 18); ctx.stroke(); ctx.restore(); }   // "The other half is coherency": that card is picked out
     ctx.restore();
   });
   const oa = clamp(PS.ordA, 0, 1); if (hb.in0 <= 0.003 || oa <= 0.003) return;

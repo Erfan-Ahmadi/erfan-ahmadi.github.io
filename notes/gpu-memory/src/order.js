@@ -50,7 +50,7 @@ function opsCard(ctx, r, x0, side, a, ca, lit) {
   if (a <= 0.003) return;
   const { px, pad } = OPS, col = CODE.col(), [x, y, w, h] = r;
   ctx.save(); ctx.globalAlpha *= clamp(a, 0, 1);
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, x, y, w, h, 18, C.paper, 'rgba(0,0,0,0.55)', 44, 14);
   rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   if (ca > 0.003) {
     ctx.save(); rr(ctx, x, y, w, h, 18); ctx.clip(); ctx.globalAlpha *= clamp(ca, 0, 1);
@@ -72,7 +72,7 @@ function opsCard(ctx, r, x0, side, a, ca, lit) {
 function opsBadge(ctx, x, y, n, a = 1, k = 1, glow = 0) {
   if (a <= 0.003) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  if (glow > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * glow); ctx.shadowBlur = 24 * glow; }
+  if (glow > 0.01) shadow(ctx, hexA(C.accent, 0.9 * glow), 24 * glow);
   ctx.beginPath(); ctx.arc(0, 0, OPS.r, 0, TAU); ctx.fillStyle = hexA(C.accent, a); ctx.fill(); ctx.restore();
   wText(ctx, String(n), x, y + 1.5, { px: OPS.r * 1.24 * k, family: MONO, color: C.bg, a, align: 'center', weight: 700 });
 }

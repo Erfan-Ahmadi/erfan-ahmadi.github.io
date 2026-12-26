@@ -122,7 +122,7 @@ function drawRingBuffer(ctx, r, a) {
   // the two atomics: the marks
   const mark = (v, inside, text, last) => {
     const th = ang(v), ux = Math.cos(th), uy = Math.sin(th), d = inside ? -1 : 1, edge = inside ? RB.ri : RB.ro, tip = edge + d * 10, base = edge + d * 44, hw = 17, fl = flash(t, last, 0.5);
-    ctx.save(); if (fl > 0.01) { ctx.shadowColor = hexA(C.accent, 0.95 * fl); ctx.shadowBlur = 26 * fl; }
+    ctx.save(); if (fl > 0.01) shadow(ctx, hexA(C.accent, 0.95 * fl), 26 * fl);
     ctx.beginPath(); ctx.moveTo(cx + ux * tip, cy + uy * tip); ctx.lineTo(cx + ux * base - uy * hw, cy + uy * base + ux * hw); ctx.lineTo(cx + ux * base + uy * hw, cy + uy * base - ux * hw); ctx.closePath(); ctx.fillStyle = C.accent; ctx.fill(); ctx.restore();
     const far = base + d * (22 + (inside ? 22 : 30) * Math.abs(ux)); wText(ctx, text, cx + ux * far, cy + uy * far, { px: 24, family: MONO, color: C.accent, align: 'center', weight: 600 });
   };
@@ -145,7 +145,7 @@ function drawBvh(ctx, a) {
     const [x, y] = bvhPos(i), st = Bv ? Bv.st[i] : 0, since = Bv ? t - Bv.at[i] : 9, leaf = i >= 7, colBy = Bv && Bv.by[i] >= 0 ? rbCol(Bv.by[i]) : C.fg, k = 1 + 0.16 * bump(since, 0, 0.28) * (st > 0 ? 1 : 0);
     const shape = () => { if (leaf) { const s = BV.leaf * k; ctx.beginPath(); ctx.moveTo(x, y - s * 0.5); ctx.lineTo(x + s * 0.56, y + s * 0.46); ctx.lineTo(x - s * 0.56, y + s * 0.46); ctx.closePath(); } else rr(ctx, x - (BV.box[0] * k) / 2, y - (BV.box[1] * k) / 2, BV.box[0] * k, BV.box[1] * k, 12); };
     const live = 1 - off, fill = st === 2 ? mixHex(C.panel, colBy, 0.85 * live) : st === 3 ? mixHex(C.panel, C.fg, 0.3 * live) : C.panel, edge = st === 2 ? mixHex(C.line2, colBy, live) : st === 3 ? mixHex(C.line2, C.fg2, live) : st === 1 ? mixHex(C.line2, C.fg, live) : C.line2;
-    ctx.save(); if (st === 2 && live > 0.01) { ctx.shadowColor = hexA(colBy, 0.8 * live); ctx.shadowBlur = 22; }
+    ctx.save(); if (st === 2 && live > 0.01) shadow(ctx, hexA(colBy, 0.8 * live), 22);
     shape(); ctx.fillStyle = fill; ctx.fill(); ctx.restore();
     shape(); ctx.lineWidth = st === 0 ? 2 : 3; ctx.strokeStyle = edge; ctx.stroke();
     if (st === 1 && since >= 0) { const s = 20 * backOut(clamp(since / 0.25, 0, 1)) * live; rr(ctx, x - s / 2, y + (leaf ? 6 : 0) - s / 2, s, s, s * 0.19); ctx.fillStyle = C.fg; ctx.fill(); }   // in the ring: a piece stands for it there

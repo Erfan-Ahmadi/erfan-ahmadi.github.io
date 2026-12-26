@@ -231,7 +231,7 @@ const LEGO_FIT = 0.87;   // how much of the picture's width the castle and its b
 function drawLego(ctx, r, o) {
   if (LEGO.state !== 'ready') return false;
   if ((o.a ?? 1) <= 0.003) return true;
-  const s = Math.min(K, o.res || 1) * (FAST ? 0.6 : 1), behind = Array.isArray(o.behind) ? o.behind : hexRgb(o.behind || C.bg);
+  const s = Math.min(K, o.res || 1), behind = Array.isArray(o.behind) ? o.behind : hexRgb(o.behind || C.bg);   // (the old fast drawing made it with 0.6 of these: the castle keeps its look now)
   try { if (!LEGO.render({ ...LEGO.VIEW0, ...o, back: legoBack(behind), w: W * s, h: H * s })) return false; } catch (err) { console.error(err); return false; }
   if (!LEGO.shown) return false;
   const k = Math.min(r[3] / H, r[2] / (LEGO_FIT * W)), w = W * k, h = H * k;

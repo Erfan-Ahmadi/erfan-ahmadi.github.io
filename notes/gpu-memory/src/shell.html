@@ -82,6 +82,7 @@ select { font: inherit; font-size: 12.5px; color: var(--fg); background: var(--r
 body.clean #app, body.presenting #app { padding: 0; gap: 0; }
 body.clean .bar, body.clean .ctl, body.presenting .bar, body.presenting .ctl { display: none; }
 body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
+body.presenting.rested #stage, body.presenting.rested #stage * { cursor: none; }   /* a resting pointer is not in the recording */
 #showBtn { position: fixed; right: 12px; bottom: 12px; opacity: 0; transition: opacity .2s; }
 #showBtn:hover, #showBtn:focus-visible { opacity: 1; }
 /* On a phone or a tablet (no pointer that hovers): the video is stepped by touching the left or the right half of the
@@ -92,7 +93,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 @media (hover: none) {
   #showBtn { opacity: .6; }
   body.presenting #touchNotesBtn { display: block; }
-  #notesPanel .n-keys { display: none; }
+  #notesPanel .n-keys, #notesPanel .n-hint { display: none; }
   #notesPanel { padding-bottom: 58px; }               /* room for the two buttons over its foot */
   #hud span:nth-of-type(n+2) { display: none; }       /* the beat and where it is in the video; a small stage has no room for more */
   body.presenting.notes-on #showBtn, body.presenting.notes-on #touchNotesBtn { opacity: .9; }
@@ -111,7 +112,8 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 }
 /* The notes, when they can't have a window of their own (notes.js). */
 #notesPanel { max-height: 34vh; overflow-y: auto; background: var(--raise); border-top: 1px solid var(--line); font: 400 17px/1.5 var(--sans); color: var(--fg); }
-#notesPanel header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; background: var(--raise); border-bottom: 1px solid var(--line); }
+#notesPanel .n-top { position: sticky; top: 0; z-index: 2; background: var(--raise); }
+#notesPanel header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
 #notesPanel .n-beat b { font-size: 26px; color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
 #notesPanel .n-beat span { color: #DCD7CC; font-size: 15px; }
 #notesPanel .n-beat i { display: block; font-style: normal; color: #6F6A60; font-size: 12px; }
@@ -132,6 +134,17 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 #notesPanel footer { margin: 0 20px; padding: 8px 0; border-top: 1px solid var(--line); color: #A59F94; font-size: 15px; }
 #notesPanel footer b { color: #CFC9BD; font-weight: 500; }
 #notesPanel .n-keys { color: var(--line2); font-size: 12px; padding: 2px 20px 10px; }
+#notesPanel .n-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 20px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+#notesPanel .n-tools button { font: inherit; color: var(--fg); background: #26241F; border: 1px solid var(--line2); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+#notesPanel .n-tools .n-copy { background: var(--accent); border-color: var(--accent); color: var(--raise); font-weight: 600; }
+#notesPanel .n-edn { color: #F0B45A; } #notesPanel .n-warn { color: #F2646A; } #notesPanel .n-hint { margin-left: auto; color: #6F6A60; }
+#notesPanel .n-out { display: block; box-sizing: border-box; width: calc(100% - 40px); height: 130px; margin: 8px 20px; padding: 8px 10px; background: #141311; color: #DCD7CC; border: 1px solid var(--line2); border-radius: 8px; font: 400 12px/1.5 ui-monospace, Menlo, monospace; }
+#notesPanel .n-out[hidden] { display: none; }
+#notesPanel .n-par { outline: none; border-radius: 6px; padding: 4px 6px; margin-left: -6px; }
+#notesPanel .n-par[contenteditable="true"] { background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 2px var(--accent); cursor: text; }
+#notesPanel .n-g { margin: 0 0 16px; padding-left: 10px; border-left: 3px solid transparent; } #notesPanel .n-g.cur { border-left-color: var(--accent); }
+#notesPanel .n-h { font-size: 12px; color: #6F6A60; cursor: pointer; } #notesPanel .n-h b { color: var(--accent); font-size: 14px; margin-right: 8px; }
+#notesPanel .n-h u, #notesPanel .n-beat u { text-decoration: none; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #F0B45A; color: #1C1B18; font-size: 11px; font-weight: 600; }
 </style>
 </head>
 <body>

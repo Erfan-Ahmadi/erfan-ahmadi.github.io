@@ -1160,3 +1160,107 @@ actually replace it with another, I just realize you put more than 3 comments al
 ```text
 change "Thank you all" to "Thanks for watching"
 ```
+
+```text
+push first, now I'm going one final pass over the transcript.
+
+ while I'm doing that make sure to optimize viewing the dataset as I'd be recording and playing at the same time. and my video is going to be 1080p so maybe that's helpful to optimize it somehow
+```
+
+```text
+If you blend them as they come in, they'll look wrong no matter the order they come in: 
+remove the they come in at the end. 
+also make my transcript window better with in place editing
+```
+
+```text
+>  for some pixels it inserts in the beginning, where it's sitting in front of the others, and for others it inserts itself at the end, where it's sitting behind everything else.
+make the two parts for pink navigatable as well and edit transcript to:
+
+>  for some pixels it inserts in the beginning and for others it inserts itself at the end
+
+
+> Once we have the sorted list 
+needs to stay and highlight the whole color list thing, and then navigate to merging
+```
+
+```text
+> there is nothing left to merge it together and blend in order to get the final output image. 
+change to 
+> we merge it together and blend in order to get the final output image.
+```
+
+```text
+when "this is what we want!" comes in, I should also say "this is what we want in the transcript
+```
+
+```text
+> It's because they all want to write to ▶ 37bthe same list we have for a single pixel.
+just instead say
+> It's because they all map to the same pixel and want to insert to the same list
+```
+
+```text
+We fixed that
+to
+We fixed this
+
+accesses this list at a time
+to 
+tries to insert at a time
+```
+
+```text
+But we still get the flickering
+to 
+But we still get the flickering bug
+```
+
+```text
+and only ONE GPU memory that they all talk to.
+to 
+and only ONE GPU memory is all that they talk to.
+```
+
+```text
+It was never that simple. Between the cores
+to 
+It was never that simple.  because Between the cores
+
+and show the caches as soon as I say (sit caches) not earlier
+```
+
+```text
+The one in blue's cache has blue in it. ▶ 51e3The one in memory is still empty.
+instead of making a single highlight (because you go back from two highlight to one again. instead make the thing I'm talking on in focus and grey the others out. similar to 63d
+
+in 63d and similar scenes you have a bug where the other highlight is weird and has only 1/4th of it shown
+```
+
+```text
+about  yellow, we're talking about "same unit" so highlight (dashed rect around the unit) for that beat
+```
+
+```text
+Pink AGAIN gets the old empty list  (adds again)
+```
+
+```text
+To tell it that
+change to 
+To tell the gpu that..
+```
+
+```text
+In HLSL for example (add for example)
+```
+
+```text
+I feel like it deserves its own video
+to 
+I feel like this deserves its own video
+```
+
+```text
+also make sure the default doesn't show all the overlays (where we are in the page in the lower left corner) and it's ready for recording
+```

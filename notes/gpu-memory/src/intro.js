@@ -101,7 +101,7 @@ const PS_DEFAULTS = () => ({
   exFade: 1, nums: 0, stOn: 0, st: 0, veil: 0, focL0: 0, focL1: 0, focM: 0, incoh: 0,
   // in the example, at "two versions of our list": both (the list in blue's cache and the list in memory picked out
   // together), then hlC and hlM (he points at one: the list in blue's cache, the list in memory)
-  both: 0, hlC: 0, hlM: 0,
+  both: 0, hlC: 0, hlM: 0, smHi: 0,   // smHi: the red dashed line round the unit pink and yellow share (51h)
   // after 51k (Erfan's new directions, 26 Dec; hub.js): hlC2 (he points at the list in the other cache); big (the
   // caches picture in the middle of the stage, large), cohT and cohD (the title "Coherency" above it, and its line
   // under that), hubOn (in it the threads work coherently, again and again); hub (it becomes a card on the right,
@@ -252,10 +252,11 @@ const BEATS = [
   // kept simple): pink shows up; then the pixels where it is in front of the others are picked out and it goes to the
   // beginning; then those where it is behind everything else, and it goes to the end. (33b and 33c are not used again.)
   { n: '33', name: 'pink shows up', run: () => { tw('fL', 0, 0.4); tw('fR', 0, 0.4); tw('qaP', 1, 0.7); return tw('iPs', 1, 1.4, { ease: linear, delay: 0.3 }); } },
-  // "32e is a bit unnecessary remove it" (read as 33e: there is no 32e, and pink's second group was that press): the
-  // two groups go one after the other on the one press. 33e is not used again.
-  { n: '33d', name: 'in front of the others: at the beginning; behind everything else: at the end', run: async () => {
-    tw('gL', 1, 0.5); await tw('iPL', 1, 1.4, { ease: linear, delay: 0.5 }); tw('gL', 0, 0.4); tw('gR', 1, 0.5); return tw('iPR', 1, 1.4, { ease: linear, delay: 0.45 }); } },
+  // "32e is a bit unnecessary remove it" was read as 33e (there is no 32e, and pink's second group was that press), so
+  // the two groups went one after the other on the one press. Then, 26 Dec: "make the two parts for pink navigatable
+  // as well": a press each again. 33e is not used again, so the second is 33d2.
+  { n: '33d', name: 'for some pixels: at the beginning', run: () => { tw('gL', 1, 0.5); return tw('iPL', 1, 1.4, { ease: linear, delay: 0.5 }); } },
+  { n: '33d2', name: 'for others: at the end', run: () => { tw('gL', 0, 0.4); tw('gR', 1, 0.5); return tw('iPR', 1, 1.4, { ease: linear, delay: 0.45 }); } },
   // "after it I need another beat to show and highlight 3 different pixels with different order. and say: now you end
   // up with a different color order for every pixel". Three pixels are picked out in the lists, the rest stepping
   // back, and in the camera view each has its ray, with what it meets numbered: the two the rays went through before,
@@ -265,7 +266,11 @@ const BEATS = [
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
   // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
   // step increasing resolution, I want it to fade to highest resolution quickly"
-  { n: '34', name: 'blended into the final image', run: async () => { tw('pick', 0, 0.4); tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); await tw('fR', 0, 0.4); Object.assign(PS, { ordL: 0, ordR: 0 }); return tw('blend', 1, 2.0, { ease: linear }); } },
+  // Then, 26 Dec: "'Once we have the sorted list' needs to stay and highlight the whole color list thing, and then
+  // navigate to merging": at 34 the lists stay, every pixel itself again, with the red dashed line round the whole of
+  // them; the merge is the next press (34a).
+  { n: '34', name: 'once we have the sorted list', run: async () => { tw('pick', 0, 0.4); tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); tw('outHi', 1, 0.5, { delay: 0.25 }); await tw('fR', 0, 0.4); Object.assign(PS, { ordL: 0, ordR: 0 }); } },
+  { n: '34a', name: 'merged and blended into the final image', run: () => { tw('outHi', 0, 0.3); return tw('blend', 1, 2.0, { ease: linear, delay: 0.2 }); } },
   // "after this: get the final output image. write. this is what we want!": written over the image, on a press of its own
   { n: '34b', name: 'this is what we want', run: () => tw('want', 1, 0.9, { ease: linear }) },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
@@ -404,7 +409,12 @@ const BEATS = [
   // 26 Dec: "91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing": the cards and memory move to their places (memory widening into its long row), then the boxes, the
   // caches and the line to memory appear
-  { n: '48', name: 'between the cores and memory sit caches', run: () => { PS.glow = 1; tw('hi', 0, 0.4); return tw('tier', 1, 2.7, { ease: linear, delay: 0.2 }); } },   // the things move, the caches appear, and each cache glows once (26 Dec: "briefly highlighted glowing or something that shows they just came into the picture")
+  // Then: "show the caches as soon as I say (sit caches) not earlier". So it is two presses: at 48 ("It was never
+  // that simple, because between the cores and the memory") the things move to their places and room opens between
+  // them; at 48a ("sit caches") the boxes, the caches and the line to memory appear, and each cache glows (26 Dec:
+  // "briefly highlighted glowing or something that shows they just came into the picture")
+  { n: '48', name: 'it was never that simple: between the cores and the memory', run: () => { tw('hi', 0, 0.4); return tw('tier', 0.42, 1.3, { ease: easeOut, delay: 0.15 }); } },
+  { n: '48a', name: 'sit caches', run: () => { PS.glow = 1; return tw('tier', 1, 1.25, { ease: linear }); } },
   // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
   // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
   { n: '49', name: 'our list, in GPU memory', run: () => { tw('glow', 0, 0.5); return tw('listA', 1, 0.7); } },   // "keep the l1 caches higlighted until end of 48": they stay lit until this press
@@ -423,17 +433,23 @@ const BEATS = [
   { n: '51c', name: 'blue adds itself', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
   { n: '51d', name: 'and writes the list back: it lands in the cache first', run: () => tw('ex', 4, EX.dur[3], { ease: linear }) },
   { n: '51e', name: 'two versions of our list', run: () => tw('both', 1, 0.7) },
-  { n: '51e2', name: 'the one in blue\u2019s cache has blue in it', run: () => { tw('both', 0, 0.4, { delay: 0.2 }); return tw('hlC', 1, 0.4); } },
-  { n: '51e3', name: 'the one in memory is still empty', run: () => { tw('hlC', 0, 0.4); return tw('hlM', 1, 0.6); } },
-  { n: '51e4', name: 'before the cache writes it down to memory, the next thread runs', run: () => { tw('hlM', 0, 0.4); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
+  // Then: "instead of making a single highlight (because you go back from two highlight to one again), make the
+  // thing I'm talking on in focus and grey the others out. similar to 63d": both circles stay from 51e; at 51e2 the
+  // list in blue's cache is in focus and the rest steps back, at 51e3 the one in memory
+  { n: '51e2', name: 'the one in blue\u2019s cache has blue in it', run: () => { tw('veil', 1, 0.45); return tw('focL0', 1, 0.45); } },
+  { n: '51e3', name: 'the one in memory is still empty', run: () => { tw('focL0', 0, 0.45); return tw('focM', 1, 0.45); } },
+  { n: '51e4', name: 'before the cache writes it down to memory, the next thread runs', run: () => { tw('veil', 0, 0.4); tw('focM', 0, 0.4); tw('both', 0, 0.4); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
   { n: '51f', name: 'pink asks for the list: memory hands over the empty one', run: () => tw('ex', 6, EX.dur[5], { ease: linear }) },
   // pink's and yellow's writes are presses of their own, as blue's is (51g2, 51i2)
   { n: '51g', name: 'pink adds itself', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
   { n: '51g2', name: 'pink writes the list back, and finishes', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
   // "so they share a cache: highlight the shared cache and make it focused briefly": the rest loses its colour for a
   // moment and that cache stands out; then yellow's read
-  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: async () => { tw('veil', 1, 0.35); tw('focL1', 1, 0.35); await sleep(1.7); tw('veil', 0, 0.45); tw('focL1', 0, 0.45); return tw('ex', 9, EX.dur[8], { ease: linear }); } },
-  { n: '51i', name: 'it adds itself', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
+  // Then: "about yellow, we're talking about 'same unit' so highlight (dashed rect around the unit) for that beat": the
+  // red dashed line goes round the unit first and stays for the beat; the cache's moment comes after it
+  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: async () => { tw('smHi', 1, 0.5); tw('ex', 8.09, 0.35, { ease: linear });   // "Then yellow": it takes the lock at once, so it is the thread that stands out while its unit is pointed at
+    await sleep(0.9); tw('veil', 1, 0.35); tw('focL1', 1, 0.35); await sleep(1.6); tw('veil', 0, 0.45); tw('focL1', 0, 0.45); return tw('ex', 9, EX.dur[8] * 0.91, { ease: linear }); } },
+  { n: '51i', name: 'it adds itself', run: () => { tw('smHi', 0, 0.3); return tw('ex', 10, EX.dur[9], { ease: linear }); } },
   { n: '51i2', name: 'yellow writes the list back', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
   { n: '51j', name: 'eventually the caches write back', run: () => tw('ex', 12, EX.dur[11], { ease: linear }) },
   { n: '51k', name: 'and the result, no matter what it is, is wrong', run: () => tw('ex', 13, EX.dur[12], { ease: linear }) },
@@ -559,7 +575,7 @@ const BEATS = [
   { n: '72c', name: 'the BVH traversal, on the right', run: () => { g3Restart('bvh'); return tw('g3b', 1, 0.9); } },
   // "(now aside) I feel like it deserves it's own video so I'll go into it in a later video": the stage goes into a
   // card, where both animations keep running, and the sticky thinks so
-  { n: '73', name: 'aside: it deserves its own video', run: () => {
+  { n: '73', name: 'aside: this deserves its own video', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 3 });
     tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
   // The end (outro.js). "Before I end this video. I want to say I was surprised by all the lovely comments made on my
@@ -1011,7 +1027,7 @@ function drawBase(ctx) {
   if (un > 0 && uo <= 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)], glow: PS.glow, names: [PS.lab2, PS.labM] });
+  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)], glow: PS.glow, names: [PS.lab2, PS.labM], smHi: PS.smHi });
   ctx.restore();
   ctx.save();
   if (uo > 0) { const A = hubPicture(null, 0), k = pp.k / A.k; ctx.translate(pp.tx - k * A.tx, pp.ty - k * A.ty); ctx.scale(k, k); ctx.globalAlpha *= 1 - seg(uo, 0.15, 0.6); }   // what stood where the large picture stood, taken along with it
@@ -1040,7 +1056,7 @@ function drawPresent(ctx) {
   else {
     map = lerpRect(lerpRect([0, 0, W, H], opening ? LAY.aside3 : LAY.aside2, e), LAY.into, inn);
     const rad = 22 * e, s = map[2] / W, edge = e * (1 - seg(inn, 0.25, 0.7));   // edge: the card's own edge and shadow, which go as the view goes into it (the stage's ground is the page's)
-    ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.6 * edge})`; ctx.shadowBlur = 40 * e; ctx.shadowOffsetY = 12 * e; rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.fillStyle = C.bg; ctx.fill(); ctx.restore();
+    shadowCard(ctx, map[0], map[1], map[2], map[3], rad, C.bg, `rgba(0,0,0,${(0.6 * edge).toFixed(3)})`, 40 * e, 12 * e);
     ctx.save(); rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.clip();
     if (s > 1) { ctx.translate(map[0], map[1]); ctx.scale(s, s); drawBase(ctx); }
     else {
@@ -1056,8 +1072,8 @@ function drawPresent(ctx) {
   if (PS.meOut > 0) {
     const [fx, fy, fs] = opening ? LAY.you3 : LAY.you;
     drawFigure(ctx, fx, fy, fs, { a: PS.meA * (1 - seg(inn, 0, 0.35)), p: PS.me });
-    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), "it deserves its own video" (beat 73), in a cloud over its head
-    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5, own = PS.why > 2.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, own ? ['It deserves', 'its own video'] : what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, own ? 34 : what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
+    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), "this deserves its own video" (beat 73), in a cloud over its head
+    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5, own = PS.why > 2.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, own ? ['This deserves', 'its own video'] : what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, own ? 34 : what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
   drawOutro(ctx);   // the end: over everything, once the rest has gone
 }

@@ -59,7 +59,7 @@ function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
     const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(CL_SLOT, clCol(e), ea, a); ctx.fill();
     wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, weight: 600, color: C.bg, a: 0.5 * a * ea, align: 'center' });
   });
-  ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
+  ctx.save(); if (lit > 0.01) shadow(ctx, hexA(C.accent, 0.9 * lit * a), 22 * lit);
   ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
 // What a grid is told about the list in it: how much it is there, or that and what is in it ({ a, list, lit, ea }).

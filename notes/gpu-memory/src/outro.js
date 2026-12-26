@@ -65,7 +65,7 @@ function outThumb(ctx, r, rad, a, whole = 0) {
   if (a <= 0.003) return;
   const im = outImage(), [x, y, w, h] = r;
   ctx.save(); ctx.globalAlpha *= a;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; rr(ctx, x, y, w, h, rad); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, x, y, w, h, rad, C.paper, 'rgba(0,0,0,0.6)', 40, 12);
   ctx.save(); rr(ctx, x, y, w, h, rad); ctx.clip();
   if (im) { const k = lerp(Math.max(w / im.naturalWidth, h / im.naturalHeight), Math.min(w / im.naturalWidth, h / im.naturalHeight), whole), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.fillStyle = OUT.ground; ctx.fillRect(x, y, w, h); ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
   else {   // no picture yet: a play mark, and what goes here
@@ -121,7 +121,7 @@ function outCard(ctx, x, y, w, h, deg, q, a, draw) {
   if (q <= 0 || a <= 0.003) return;
   const e = backOut(q);
   ctx.save(); ctx.globalAlpha *= a * Math.min(1, q * 2); ctx.translate(x + w / 2, y + h / 2); ctx.rotate((deg * Math.PI) / 180); ctx.scale(e, e); ctx.translate(-w / 2, -h / 2);
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; rr(ctx, 0, 0, w, h, 16); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, 0, 0, w, h, 16, C.paper, 'rgba(0,0,0,0.5)', 26, 8);
   rr(ctx, 0, 0, w, h, 16); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   draw(); ctx.restore();
 }
@@ -184,7 +184,7 @@ function drawOutro(ctx) {
     ctx.restore();
     // the lines down to memory: his, lit while his store is on its way; the crowd's, running while they read
     const going = seg(av, 0.16, 0.24) * (1 - seg(av, 0.7, 0.8));
-    ctx.save(); ctx.strokeStyle = hexA(C.fg2, lerp(0.4, 1, going) * setA); ctx.lineWidth = 2.5 + 4 * going; if (going > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * going); ctx.shadowBlur = 20 * going; }
+    ctx.save(); ctx.strokeStyle = hexA(C.fg2, lerp(0.4, 1, going) * setA); ctx.lineWidth = 2.5 + 4 * going; if (going > 0.01) shadow(ctx, hexA(C.accent, 0.9 * going), 20 * going);
     ctx.beginPath(); ctx.moveTo(kx + kw / 2, ky + kh); ctx.lineTo(into[0], into[1]); ctx.stroke(); ctx.restore();
     // his thread's card: the icon where a thread has its square, the three lines
     ctx.save(); ctx.globalAlpha *= setA;
@@ -219,6 +219,6 @@ function drawOutro(ctx) {
   let r = lerpRect(OUT.thumb, chip, g), rad = lerp(16, 6, g);
   if (fly > 0) { const e = smooth(fly), mid = quad([chip[0] + cw0 / 2, chip[1] + ch0 / 2], [kx + kw / 2 + 60, ky + kh + 90], [home[0] + home[2] / 2, home[1] + home[3] / 2], e), w2 = lerp(cw0, home[2], e), h2 = lerp(ch0, home[3], e); r = [mid[0] - w2 / 2, mid[1] - h2 / 2, w2, h2]; }
   ctx.save(); ctx.translate(0, 26 * (1 - smooth(ta))); outThumb(ctx, r, rad, ta); ctx.restore();
-  if (stored > 0.003) { const fl = seg(av, 0.66, 0.7) * (1 - seg(av, 0.74, 1)); if (fl > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * fl); ctx.shadowBlur = 30 * fl; ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.accent, fl); rr(ctx, spot[0] - 6, spot[1] - 6, spot[2] + 12, spot[3] + 12, 10); ctx.stroke(); ctx.restore(); } }
+  if (stored > 0.003) { const fl = seg(av, 0.66, 0.7) * (1 - seg(av, 0.74, 1)); if (fl > 0.003) { ctx.save(); shadow(ctx, hexA(C.accent, 0.9 * fl), 30 * fl); ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.accent, fl); rr(ctx, spot[0] - 6, spot[1] - 6, spot[2] + 12, spot[3] + 12, 10); ctx.stroke(); ctx.restore(); } }
   ctx.restore();
 }

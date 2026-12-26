@@ -27,7 +27,7 @@ function vwBytes(ctx, r, bytes, a, lit = 0, ea = 1) {
     ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
     wText(ctx, bytes[i], r[0] + (i + 0.5) * c, r[1] + r[3] / 2 + 1, { px, family: MONO, weight: fresh.includes(i) ? 700 : 500, color: fresh.includes(i) ? C.accent : C.fg2, a: a * ea, align: 'center' });
   }
-  ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
+  ctx.save(); if (lit > 0.01) shadow(ctx, hexA(C.accent, 0.9 * lit * a), 22 * lit);
   ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
 // the thing, or one side's view of it: the data as it is there, its middle at (cx, cy), k times the usual size

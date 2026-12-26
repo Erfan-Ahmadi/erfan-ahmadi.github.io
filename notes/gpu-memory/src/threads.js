@@ -246,7 +246,7 @@ function thDraw(ctx, q) {
       });
       const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
       ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - seg(tierRaw, 0, 0.24))); ctx.lineWidth = 2.5 + 5.5 * lk;   // the threads' lines to memory go first: the caches come in between
-      if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
+      if (lk > 0.01) shadow(ctx, hexA(col, 0.9 * lk), 22 * lk);
       const foot = cardPt(b, cx, top + cardH); ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
       if (R.style === 'line' && L > 0.003) {   // (the bench's lock ideas) a padlock where the thread's line goes into memory: shut while it waits, open for the one whose turn it is
         const ins = R.inside[b], y0 = top + cardH, y1 = my - M.ch / 2 - 14, u = (M.y - y0) / (y1 - y0);
@@ -291,7 +291,7 @@ function thDraw(ctx, q) {
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
       planS = S;
       ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.42, 0.72))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
-      if (planGlow > 0.003) G.l1.forEach((r) => { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.95 * planGlow); ctx.shadowBlur = 34 * planGlow; ctx.lineWidth = 2 + 2 * planGlow; ctx.strokeStyle = hexA(C.accent, planGlow); rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.stroke(); ctx.stroke(); ctx.restore(); });   // new in the picture: each cache glows once
+      if (planGlow > 0.003) G.l1.forEach((r) => { ctx.save(); shadow(ctx, hexA(C.accent, 0.95 * planGlow), 34 * planGlow); ctx.lineWidth = 2 + 2 * planGlow; ctx.strokeStyle = hexA(C.accent, planGlow); rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.stroke(); ctx.stroke(); ctx.restore(); });   // new in the picture: each cache glows once
       clList(ctx, at.mem, S.mem.a * planA, S.mem.list, S.mem);
       if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
       else {
@@ -303,7 +303,7 @@ function thDraw(ctx, q) {
         // a write on its way from a cache back to memory, along that line; and (X.up) the list on its way from memory into a cache
         X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
         // "it shares the same cache as pink": the box of that SM lights up for a moment
-        if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * g); ctx.shadowBlur = 30 * g; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
+        if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); shadow(ctx, hexA(C.accent, 0.9 * g), 30 * g); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
         // the write that is not in memory yet (X.pend): dots from blue's cache down to the lane, lighting one after
         // the other towards memory, in place of that piece of the line. Erfan, of the bench's six ways: "I like the dot
         // dot dot but closer to the cache maybe on the vertical line and more dots". 'dots' (the video's): five, the
@@ -331,15 +331,19 @@ function thDraw(ctx, q) {
         // the red dashed circles: drawn round, then their dashes go round slowly. Round a cache it takes the whole
         // strip of cells with its name (a circle close round the list alone would run through that name); round the
         // list in memory, the same size
-        const circle = (cx, cy, p, ry = 70) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
+        const circle = (cx, cy, p, ry = 70, dim = 1) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * dim * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // p: how far round it is drawn; dim: how much it steps back when something else is in focus (the whole circle stays: it had been cut to a quarter)   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
         const strip = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2 - 17];   // the middle of a cache's strip and name, from where its list is (a little higher: clear of the name on one side and of the SM's lower edge on the other)
         // while something is in focus (q.veil), a circle round what is not steps back with the rest ("don't rehighlight
         // but make the highlights focused (others greyed out) when I'm talking on them"); and the two lists of beat 63
         // have their names written by their circles (q.names: the old empty one in pink's cache, the most recent in memory)
         const vl = clamp(q.veil || 0, 0, 1), fo = q.foc || [0, 0, 0], inF = (k) => lerp(1, 0.28 + 0.72 * clamp(fo[k], 0, 1), vl), nm = q.names || [0, 0];
-        circle(...strip(at.l1[0]), Math.max(both, hl[0]) * inF(0)); circle(...clMid(at.mem), Math.max(both, hl[1]) * inF(2), 62); circle(...strip(at.l1[1]), hl[2] * inF(1));   // memory's a little flatter: it must not reach down into the stage's bottom strip
+        circle(...strip(at.l1[0]), Math.max(both, hl[0]), 70, inF(0)); circle(...clMid(at.mem), Math.max(both, hl[1]), 62, inF(2)); circle(...strip(at.l1[1]), hl[2], 70, inF(1));   // memory's a little flatter: it must not reach down into the stage's bottom strip
         if (nm[0] > 0.003) post.push(() => { const [cx, cy] = strip(at.l1[1]); ctx.save(); ctx.globalAlpha *= planA * X.a * inF(1); writeText(ctx, 'Old Empty List', cx + 180, cy + 9, nm[0], { px: 26, weight: 600, family: SANS, color: TH.ring }); ctx.restore(); });
         if (nm[1] > 0.003) post.push(() => { const [cx, cy] = clMid(at.mem); ctx.save(); ctx.globalAlpha *= planA * X.a * inF(2); writeText(ctx, 'Most Recent', cx + 24, cy - 82, nm[1], { px: 26, weight: 600, family: SANS, color: TH.ring }); ctx.restore(); });
+        // "about yellow, we're talking about 'same unit' so highlight (dashed rect around the unit)": the unit pink and
+        // yellow are in, pointed at the way things are in this video, with a red dashed line round its box
+        const un = clamp(q.smHi || 0, 0, 1);
+        if (un > 0.003) post.push(() => { const r = G.sm[1], m = 10; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = hexA(TH.ring, un * planA * X.a); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 28); ctx.stroke(); ctx.restore(); });
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }

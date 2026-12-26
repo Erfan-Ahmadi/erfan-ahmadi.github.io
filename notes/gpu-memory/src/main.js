@@ -1,19 +1,30 @@
 // ---------- the stage, its clock, the presentation, the keys ----------
 const cv = $('cv'), stageEl = $('stage'), wrapEl = $('stageWrap');
 const ctx0 = cv.getContext('2d');
-// Fast drawing, for recording the screen on a machine that can't keep up: the stage at the screen's own pixels, not
-// twice them. On with ?fast in the address, or Q while presenting.
-let FAST = /[?&]fast\b/.test(location.search);
+// How many pixels the stage is drawn with. Erfan, 26 Dec: "make sure to optimize viewing ... as I'd be recording and
+// playing at the same time. and my video is going to be 1080p so maybe that's helpful to optimize it somehow". So
+// the stage is drawn with at most 1920 x 1080 pixels, one to a stage unit, and never with more than the screen
+// shows it with: more costs drawing time a take needs, and a 1080p recording cannot hold it. (Before, it was drawn
+// with at least twice the pixels of its size on the page: 3840 x 2160 on a full 1080p screen.) Where the screen
+// has a whole number of its pixels to one of the stage's (a 4K screen at 200 %), they are shown as they are, not
+// smoothed, so a recording scaled to 1080p gets them back exactly. Q, or ?sharp in the address, draws with every
+// pixel the screen has instead: for looking closely on a sharper screen, at that cost. (?fast was this file's old
+// name for the cheaper drawing; it is what the page does now.)
+let FAST = !/[?&]sharp\b/.test(location.search);
 let K = 1;   // canvas pixels per stage unit
+const RENDER = { on: false, fps: 60, f: 0, k: 0, beats: [] };   // rendering to a file, a frame at a time (further down)
+const VIEW = { pw: 0, ph: 0, native: 0, up: 1 };   // the pixels the stage is drawn with, those the screen shows it with (across), and how much it is enlarged
 function fitCanvas() {
   const ww = wrapEl.clientWidth, wh = wrapEl.clientHeight;
   const w = Math.max(160, Math.floor(Math.min(ww, (wh * 16) / 9))), h = (w * 9) / 16;
   stageEl.style.width = w + 'px'; stageEl.style.height = h + 'px';
-  // at least twice the size on the page, so a 960 x 540 window gives a 1920 x 1080 picture
-  const dpr = FAST ? window.devicePixelRatio || 1 : Math.min(3, Math.max(2, window.devicePixelRatio || 1));
-  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  const native = Math.round(w * (window.devicePixelRatio || 1));
+  const pw = RENDER.on ? Math.round(w * 2) : FAST ? Math.min(W, native) : Math.min(2 * W, native), ph = Math.round((pw * 9) / 16);   // for a file, twice the size on the page, as the render tool counts on: its 960 x 540 window gives 1920 x 1080 (and --scale 2, 3840 x 2160)
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
   K = pw / W;
+  const up = native / pw;
+  cv.style.imageRendering = up > 1.5 && Math.abs(up - Math.round(up)) < 0.004 ? 'pixelated' : '';
+  Object.assign(VIEW, { pw, ph, native, up });
 }
 // A second canvas the size of the stage, for a picture that is drawn whole and then placed (the aside).
 let layerCv = null;
@@ -27,7 +38,10 @@ function stageLayer() {
 // The beats live in intro.js. Going to a beat any way but one step forward rebuilds the ones before it instantly, so
 // stepping back shows a beat the way it ends. A press is taken at once: if the beat before is still moving, it jumps to
 // its end and the next one starts. Beat 1 starts the cold open from its first frame, so every take begins the same way.
-const PRES = { on: false, paused: false, beat: -1, gen: 0, hud: true, at: 0 };   // hud: the beat counter in the lower left corner (I); at: when the beat on stage was pressed
+// hud: the beat counter in the lower left corner. Off unless asked for (I, or ?hud in the address): "make sure the
+// default doesn't show all the overlays (where we are in the page in the lower left corner) and it's ready for
+// recording". at: when the beat on stage was pressed
+const PRES = { on: false, paused: false, beat: -1, gen: 0, hud: /[?&]hud\b/.test(location.search), at: 0 };
 let TIME = 0;   // the presentation's clock, in seconds; it stops while paused and while the tab is hidden
 // Loops that start at a press (the scribble in the bubbles, the "?!") remember when, so a rebuild doesn't restart them.
 let LOOPS = {}, LOOPS_OLD = {};
@@ -76,11 +90,12 @@ function presKey(e) {
   else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
   else if (k === 'c' || k === 'C') accentNext(e.shiftKey ? -1 : 1);   // the accent colour: the next of the ones to choose from (Shift: the one before)
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
+  else if ((k === 'e' || k === 'E') && notesOpen()) notesEditStart();   // the transcript's words become editable where they stand (notes.js)
   else return;
   e.preventDefault();
 }
 // Keys go to the video while it plays, to the bench otherwise (from this window or the notes window).
-function onKey(e) { if (PRES.on) presKey(e); else benchKey(e); }
+function onKey(e) { if (notesTyping(e)) return; if (PRES.on) presKey(e); else benchKey(e); }   // not while the transcript's words are being edited
 function toggleFull() {
   try {
     if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
@@ -103,7 +118,9 @@ function step(dt) {
 }
 // The beat counter, in the stage's lower left corner while the video plays: the beat's number in the script, where it
 // is among them all, its name, the part of the script it is in, and how long ago it was pressed. There to point at
-// when something needs fixing; I takes it away for a take. It is not on the canvas, so a rendered video never has it.
+// when something needs fixing, and it says how the page keeps up (frames a second, late frames, the pixels drawn).
+// It is off until I is pressed, so the page opens ready for a take. It is not on the canvas, so a rendered video
+// never has it.
 let hudSig = '';
 function hudTick() {
   const el = $('hud'), on = PRES.on && PRES.hud && !RENDER.on && PRES.beat >= 0;
@@ -111,12 +128,23 @@ function hudTick() {
   if (!on) return;
   const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), acc = (C.accent === ACCENT0 ? '' : ` · accent: ${accentName()} ${C.accent}`) + (EX.pend === EX.own ? '' : ` · pending write: ${EX.pend}`), sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}|${acc}`;
   if (sig === hudSig) return; hudSig = sig;
-  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}${acc}</span>`;
+  // how it keeps up: frames a second, the page's work a frame, late frames (this second, and in all); and the pixels it is drawn with, with how much the screen enlarges them where it does
+  const P = PERF, perf = P.fps ? `${P.fps} fps · ${P.ms.toFixed(1)} ms${P.all ? ` · late ${P.lateNow} (${P.all})` : ''} · ${VIEW.pw}×${VIEW.ph}${VIEW.up > 1.01 ? ` ×${VIEW.up.toFixed(2)}` : ''}${FAST ? '' : ' sharp'}` : '';
+  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}${acc}</span><span>${perf}</span>`;
+}
+// How the page keeps up, for the counter (hudTick): frames a second, the page's own work on one (the drawing is
+// handed to the graphics card and is not in that number), and frames that came later than a 60 fps recording has
+// room for (more than a frame and a half of it apart). Counted a second at a time; `all` since the video was opened.
+const PERF = { n: 0, js: 0, late: 0, t0: 0, fps: 0, ms: 0, lateNow: 0, all: 0 };
+function perfTick(now, gap, js) {
+  const P = PERF; P.n++; P.js += js;
+  if (gap > 26.7 && gap < 1000) { P.late++; P.all++; }   // a gap of a second and more is the tab coming back, not a slow frame
+  if (now - P.t0 >= 1000) { P.fps = Math.round((P.n * 1000) / (now - P.t0)); P.ms = P.js / P.n; P.lateNow = P.late; P.n = 0; P.js = 0; P.late = 0; P.t0 = now; }
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  step(dt);
+  const gap = now - last, dt = Math.min(0.05, Math.max(0, gap / 1000)); last = now;
+  const a = performance.now(); step(dt); perfTick(now, gap, performance.now() - a);
 }
 document.addEventListener('visibilitychange', () => {
   if (RENDER.on) return;
@@ -128,7 +156,6 @@ document.addEventListener('visibilitychange', () => {
 // The live loop stops and the presentation is stepped a frame at a time, each exactly 1/fps long: renderInit takes the
 // beats and when each is pressed ({ fps, beats: [{ n: '2', t: 3.4 }, ...] }, the first shown from 0), and each
 // renderFrame fires the presses that are due, draws one frame and gives its picture back.
-const RENDER = { on: false, fps: 60, f: 0, k: 0, beats: [] };
 async function renderInit(tl) {
   const beats = (tl.beats || []).map((b) => ({ n: String(b.n), i: BEATS.findIndex((q) => q.n === String(b.n)), t: +b.t }));
   const bad = beats.filter((b) => b.i < 0 || !Number.isFinite(b.t));
@@ -175,6 +202,9 @@ async function boot() {
   // does not step, so a click into the window while recording changes nothing.
   let tap = null;
   addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  // ready for recording: while the video plays, a pointer that has rested for two seconds goes from the stage, and comes back when it is moved
+  let rest = 0; const awake = () => { document.body.classList.remove('rested'); clearTimeout(rest); rest = setTimeout(() => document.body.classList.add('rested'), 2000); };
+  addEventListener('pointermove', awake); awake();
   addEventListener('pointerup', (e) => {
     const from = tap; tap = null;
     if (!from || !PRES.on || e.pointerType === 'mouse' || (e.target.closest && e.target.closest('button, a, input, select'))) return;

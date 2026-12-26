@@ -35,6 +35,14 @@ const seg = (t, a, b, ease = smooth) => ease(clamp((t - a) / Math.max(1e-6, b - 
 const bump = (t, a, d) => (t <= a || t >= a + d ? 0 : Math.sin((Math.PI * (t - a)) / d));
 // a flash: jumps to 1 at a and dies away over d
 const flash = (t, a, d) => (t < a || t >= a + d ? 0 : 1 - easeOut((t - a) / d));
+// A shadow, or a glow, for what is drawn next. The canvas takes a shadow's blur and offset in its own pixels,
+// whatever the scale of the drawing (measured: the same shadow reached 58, 33 and 17 stage units at half, full and
+// double size), so they are given here in stage units and scaled: the same picture at every size of window.
+function shadow(ctx, color, blur, dy = 0) { const m = ctx.getTransform(), k = Math.hypot(m.a, m.b); ctx.shadowColor = color; ctx.shadowBlur = blur * k; ctx.shadowOffsetY = dy * k; }
+// A card with its drop shadow. (Tried, 26 Dec: keeping a still card's shadow as a picture. Drawn without a graphics
+// card that halved an aside's frame but made the tilted comment cards slower, and with one a rounded card's shadow is
+// cheap to begin with; so it is drawn the plain way.)
+function shadowCard(ctx, x, y, w, h, rad, fill, color, blur, dy = 0) { ctx.save(); shadow(ctx, color, blur, dy); rr(ctx, x, y, w, h, rad); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); }
 function mulberry(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -126,7 +134,7 @@ function drawMemOutline(ctx, r, a, time) {
   if (a <= 0.003) return;
   const g = 0.5 + 0.5 * Math.sin(time * 2.4), pad = 9 + 2 * g;
   ctx.save();
-  ctx.shadowColor = hexA(C.accent, 0.55 * a * (0.5 + 0.5 * g)); ctx.shadowBlur = 16;
+  shadow(ctx, hexA(C.accent, 0.55 * a * (0.5 + 0.5 * g)), 16);
   rr(ctx, r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad, 10);
   ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a); ctx.stroke();
   ctx.restore();

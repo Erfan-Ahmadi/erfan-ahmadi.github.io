@@ -84,6 +84,7 @@ select { font: inherit; font-size: 12.5px; color: var(--fg); background: var(--r
 body.clean #app, body.presenting #app { padding: 0; gap: 0; }
 body.clean .bar, body.clean .ctl, body.presenting .bar, body.presenting .ctl { display: none; }
 body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
+body.presenting.rested #stage, body.presenting.rested #stage * { cursor: none; }   /* a resting pointer is not in the recording */
 #showBtn { position: fixed; right: 12px; bottom: 12px; opacity: 0; transition: opacity .2s; }
 #showBtn:hover, #showBtn:focus-visible { opacity: 1; }
 /* On a phone or a tablet (no pointer that hovers): the video is stepped by touching the left or the right half of the
@@ -94,7 +95,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 @media (hover: none) {
   #showBtn { opacity: .6; }
   body.presenting #touchNotesBtn { display: block; }
-  #notesPanel .n-keys { display: none; }
+  #notesPanel .n-keys, #notesPanel .n-hint { display: none; }
   #notesPanel { padding-bottom: 58px; }               /* room for the two buttons over its foot */
   #hud span:nth-of-type(n+2) { display: none; }       /* the beat and where it is in the video; a small stage has no room for more */
   body.presenting.notes-on #showBtn, body.presenting.notes-on #touchNotesBtn { opacity: .9; }
@@ -113,7 +114,8 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 }
 /* The notes, when they can't have a window of their own (notes.js). */
 #notesPanel { max-height: 34vh; overflow-y: auto; background: var(--raise); border-top: 1px solid var(--line); font: 400 17px/1.5 var(--sans); color: var(--fg); }
-#notesPanel header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; background: var(--raise); border-bottom: 1px solid var(--line); }
+#notesPanel .n-top { position: sticky; top: 0; z-index: 2; background: var(--raise); }
+#notesPanel header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
 #notesPanel .n-beat b { font-size: 26px; color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
 #notesPanel .n-beat span { color: #DCD7CC; font-size: 15px; }
 #notesPanel .n-beat i { display: block; font-style: normal; color: #6F6A60; font-size: 12px; }
@@ -134,6 +136,17 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 #notesPanel footer { margin: 0 20px; padding: 8px 0; border-top: 1px solid var(--line); color: #A59F94; font-size: 15px; }
 #notesPanel footer b { color: #CFC9BD; font-weight: 500; }
 #notesPanel .n-keys { color: var(--line2); font-size: 12px; padding: 2px 20px 10px; }
+#notesPanel .n-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 20px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+#notesPanel .n-tools button { font: inherit; color: var(--fg); background: #26241F; border: 1px solid var(--line2); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+#notesPanel .n-tools .n-copy { background: var(--accent); border-color: var(--accent); color: var(--raise); font-weight: 600; }
+#notesPanel .n-edn { color: #F0B45A; } #notesPanel .n-warn { color: #F2646A; } #notesPanel .n-hint { margin-left: auto; color: #6F6A60; }
+#notesPanel .n-out { display: block; box-sizing: border-box; width: calc(100% - 40px); height: 130px; margin: 8px 20px; padding: 8px 10px; background: #141311; color: #DCD7CC; border: 1px solid var(--line2); border-radius: 8px; font: 400 12px/1.5 ui-monospace, Menlo, monospace; }
+#notesPanel .n-out[hidden] { display: none; }
+#notesPanel .n-par { outline: none; border-radius: 6px; padding: 4px 6px; margin-left: -6px; }
+#notesPanel .n-par[contenteditable="true"] { background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 2px var(--accent); cursor: text; }
+#notesPanel .n-g { margin: 0 0 16px; padding-left: 10px; border-left: 3px solid transparent; } #notesPanel .n-g.cur { border-left-color: var(--accent); }
+#notesPanel .n-h { font-size: 12px; color: #6F6A60; cursor: pointer; } #notesPanel .n-h b { color: var(--accent); font-size: 14px; margin-right: 8px; }
+#notesPanel .n-h u, #notesPanel .n-beat u { text-decoration: none; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #F0B45A; color: #1C1B18; font-size: 11px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -1084,7 +1097,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 <script type="application/json" id="commentData">{"emoji":{"❤":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAADwUlEQVR42r2Wy2tcVRzHP79z78zcSabzyKsm0woN+IxIVZB2I+JGceFON1pEcNX6B2gX2ofoXpCGiiA0Im66EXyAQlwUBMUHmIiUaCWpzWRm7mQemTv33nPPcRE7mpq0SSP5LS/nnM/9Pb6/308KhQJ7YYo9sj0DuTd+cEQ4lEl9PpnJPJkWRVNrrkTR24tRfHKzB8ZT7vG7vcy7ecelaw1Xw3huIQwfiK3dcE7+naOi49x/sjw291ghS95RKBEaoWGxm/BVp8MF35euMet/qIQXR0v2pbECBaVIK0UntiwGmrlexDuVyrGKTmb+49HBTOqt6cmJ1x4q5FDFEpJJk1RX2OdEjGQUI26RnCP2XLUuCXBifNieuKPE4NgYqlBELy2S6wUMpdOMuS5ld+LCG8uVI3+E0SsAjud5eEpxfHzoy6eG8mSnpkjfdQ/u/nGstRi/TkoJngsjkubPWJ+6M5s69Wp5iOLEQbwHD+MMj2CaTUynjSPgOYI1CrHq0R+D7unkukclVx1/PD+IN7Yfd/wAiGDjiKRW7Yd10FEMZyzPl0qUc4rhbJb05CQ4DolfRzcb/bOeC/tcxcNZj6LjvlDR8YwLkHOdZw95aVSxBCIkrSa9n3+CdvufZIplnyvcO5BmIitgIa4sY39bIKmuQKI3JN9zYTyVwnPkCJp1kLLkPQHRMeiYeGFhA+S6DbiKtANgsXGEXri8ZTk7Ag5CGpnq68gIrV5i0bUaJgxJ/Oqml0UsKWW3pZvYQGQNEXauDwoSM3tNa0yzQTg/B1rvWqChhmqiCY39oQ9qJeb9+SACwPi1XUMSKwTashDFtM26lhRAWydLX7fXCKz9X9rNamRYM/Bdt0s3MWEfZIHP6p2jv3TDXUNiA6s9+D3qcanTmbI3NlVf62/OLlXx4+S2Idautyw/1kzXa83VJJnftHt/2w7kzNUavdsMYaANtdByzq8xF/SKW44JC3zit+SDlVUiszNIZGBxzXCx2WK23RF7q3nUM5bpZf+Zi43WjiCVruHTdpuPG42j4SYRka1Ged51Dpwsjy4eG83fFGKsUAkMM7VV3qvXvbW/q+yWg++6tXSy9ObSSgGh+dxwjoyoTZO/HGg+qnU4X6v3Z9WmLcnzvK1DYm34faf3hRH78uHBAVzZ6Mm1IOF8ZZUPG/5U25jqzTyX7WxBnlI8PZSzp8ujDKUcrBWudDVnr64w21mT0Ny6cmS765YAT5Ry9vXyCKGGM0srXOp0ZbtCkJ3udfdlM5eNldavvd4jO7kne7VA/gXf3MNz4eROXgAAAABJRU5ErkJggg==","🥲":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAE/ElEQVR42r2WXYhdVxXHf2vvfT7u19zJfLYmmUk6Jra1ahOtMqGCD2oJhdIKFh9CqwgBQaEvFRV8UBQEX4Tig+BHiEShYqkgDaTV6gTbPthoW2I0jR06tzMx05nO3Lkzc+fec/ZePpzrmGs+NCDZsNgP5+z922uv/1prS71e52YMw00a7kZ+FiCKDE4UgDwI3Tz8f0AiMF63nz94W+mH+3Y7xoeEcmIBWG8H/rHs+etcxp9nu/cttfJT19znejEqx8IXPlnTBz+aMnqrY6AqiAPpeaRBCHlgbU2YX/CceLbN8ZmW+KD/G8ga4UN7E/3OI1Xec0eEKVnEChgFI7ANMogG1CvqQds5L/zR87UTzRcvXMwOXc67Kujjd1X0G0dK3LYvwaQGdYUnpgdRI4gKaAANBG9QD5J7wqZy5tWMrxxb23qt0SldU3VTt8S/+u6j5QJSFogVEwsSCZIIkoLpzZKCJA6JBRMHiAVTthx4f8T3PldNq4kMXBWURMI3P11+YHzCYNJCKiYymFiKzROQWPqMf32LHRKZ4mAlw523Rzx+f6VpjVwJOrSvpHfvj5CSQ51FHAQrnHtji+f/0KLVDogVxGhhVphb6PDcTIuFpS70rlgcUBHu/0jM1Ih5oQ9kjXDPVER91CIWxALW8k7T8+STG/zo2Co/Of5O3zWvrASOH1vj6ac2OPGLVdpdjxgBB+IMw2OOD787nu7Lo0oiu/bvcti4UJjYgHGOdgZnz2/Q3vKcO9fpAy0t5cw2OjRXcySxbGVQTiziPRhIqoZ9twqRlX97lETmwMgOwIKKQbAgSq0GuycdUaLce2+5DzR+i2NyT0SmgffeWaZatcWVigEB4wyjOwyJY2DbIyPUS6kt6oxokTPi2DEkfP2rY2y0YWykX6QDNcNjXxpmrTXI0KAlLYF2FQTUCAhUEnBWdvWVINXLMkwF8Pxy5WEqUeDwzqeQq1SPwbplsF6UJPXaW6e9HAPvPara2T5i5vVCs+WRIEgoFqxko/xg+VFOr02z7oeuXxRVtk01ICpoUFbXDZnXv2+D2h19af5t7Z0KVAMnW/ex6EeY2TjAfLbnmoz5i55Go0vwoEEhFBDf8TQuZWxll6munQXOznk664E0sbTzCqdahwGIXIXHT07zYPM5PniwwtCQoAHmGjkzp9eZa3T54tFhdo44NNdtWHOpw9lGIOh/tInTf2m/uHgxmZ6oC+fzO1ho1wkuMFmyLO45zOwz32Lm9CXaW0Ush4cc77urxGc+Ncje3Y7QBbxCXhTY18+v8XJDPnZFP7qwmB/62fNt/fK7LCtRjc22QOQxajFpnaNHJ4m7q3SzHGOEJBZqVUssQugq5IGQC9oNdOaXeeJZx/JG9vsrQEGVJ05tyN2TordPn2UyX+BMp8z8Ys5++yd2pk2kbECinrqKmGgWwGsB6XhabzX58Un4zd+ybaHaNE37xQO89Lp/a6rSfODwxJtMpB0+4M5wZPgEA7La6z2hsFwhVzSnmDc7NN9scuyZnO//Lh/r5mz+1w5bL8nUw/dEFx57KGVwVxWbGrCKiKCmiJEEQbXwKFtaZ352g28/7fjt+a5sdm+glQOM1+TIZw/FP/3EQWVwJKZci4gSi3pPZ9Ozudrh0kLGr19x/PzlbKy1pW/f8Jvh8lFLZXTvkFscrUEtBVVY24JLzdCYXQ4T7Vyv/8i5WQ/IfwKhoTIQggo4egAAAABJRU5ErkJggg=="},"comments":[{"who":"@rafbolacha","text":"This is so beautiful and so well explained. I've never heard of this before and yet I couldn't stop watching. Looking forward to this series ^-^","where":"left","avatar":"data:image/png;base64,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"},{"who":"@gwiazdorrr","text":"Fantastically explained, can't wait for the next video!","where":"right","avatar":"data:image/png;base64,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"},{"who":"@tropyen372","text":"Your explanation has been incredibly helpful in helping me understand PBR. You explain things really well.","where":"right","avatar":"data:image/png;base64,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"},{"who":"@fariesz6786","text":"3:46 ermergawd! you made my day! … that's so beautiful! thank you so much ❤","where":"below","avatar":"data:image/png;base64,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"},{"who":"@math-x2p","text":"i thought we were only in the beginning and then the video ended 🥲 please do more!","where":"left","avatar":"data:image/png;base64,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"}]}</script>
 <script>
 'use strict';
-const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2","part":"Part 1: a flicker at work","lines":["Recently at work, we ran into an issue where our translucent objects were constantly flickering. And the reason was surprising: it had to do with how the algorithm interacts with GPU memory,"]},{"start":"3","end":"3c","part":"Part 1: a flicker at work","lines":["so I thought this is a great excuse to make a video: [3b] not only about the ideas behind order-independent transparency, [3c] but also about how, as a programmer, you should think about GPU memory to write safe, correct GPU programs."]},{"start":"6","end":"6b","part":"Part 1: a flicker at work","lines":["What you'll learn here doesn't only apply to order-independent transparency, though. [6b] It applies to any algorithm on the GPU in which multiple threads are communicating through memory."]},{"start":"8","end":"8c","part":"Part 1: a flicker at work","lines":["I'm particularly excited about this one, [8b] because it's one of those cases where knowing more about the hardware [8c] pays off directly in the programs you write."]},{"start":"9","end":"9","part":"Part 2: order-independent transparency","lines":["Before I show you the bug, let's see what the challenge and problem we're trying to solve is first."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26d","part":"Part 2: order-independent transparency","lines":["Here blue renders, [26b] then yellow blends on top, [26c] then pink blends on top, perfectly fine, [26d] and the output image looks correct: it's actually as if pink is on top of everything else."]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"27b","end":"27h","part":"Part 2: order-independent transparency","lines":["If you blend them as they come in, they'll look wrong no matter the order they come in: [27c] blue, [27d] yellow, [27e] pink, or [27f] pink, [27g] yellow, [27h] blue."]},{"start":"27i","end":"27i","part":"Part 2: order-independent transparency","lines":["You can see whatever you draw last will appear as if it's on top of everything else."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["The reason is simple: a pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order?"]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert themselves into the first position in the list,"]},{"start":"32","end":"32c","part":"Part 2: order-independent transparency","lines":["and when yellow shows up... [32b] for some pixels it inserts in the beginning, where it's sitting in front of blue, [32c] and for others it inserts itself at the end, where it's sitting behind blue."]},{"start":"33","end":"33d","part":"Part 2: order-independent transparency","lines":["Similarly for pink: [33d] for some pixels it inserts in the beginning, where it's sitting in front of the others, and for others it inserts itself at the end, where it's sitting behind everything else."]},{"start":"33f","end":"33f","part":"Part 2: order-independent transparency","lines":["Now you end up with a different color order for every pixel."]},{"start":"34","end":"34","part":"Part 2: order-independent transparency","lines":["Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image."]},{"start":"34b","end":"34b","part":"Part 2: order-independent transparency","lines":["(no narration)"]},{"start":"35","end":"35","part":"Part 2: order-independent transparency","lines":["This is the idea behind most order-independent transparency algorithms. (PAUSE: let the animation play once.) I have to admit, something in this animation is a lie:"]},{"start":"35b","end":"35e","part":"Part 2: order-independent transparency","lines":["I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. [35e] This is rarely what happens in the GPU."]},{"start":"36b","end":"36f","part":"Part 2: order-independent transparency","lines":["The GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, [36c2] so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time."]},{"start":"37","end":"37b","part":"Part 2: order-independent transparency","lines":["Let's focus on the three threads here. [37a] It's because they all want to write to [37b] the same list we have for a single pixel."]},{"start":"37c","end":"37e","part":"Part 2: order-independent transparency","lines":["Here the blue thread reads the list, [37d] inserts, [37e] and writes it back."]},{"start":"38","end":"38c","part":"Part 2: order-independent transparency","lines":["But all these threads want to do that at the same time. They could read the same empty list, [38b] insert themselves to the first position, [38c] and try to write back the result, leaving us with a list of only a single element inside."]},{"start":"40","end":"40b","part":"Part 2: order-independent transparency","lines":["You might say here: \"This is nothing new. [40b] This is a classic race condition you're having there. We have the same thing in CPU\""]},{"start":"41","end":"41","part":"Part 2: order-independent transparency","lines":["Yes, you're right, but that's not the full story here. We fixed that and still had the flickering bug. Lemme show you."]},{"start":"42","end":"42","part":"Part 2: order-independent transparency","lines":["We added a lock around this process, so only one thread accesses this list at a time."]},{"start":"43","end":"43","part":"Part 2: order-independent transparency","lines":["In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time."]},{"start":"44","end":"44i","part":"Part 2: order-independent transparency","lines":["Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write."]},{"start":"45","end":"45b","part":"Part 2: order-independent transparency","lines":["But we still get the flickering. [45b] But why? (PAUSE) This is where things start to get interesting, and more GPU specific."]},{"start":"46","end":"46","part":"Part 2: order-independent transparency","lines":["Because this picture here isn't the whole truth, where"]},{"start":"47","end":"47b","part":"Part 2: order-independent transparency","lines":["a bunch of threads, [47b] and only ONE GPU memory that they all talk to."]},{"start":"48","end":"48","part":"Part 2: order-independent transparency","lines":["It was never that simple. Between the cores and the memory sit caches. The idea is simple: the closer the cache is to the cores, the smaller it is, but the faster to access. While this is not exactly how caches are laid out in a GPU, it's a good enough representation to give us some idea of where things are going wrong,"]},{"start":"49","end":"49b","part":"Part 2: order-independent transparency","lines":["where our list doesn't only exist in GPU memory, [49b] but copies of it sit in the caches."]},{"start":"50","end":"50","part":"Part 2: order-independent transparency","lines":["Let's see where things go wrong."]},{"start":"51","end":"51k","part":"Part 2: order-independent transparency","lines":["Blue goes first. It asks for the list, [51b] and the list comes up from memory into blue's cache. [51c] Blue adds itself, [51d] and writes the list back. But a write doesn't go straight to memory: it lands in the cache first. [51e] So right now there are two versions of our list. [51e2] The one in blue's cache has blue in it. [51e3] The one in memory is still empty. [51e4] And before the cache gets around to writing its version down to memory, the next thread runs. [51f] Pink asks for the list, and memory hands over the empty one. [51g] Pink adds itself [51g2] and finishes. [51h] Then yellow. Yellow sits in the same unit as pink, so they share a cache, and yellow finds pink's list right there. [51i] It adds itself. [51i2] [51j] Eventually the caches write back, [51k] and the result, no matter what it is, is wrong."]},{"start":"63","end":"63e","part":"Part 2: order-independent transparency","lines":["Even if your blue thread wrote to memory faster, that's not enough. [63b] Say blue's write does make it all the way, and memory has the latest list, with blue in it. [63c] Pink's cache could still hold a copy from earlier, where the list is empty. [63d] Pink gets the old empty list [63e] instead of the more updated one in memory. [63f] The idea is the same though: a thread reading an outdated version of the list."]},{"start":"64","end":"64b","part":"Part 2: order-independent transparency","lines":["What we want is the opposite of that, [64a] and it has a name: coherency. [64b] Coherency means every reader gets the latest write."]},{"start":"65","end":"65b","part":"Part 2: order-independent transparency","lines":["So the lock was only half of the story. It gave us ordering: it decides whose turn it is. [65b] The other half is coherency."]},{"start":"66","end":"66","part":"Part 2: order-independent transparency","lines":["So how do we get coherency?"]},{"start":"67","end":"67c","part":"Part 2: order-independent transparency","lines":["It turns out you just have to ask for it. To tell it that your reads and writes need to be coherent. [67b] In HLSL that is one keyword in front of your texture or buffer: [67c] globallycoherent."]},{"start":"68","end":"68b","part":"Part 2: order-independent transparency","lines":["In our case we were working with raw GPU pointers, so there was no declaration to put that keyword on. [68b] We had to do a little SPIR-V black magic instead, and mark every load and every store ourselves."]},{"start":"69","end":"69","part":"Part 2: order-independent transparency","lines":["Now we have both ordering, and coherency. The flickering is gone, and the castle finally holds still. No more disco castle."]},{"start":"70","end":"70e","part":"Part 2: order-independent transparency","lines":["Now, coherency isn't only about the caches inside the GPU. [70b] The same thing happens one level up, when the CPU and the GPU pass data to each other over PCIe. [70c] The CPU writes something, and the GPU doesn't get to see it yet. [70d] Not until the CPU flushes it across. [70e] That's why APIs like Vulkan have explicit flush commands for incoherent memory allocations."]},{"start":"71","end":"71e","part":"Part 2: order-independent transparency","lines":["[71b] And ordering isn't only about a lock, or making threads take turns. [71c] Sometimes it's about the order in which memory operations happen within a single thread. [71d] We tend to think the memory operations happen in the order we wrote them, [71e] but that's not always the case: your compiler might generate things differently."]},{"start":"72","end":"72c","part":"Part 2: order-independent transparency","lines":["[72] This behaviour is of particular interest in scenarios when we use atomics to communicate data, [72b] for example in a producer-consumer setup, when some threads produce work for others to consume in a ring buffer managed by atomics. [72c] You could see this pattern when traversing a BVH, for example."]},{"start":"73","end":"73","part":"Part 2: order-independent transparency","lines":["I feel like it deserves its own video, so I'll go into it in a later video."]},{"start":"74","end":"74b","part":"Part 2: order-independent transparency","lines":["Before I end this video, I want to say I was surprised by all the lovely comments made on my last video. [74b] It truly meant a lot, and I have to admit, it felt really good."]},{"start":"75","end":"75c","part":"Part 2: order-independent transparency","lines":["But the main satisfaction came from unpacking something complex while sharing my story, [75b] and making it available for everyone to see, [75c] so it's out there and visible to you all. Thanks for watching, and see you in the next video."]}];
+const SCRIPT_NOTES = [{"start":"1","end":"1","part":"Cold open: before the first word","lines":["(no narration)"]},{"start":"2","end":"2","part":"Part 1: a flicker at work","lines":["Recently at work, we ran into an issue where our translucent objects were constantly flickering. And the reason was surprising: it had to do with how the algorithm interacts with GPU memory,"]},{"start":"3","end":"3c","part":"Part 1: a flicker at work","lines":["so I thought this is a great excuse to make a video: [3b] not only about the ideas behind order-independent transparency, [3c] but also about how, as a programmer, you should think about GPU memory to write safe, correct GPU programs."]},{"start":"6","end":"6b","part":"Part 1: a flicker at work","lines":["What you'll learn here doesn't only apply to order-independent transparency, though. [6b] It applies to any algorithm on the GPU in which multiple threads are communicating through memory."]},{"start":"8","end":"8c","part":"Part 1: a flicker at work","lines":["I'm particularly excited about this one, [8b] because it's one of those cases where knowing more about the hardware [8c] pays off directly in the programs you write."]},{"start":"9","end":"9","part":"Part 2: order-independent transparency","lines":["Before I show you the bug, let's see what the challenge and problem we're trying to solve is first."]},{"start":"20","end":"20","part":"Part 2: order-independent transparency","lines":["When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here."]},{"start":"21","end":"21","part":"Part 2: order-independent transparency","lines":["It looks like a simple ask, but it's usually challenging to get right."]},{"start":"22","end":"22","part":"Part 2: order-independent transparency","lines":["For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside."]},{"start":"23","end":"23","part":"Part 2: order-independent transparency","lines":["That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera."]},{"start":"24","end":"24","part":"Part 2: order-independent transparency","lines":["And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects."]},{"start":"25","end":"25","part":"Part 2: order-independent transparency","lines":["Let me show you a simpler scenario."]},{"start":"26","end":"26d","part":"Part 2: order-independent transparency","lines":["Here blue renders, [26b] then yellow blends on top, [26c] then pink blends on top, perfectly fine, [26d] and the output image looks correct: it's actually as if pink is on top of everything else."]},{"start":"27","end":"27","part":"Part 2: order-independent transparency","lines":["but as soon as your objects start intersecting, or going inside each other, there is no one correct order."]},{"start":"27b","end":"27h","part":"Part 2: order-independent transparency","lines":["If you blend them as they come in, they'll look wrong no matter the order: [27c] blue, [27d] yellow, [27e] pink, or [27f] pink, [27g] yellow, [27h] blue."]},{"start":"27i","end":"27i","part":"Part 2: order-independent transparency","lines":["You can see whatever you draw last will appear as if it's on top of everything else."]},{"start":"28","end":"28f","part":"Part 2: order-independent transparency","lines":["The reason is simple: a pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink."]},{"start":"29","end":"29","part":"Part 2: order-independent transparency","lines":["So what do we do when every pixel needs to blend the colors in a different order?"]},{"start":"30","end":"30","part":"Part 2: order-independent transparency","lines":["The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean."]},{"start":"31","end":"31","part":"Part 2: order-independent transparency","lines":["Blue pixels show up and insert themselves into the first position in the list,"]},{"start":"32","end":"32c","part":"Part 2: order-independent transparency","lines":["and when yellow shows up... [32b] for some pixels it inserts in the beginning, where it's sitting in front of blue, [32c] and for others it inserts itself at the end, where it's sitting behind blue."]},{"start":"33","end":"33d2","part":"Part 2: order-independent transparency","lines":["Similarly for pink: [33d] for some pixels it inserts in the beginning [33d2] and for others it inserts itself at the end."]},{"start":"33f","end":"33f","part":"Part 2: order-independent transparency","lines":["Now you end up with a different color order for every pixel."]},{"start":"34","end":"34a","part":"Part 2: order-independent transparency","lines":["Once we have the sorted list, [34a] we merge it together and blend in order to get the final output image."]},{"start":"34b","end":"34b","part":"Part 2: order-independent transparency","lines":["This is what we want!"]},{"start":"35","end":"35","part":"Part 2: order-independent transparency","lines":["This is the idea behind most order-independent transparency algorithms. (PAUSE: let the animation play once.) I have to admit, something in this animation is a lie:"]},{"start":"35b","end":"35e","part":"Part 2: order-independent transparency","lines":["I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. [35e] This is rarely what happens in the GPU."]},{"start":"36b","end":"36f","part":"Part 2: order-independent transparency","lines":["The GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, [36c2] so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time."]},{"start":"37","end":"37b","part":"Part 2: order-independent transparency","lines":["Let's focus on the three threads here. [37a] It's because they all map to the same pixel [37b] and want to insert to the same list."]},{"start":"37c","end":"37e","part":"Part 2: order-independent transparency","lines":["Here the blue thread reads the list, [37d] inserts, [37e] and writes it back."]},{"start":"38","end":"38c","part":"Part 2: order-independent transparency","lines":["But all these threads want to do that at the same time. They could read the same empty list, [38b] insert themselves to the first position, [38c] and try to write back the result, leaving us with a list of only a single element inside."]},{"start":"40","end":"40b","part":"Part 2: order-independent transparency","lines":["You might say here: \"This is nothing new. [40b] This is a classic race condition you're having there. We have the same thing in CPU\""]},{"start":"41","end":"41","part":"Part 2: order-independent transparency","lines":["Yes, you're right, but that's not the full story here. We fixed this and still had the flickering bug. Lemme show you."]},{"start":"42","end":"42","part":"Part 2: order-independent transparency","lines":["We added a lock around this process, so only one thread tries to insert at a time."]},{"start":"43","end":"43","part":"Part 2: order-independent transparency","lines":["In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time."]},{"start":"44","end":"44i","part":"Part 2: order-independent transparency","lines":["Blue would read, [44b] insert, [44c] write, [44d] pink would read, [44e] insert, [44f] write, [44g] and yellow would read, [44h] insert, [44i] write."]},{"start":"45","end":"45b","part":"Part 2: order-independent transparency","lines":["But we still get the flickering bug. [45b] But why? (PAUSE) This is where things start to get interesting, and more GPU specific."]},{"start":"46","end":"46","part":"Part 2: order-independent transparency","lines":["Because this picture here isn't the whole truth, where"]},{"start":"47","end":"47b","part":"Part 2: order-independent transparency","lines":["a bunch of threads, [47b] and only ONE GPU memory is all that they talk to."]},{"start":"48","end":"48a","part":"Part 2: order-independent transparency","lines":["It was never that simple, because between the cores and the memory [48a] sit caches. The idea is simple: the closer the cache is to the cores, the smaller it is, but the faster to access. While this is not exactly how caches are laid out in a GPU, it's a good enough representation to give us some idea of where things are going wrong,"]},{"start":"49","end":"49b","part":"Part 2: order-independent transparency","lines":["where our list doesn't only exist in GPU memory, [49b] but copies of it sit in the caches."]},{"start":"50","end":"50","part":"Part 2: order-independent transparency","lines":["Let's see where things go wrong."]},{"start":"51","end":"51k","part":"Part 2: order-independent transparency","lines":["Blue goes first. It asks for the list, [51b] and the list comes up from memory into blue's cache. [51c] Blue adds itself, [51d] and writes the list back. But a write doesn't go straight to memory: it lands in the cache first. [51e] So right now there are two versions of our list. [51e2] The one in blue's cache has blue in it. [51e3] The one in memory is still empty. [51e4] And before the cache gets around to writing its version down to memory, the next thread runs. [51f] Pink asks for the list, and memory hands over the empty one. [51g] Pink adds itself [51g2] and finishes. [51h] Then yellow. Yellow sits in the same unit as pink, so they share a cache, and yellow finds pink's list right there. [51i] It adds itself. [51i2] [51j] Eventually the caches write back, [51k] and the result, no matter what it is, is wrong."]},{"start":"63","end":"63e","part":"Part 2: order-independent transparency","lines":["Even if your blue thread wrote to memory faster, that's not enough. [63b] Say blue's write does make it all the way, and memory has the latest list, with blue in it. [63c] Pink's cache could still hold a copy from earlier, where the list is empty. [63d] Pink AGAIN gets the old empty list [63e] instead of the more updated one in memory. [63f] The idea is the same though: a thread reading an outdated version of the list."]},{"start":"64","end":"64b","part":"Part 2: order-independent transparency","lines":["What we want is the opposite of that, [64a] and it has a name: coherency. [64b] Coherency means every reader gets the latest write."]},{"start":"65","end":"65b","part":"Part 2: order-independent transparency","lines":["So the lock was only half of the story. It gave us ordering: it decides whose turn it is. [65b] The other half is coherency."]},{"start":"66","end":"66","part":"Part 2: order-independent transparency","lines":["So how do we get coherency?"]},{"start":"67","end":"67c","part":"Part 2: order-independent transparency","lines":["It turns out you just have to ask for it. To tell the GPU that your reads and writes need to be coherent. [67b] In HLSL, for example, that is one keyword in front of your texture or buffer: [67c] globallycoherent."]},{"start":"68","end":"68b","part":"Part 2: order-independent transparency","lines":["In our case we were working with raw GPU pointers, so there was no declaration to put that keyword on. [68b] We had to do a little SPIR-V black magic instead, and mark every load and every store ourselves."]},{"start":"69","end":"69","part":"Part 2: order-independent transparency","lines":["Now we have both ordering, and coherency. The flickering is gone, and the castle finally holds still. No more disco castle."]},{"start":"70","end":"70e","part":"Part 2: order-independent transparency","lines":["Now, coherency isn't only about the caches inside the GPU. [70b] The same thing happens one level up, when the CPU and the GPU pass data to each other over PCIe. [70c] The CPU writes something, and the GPU doesn't get to see it yet. [70d] Not until the CPU flushes it across. [70e] That's why APIs like Vulkan have explicit flush commands for incoherent memory allocations."]},{"start":"71","end":"71e","part":"Part 2: order-independent transparency","lines":["[71b] And ordering isn't only about a lock, or making threads take turns. [71c] Sometimes it's about the order in which memory operations happen within a single thread. [71d] We tend to think the memory operations happen in the order we wrote them, [71e] but that's not always the case: your compiler might generate things differently."]},{"start":"72","end":"72c","part":"Part 2: order-independent transparency","lines":["[72] This behaviour is of particular interest in scenarios when we use atomics to communicate data, [72b] for example in a producer-consumer setup, when some threads produce work for others to consume in a ring buffer managed by atomics. [72c] You could see this pattern when traversing a BVH, for example."]},{"start":"73","end":"73","part":"Part 2: order-independent transparency","lines":["I feel like this deserves its own video, so I'll go into it in a later video."]},{"start":"74","end":"74b","part":"Part 2: order-independent transparency","lines":["Before I end this video, I want to say I was surprised by all the lovely comments made on my last video. [74b] It truly meant a lot, and I have to admit, it felt really good."]},{"start":"75","end":"75c","part":"Part 2: order-independent transparency","lines":["But the main satisfaction came from unpacking something complex while sharing my story, [75b] and making it available for everyone to see, [75c] so it's out there and visible to you all. Thanks for watching, and see you in the next video."]}];
 // GPU memory video: the stage, its clock, tweens and text. The stage is one canvas in 1080p units, drawn in the
 // look of the GPU-Driven Anything video (the blog's dark theme): a warm near-black stage, cards, threads as
 // rounded squares, memory as cells.
@@ -1121,6 +1134,14 @@ const seg = (t, a, b, ease = smooth) => ease(clamp((t - a) / Math.max(1e-6, b - 
 const bump = (t, a, d) => (t <= a || t >= a + d ? 0 : Math.sin((Math.PI * (t - a)) / d));
 // a flash: jumps to 1 at a and dies away over d
 const flash = (t, a, d) => (t < a || t >= a + d ? 0 : 1 - easeOut((t - a) / d));
+// A shadow, or a glow, for what is drawn next. The canvas takes a shadow's blur and offset in its own pixels,
+// whatever the scale of the drawing (measured: the same shadow reached 58, 33 and 17 stage units at half, full and
+// double size), so they are given here in stage units and scaled: the same picture at every size of window.
+function shadow(ctx, color, blur, dy = 0) { const m = ctx.getTransform(), k = Math.hypot(m.a, m.b); ctx.shadowColor = color; ctx.shadowBlur = blur * k; ctx.shadowOffsetY = dy * k; }
+// A card with its drop shadow. (Tried, 26 Dec: keeping a still card's shadow as a picture. Drawn without a graphics
+// card that halved an aside's frame but made the tilted comment cards slower, and with one a rounded card's shadow is
+// cheap to begin with; so it is drawn the plain way.)
+function shadowCard(ctx, x, y, w, h, rad, fill, color, blur, dy = 0) { ctx.save(); shadow(ctx, color, blur, dy); rr(ctx, x, y, w, h, rad); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); }
 function mulberry(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -1212,7 +1233,7 @@ function drawMemOutline(ctx, r, a, time) {
   if (a <= 0.003) return;
   const g = 0.5 + 0.5 * Math.sin(time * 2.4), pad = 9 + 2 * g;
   ctx.save();
-  ctx.shadowColor = hexA(C.accent, 0.55 * a * (0.5 + 0.5 * g)); ctx.shadowBlur = 16;
+  shadow(ctx, hexA(C.accent, 0.55 * a * (0.5 + 0.5 * g)), 16);
   rr(ctx, r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad, 10);
   ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a); ctx.stroke();
   ctx.restore();
@@ -3129,7 +3150,7 @@ function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
     const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(CL_SLOT, clCol(e), ea, a); ctx.fill();
     wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, weight: 600, color: C.bg, a: 0.5 * a * ea, align: 'center' });
   });
-  ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
+  ctx.save(); if (lit > 0.01) shadow(ctx, hexA(C.accent, 0.9 * lit * a), 22 * lit);
   ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
 // What a grid is told about the list in it: how much it is there, or that and what is in it ({ a, list, lit, ea }).
@@ -3415,7 +3436,7 @@ function vwBytes(ctx, r, bytes, a, lit = 0, ea = 1) {
     ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
     wText(ctx, bytes[i], r[0] + (i + 0.5) * c, r[1] + r[3] / 2 + 1, { px, family: MONO, weight: fresh.includes(i) ? 700 : 500, color: fresh.includes(i) ? C.accent : C.fg2, a: a * ea, align: 'center' });
   }
-  ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
+  ctx.save(); if (lit > 0.01) shadow(ctx, hexA(C.accent, 0.9 * lit * a), 22 * lit);
   ctx.lineWidth = 3 + 1.5 * lit; ctx.strokeStyle = hexA(C.accent, a); rr(ctx, r[0] - 4, r[1] - 4, r[2] + 8, r[3] + 8, 7); ctx.stroke(); ctx.restore();
 }
 // the thing, or one side's view of it: the data as it is there, its middle at (cx, cy), k times the usual size
@@ -4139,7 +4160,7 @@ function thDraw(ctx, q) {
       });
       const lk = (R.link ? R.link[b] : 0) * runA;   // lit: this thread is at memory right now
       ctx.save(); ctx.strokeStyle = hexA(col, lerp(0.35, 1, lk) * memA * held(b) * (1 - seg(tierRaw, 0, 0.24))); ctx.lineWidth = 2.5 + 5.5 * lk;   // the threads' lines to memory go first: the caches come in between
-      if (lk > 0.01) { ctx.shadowColor = hexA(col, 0.9 * lk); ctx.shadowBlur = 22 * lk; }
+      if (lk > 0.01) shadow(ctx, hexA(col, 0.9 * lk), 22 * lk);
       const foot = cardPt(b, cx, top + cardH); ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(ax + (TH.slot[b] - 1) * 60, my - M.ch / 2 - 14); ctx.stroke(); ctx.restore();
       if (R.style === 'line' && L > 0.003) {   // (the bench's lock ideas) a padlock where the thread's line goes into memory: shut while it waits, open for the one whose turn it is
         const ins = R.inside[b], y0 = top + cardH, y1 = my - M.ch / 2 - 14, u = (M.y - y0) / (y1 - y0);
@@ -4184,7 +4205,7 @@ function thDraw(ctx, q) {
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
       planS = S;
       ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.42, 0.72))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
-      if (planGlow > 0.003) G.l1.forEach((r) => { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.95 * planGlow); ctx.shadowBlur = 34 * planGlow; ctx.lineWidth = 2 + 2 * planGlow; ctx.strokeStyle = hexA(C.accent, planGlow); rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.stroke(); ctx.stroke(); ctx.restore(); });   // new in the picture: each cache glows once
+      if (planGlow > 0.003) G.l1.forEach((r) => { ctx.save(); shadow(ctx, hexA(C.accent, 0.95 * planGlow), 34 * planGlow); ctx.lineWidth = 2 + 2 * planGlow; ctx.strokeStyle = hexA(C.accent, planGlow); rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.stroke(); ctx.stroke(); ctx.restore(); });   // new in the picture: each cache glows once
       clList(ctx, at.mem, S.mem.a * planA, S.mem.list, S.mem);
       if (!X) clPlanCopies(ctx, G, at, cp, planA * cA, CL.all, ea);
       else {
@@ -4196,7 +4217,7 @@ function thDraw(ctx, q) {
         // a write on its way from a cache back to memory, along that line; and (X.up) the list on its way from memory into a cache
         X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
         // "it shares the same cache as pink": the box of that SM lights up for a moment
-        if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * g); ctx.shadowBlur = 30 * g; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
+        if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); shadow(ctx, hexA(C.accent, 0.9 * g), 30 * g); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
         // the write that is not in memory yet (X.pend): dots from blue's cache down to the lane, lighting one after
         // the other towards memory, in place of that piece of the line. Erfan, of the bench's six ways: "I like the dot
         // dot dot but closer to the cache maybe on the vertical line and more dots". 'dots' (the video's): five, the
@@ -4224,15 +4245,19 @@ function thDraw(ctx, q) {
         // the red dashed circles: drawn round, then their dashes go round slowly. Round a cache it takes the whole
         // strip of cells with its name (a circle close round the list alone would run through that name); round the
         // list in memory, the same size
-        const circle = (cx, cy, p, ry = 70) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
+        const circle = (cx, cy, p, ry = 70, dim = 1) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * dim * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // p: how far round it is drawn; dim: how much it steps back when something else is in focus (the whole circle stays: it had been cut to a quarter)   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
         const strip = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2 - 17];   // the middle of a cache's strip and name, from where its list is (a little higher: clear of the name on one side and of the SM's lower edge on the other)
         // while something is in focus (q.veil), a circle round what is not steps back with the rest ("don't rehighlight
         // but make the highlights focused (others greyed out) when I'm talking on them"); and the two lists of beat 63
         // have their names written by their circles (q.names: the old empty one in pink's cache, the most recent in memory)
         const vl = clamp(q.veil || 0, 0, 1), fo = q.foc || [0, 0, 0], inF = (k) => lerp(1, 0.28 + 0.72 * clamp(fo[k], 0, 1), vl), nm = q.names || [0, 0];
-        circle(...strip(at.l1[0]), Math.max(both, hl[0]) * inF(0)); circle(...clMid(at.mem), Math.max(both, hl[1]) * inF(2), 62); circle(...strip(at.l1[1]), hl[2] * inF(1));   // memory's a little flatter: it must not reach down into the stage's bottom strip
+        circle(...strip(at.l1[0]), Math.max(both, hl[0]), 70, inF(0)); circle(...clMid(at.mem), Math.max(both, hl[1]), 62, inF(2)); circle(...strip(at.l1[1]), hl[2], 70, inF(1));   // memory's a little flatter: it must not reach down into the stage's bottom strip
         if (nm[0] > 0.003) post.push(() => { const [cx, cy] = strip(at.l1[1]); ctx.save(); ctx.globalAlpha *= planA * X.a * inF(1); writeText(ctx, 'Old Empty List', cx + 180, cy + 9, nm[0], { px: 26, weight: 600, family: SANS, color: TH.ring }); ctx.restore(); });
         if (nm[1] > 0.003) post.push(() => { const [cx, cy] = clMid(at.mem); ctx.save(); ctx.globalAlpha *= planA * X.a * inF(2); writeText(ctx, 'Most Recent', cx + 24, cy - 82, nm[1], { px: 26, weight: 600, family: SANS, color: TH.ring }); ctx.restore(); });
+        // "about yellow, we're talking about 'same unit' so highlight (dashed rect around the unit)": the unit pink and
+        // yellow are in, pointed at the way things are in this video, with a red dashed line round its box
+        const un = clamp(q.smHi || 0, 0, 1);
+        if (un > 0.003) post.push(() => { const r = G.sm[1], m = 10; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = hexA(TH.ring, un * planA * X.a); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 28); ctx.stroke(); ctx.restore(); });
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }
@@ -4337,7 +4362,7 @@ function codeCard(ctx, cx, cy, tag, lines, p, add, back = 0, w = CODE.w) {
   const { px, pitch, pad } = CODE, h = codeH(lines.length), x = cx - w / 2, y = cy - h / 2, col = CODE.col();
   ctx.save(); ctx.globalAlpha *= clamp(p, 0, 1); ctx.translate(0, 22 * (1 - smooth(clamp(p, 0, 1))));
   if (back > 0.003) { ctx.translate(cx, cy); ctx.scale(1 - 0.06 * back, 1 - 0.06 * back); ctx.translate(-cx, -cy); }
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, x, y, w, h, 18, C.paper, 'rgba(0,0,0,0.55)', 44, 14);
   rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   wText(ctx, tag, x + pad[0], y + pad[1] + 6, { px: 20, family: MONO, color: C.muted, weight: 600 });
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -4411,7 +4436,7 @@ function opsCard(ctx, r, x0, side, a, ca, lit) {
   if (a <= 0.003) return;
   const { px, pad } = OPS, col = CODE.col(), [x, y, w, h] = r;
   ctx.save(); ctx.globalAlpha *= clamp(a, 0, 1);
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, x, y, w, h, 18, C.paper, 'rgba(0,0,0,0.55)', 44, 14);
   rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   if (ca > 0.003) {
     ctx.save(); rr(ctx, x, y, w, h, 18); ctx.clip(); ctx.globalAlpha *= clamp(ca, 0, 1);
@@ -4433,7 +4458,7 @@ function opsCard(ctx, r, x0, side, a, ca, lit) {
 function opsBadge(ctx, x, y, n, a = 1, k = 1, glow = 0) {
   if (a <= 0.003) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  if (glow > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * glow); ctx.shadowBlur = 24 * glow; }
+  if (glow > 0.01) shadow(ctx, hexA(C.accent, 0.9 * glow), 24 * glow);
   ctx.beginPath(); ctx.arc(0, 0, OPS.r, 0, TAU); ctx.fillStyle = hexA(C.accent, a); ctx.fill(); ctx.restore();
   wText(ctx, String(n), x, y + 1.5, { px: OPS.r * 1.24 * k, family: MONO, color: C.bg, a, align: 'center', weight: 700 });
 }
@@ -4607,7 +4632,7 @@ function drawRingBuffer(ctx, r, a) {
   // the two atomics: the marks
   const mark = (v, inside, text, last) => {
     const th = ang(v), ux = Math.cos(th), uy = Math.sin(th), d = inside ? -1 : 1, edge = inside ? RB.ri : RB.ro, tip = edge + d * 10, base = edge + d * 44, hw = 17, fl = flash(t, last, 0.5);
-    ctx.save(); if (fl > 0.01) { ctx.shadowColor = hexA(C.accent, 0.95 * fl); ctx.shadowBlur = 26 * fl; }
+    ctx.save(); if (fl > 0.01) shadow(ctx, hexA(C.accent, 0.95 * fl), 26 * fl);
     ctx.beginPath(); ctx.moveTo(cx + ux * tip, cy + uy * tip); ctx.lineTo(cx + ux * base - uy * hw, cy + uy * base + ux * hw); ctx.lineTo(cx + ux * base + uy * hw, cy + uy * base - ux * hw); ctx.closePath(); ctx.fillStyle = C.accent; ctx.fill(); ctx.restore();
     const far = base + d * (22 + (inside ? 22 : 30) * Math.abs(ux)); wText(ctx, text, cx + ux * far, cy + uy * far, { px: 24, family: MONO, color: C.accent, align: 'center', weight: 600 });
   };
@@ -4630,7 +4655,7 @@ function drawBvh(ctx, a) {
     const [x, y] = bvhPos(i), st = Bv ? Bv.st[i] : 0, since = Bv ? t - Bv.at[i] : 9, leaf = i >= 7, colBy = Bv && Bv.by[i] >= 0 ? rbCol(Bv.by[i]) : C.fg, k = 1 + 0.16 * bump(since, 0, 0.28) * (st > 0 ? 1 : 0);
     const shape = () => { if (leaf) { const s = BV.leaf * k; ctx.beginPath(); ctx.moveTo(x, y - s * 0.5); ctx.lineTo(x + s * 0.56, y + s * 0.46); ctx.lineTo(x - s * 0.56, y + s * 0.46); ctx.closePath(); } else rr(ctx, x - (BV.box[0] * k) / 2, y - (BV.box[1] * k) / 2, BV.box[0] * k, BV.box[1] * k, 12); };
     const live = 1 - off, fill = st === 2 ? mixHex(C.panel, colBy, 0.85 * live) : st === 3 ? mixHex(C.panel, C.fg, 0.3 * live) : C.panel, edge = st === 2 ? mixHex(C.line2, colBy, live) : st === 3 ? mixHex(C.line2, C.fg2, live) : st === 1 ? mixHex(C.line2, C.fg, live) : C.line2;
-    ctx.save(); if (st === 2 && live > 0.01) { ctx.shadowColor = hexA(colBy, 0.8 * live); ctx.shadowBlur = 22; }
+    ctx.save(); if (st === 2 && live > 0.01) shadow(ctx, hexA(colBy, 0.8 * live), 22);
     shape(); ctx.fillStyle = fill; ctx.fill(); ctx.restore();
     shape(); ctx.lineWidth = st === 0 ? 2 : 3; ctx.strokeStyle = edge; ctx.stroke();
     if (st === 1 && since >= 0) { const s = 20 * backOut(clamp(since / 0.25, 0, 1)) * live; rr(ctx, x - s / 2, y + (leaf ? 6 : 0) - s / 2, s, s, s * 0.19); ctx.fillStyle = C.fg; ctx.fill(); }   // in the ring: a piece stands for it there
@@ -4715,7 +4740,7 @@ function outThumb(ctx, r, rad, a, whole = 0) {
   if (a <= 0.003) return;
   const im = outImage(), [x, y, w, h] = r;
   ctx.save(); ctx.globalAlpha *= a;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; rr(ctx, x, y, w, h, rad); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, x, y, w, h, rad, C.paper, 'rgba(0,0,0,0.6)', 40, 12);
   ctx.save(); rr(ctx, x, y, w, h, rad); ctx.clip();
   if (im) { const k = lerp(Math.max(w / im.naturalWidth, h / im.naturalHeight), Math.min(w / im.naturalWidth, h / im.naturalHeight), whole), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.fillStyle = OUT.ground; ctx.fillRect(x, y, w, h); ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
   else {   // no picture yet: a play mark, and what goes here
@@ -4771,7 +4796,7 @@ function outCard(ctx, x, y, w, h, deg, q, a, draw) {
   if (q <= 0 || a <= 0.003) return;
   const e = backOut(q);
   ctx.save(); ctx.globalAlpha *= a * Math.min(1, q * 2); ctx.translate(x + w / 2, y + h / 2); ctx.rotate((deg * Math.PI) / 180); ctx.scale(e, e); ctx.translate(-w / 2, -h / 2);
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; rr(ctx, 0, 0, w, h, 16); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, 0, 0, w, h, 16, C.paper, 'rgba(0,0,0,0.5)', 26, 8);
   rr(ctx, 0, 0, w, h, 16); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   draw(); ctx.restore();
 }
@@ -4834,7 +4859,7 @@ function drawOutro(ctx) {
     ctx.restore();
     // the lines down to memory: his, lit while his store is on its way; the crowd's, running while they read
     const going = seg(av, 0.16, 0.24) * (1 - seg(av, 0.7, 0.8));
-    ctx.save(); ctx.strokeStyle = hexA(C.fg2, lerp(0.4, 1, going) * setA); ctx.lineWidth = 2.5 + 4 * going; if (going > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * going); ctx.shadowBlur = 20 * going; }
+    ctx.save(); ctx.strokeStyle = hexA(C.fg2, lerp(0.4, 1, going) * setA); ctx.lineWidth = 2.5 + 4 * going; if (going > 0.01) shadow(ctx, hexA(C.accent, 0.9 * going), 20 * going);
     ctx.beginPath(); ctx.moveTo(kx + kw / 2, ky + kh); ctx.lineTo(into[0], into[1]); ctx.stroke(); ctx.restore();
     // his thread's card: the icon where a thread has its square, the three lines
     ctx.save(); ctx.globalAlpha *= setA;
@@ -4869,7 +4894,7 @@ function drawOutro(ctx) {
   let r = lerpRect(OUT.thumb, chip, g), rad = lerp(16, 6, g);
   if (fly > 0) { const e = smooth(fly), mid = quad([chip[0] + cw0 / 2, chip[1] + ch0 / 2], [kx + kw / 2 + 60, ky + kh + 90], [home[0] + home[2] / 2, home[1] + home[3] / 2], e), w2 = lerp(cw0, home[2], e), h2 = lerp(ch0, home[3], e); r = [mid[0] - w2 / 2, mid[1] - h2 / 2, w2, h2]; }
   ctx.save(); ctx.translate(0, 26 * (1 - smooth(ta))); outThumb(ctx, r, rad, ta); ctx.restore();
-  if (stored > 0.003) { const fl = seg(av, 0.66, 0.7) * (1 - seg(av, 0.74, 1)); if (fl > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * fl); ctx.shadowBlur = 30 * fl; ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.accent, fl); rr(ctx, spot[0] - 6, spot[1] - 6, spot[2] + 12, spot[3] + 12, 10); ctx.stroke(); ctx.restore(); } }
+  if (stored > 0.003) { const fl = seg(av, 0.66, 0.7) * (1 - seg(av, 0.74, 1)); if (fl > 0.003) { ctx.save(); shadow(ctx, hexA(C.accent, 0.9 * fl), 30 * fl); ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.accent, fl); rr(ctx, spot[0] - 6, spot[1] - 6, spot[2] + 12, spot[3] + 12, 10); ctx.stroke(); ctx.restore(); } }
   ctx.restore();
 }
 
@@ -5038,7 +5063,7 @@ function hubBehind(ctx, hb) {
     const a = i === 0 ? hb.in0 * (1 - hb.z) : hb.frame; if (a <= 0.003) return;   // the Ordering card's own edge goes as it takes the stage
     ctx.save(); ctx.translate(x + (i === 0 ? hb.slide : hb.out), y); ctx.scale(s, s);
     rr(ctx, 0, 0, cw, ch, 18); ctx.fillStyle = hexA(C.bg, a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();   // the stage's own ground inside, so the pictures look as they did on it
-    if (i === 1 && lit > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.7 * lit); ctx.shadowBlur = 30 * lit; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, lit * a); rr(ctx, 0, 0, cw, ch, 18); ctx.stroke(); ctx.restore(); }   // "The other half is coherency": that card is picked out
+    if (i === 1 && lit > 0.003) { ctx.save(); shadow(ctx, hexA(C.accent, 0.7 * lit), 30 * lit); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, lit * a); rr(ctx, 0, 0, cw, ch, 18); ctx.stroke(); ctx.restore(); }   // "The other half is coherency": that card is picked out
     ctx.restore();
   });
   const oa = clamp(PS.ordA, 0, 1); if (hb.in0 <= 0.003 || oa <= 0.003) return;
@@ -5531,7 +5556,7 @@ const LEGO_FIT = 0.87;   // how much of the picture's width the castle and its b
 function drawLego(ctx, r, o) {
   if (LEGO.state !== 'ready') return false;
   if ((o.a ?? 1) <= 0.003) return true;
-  const s = Math.min(K, o.res || 1) * (FAST ? 0.6 : 1), behind = Array.isArray(o.behind) ? o.behind : hexRgb(o.behind || C.bg);
+  const s = Math.min(K, o.res || 1), behind = Array.isArray(o.behind) ? o.behind : hexRgb(o.behind || C.bg);   // (the old fast drawing made it with 0.6 of these: the castle keeps its look now)
   try { if (!LEGO.render({ ...LEGO.VIEW0, ...o, back: legoBack(behind), w: W * s, h: H * s })) return false; } catch (err) { console.error(err); return false; }
   if (!LEGO.shown) return false;
   const k = Math.min(r[3] / H, r[2] / (LEGO_FIT * W)), w = W * k, h = H * k;
@@ -5645,7 +5670,7 @@ const PS_DEFAULTS = () => ({
   exFade: 1, nums: 0, stOn: 0, st: 0, veil: 0, focL0: 0, focL1: 0, focM: 0, incoh: 0,
   // in the example, at "two versions of our list": both (the list in blue's cache and the list in memory picked out
   // together), then hlC and hlM (he points at one: the list in blue's cache, the list in memory)
-  both: 0, hlC: 0, hlM: 0,
+  both: 0, hlC: 0, hlM: 0, smHi: 0,   // smHi: the red dashed line round the unit pink and yellow share (51h)
   // after 51k (Erfan's new directions, 26 Dec; hub.js): hlC2 (he points at the list in the other cache); big (the
   // caches picture in the middle of the stage, large), cohT and cohD (the title "Coherency" above it, and its line
   // under that), hubOn (in it the threads work coherently, again and again); hub (it becomes a card on the right,
@@ -5796,10 +5821,11 @@ const BEATS = [
   // kept simple): pink shows up; then the pixels where it is in front of the others are picked out and it goes to the
   // beginning; then those where it is behind everything else, and it goes to the end. (33b and 33c are not used again.)
   { n: '33', name: 'pink shows up', run: () => { tw('fL', 0, 0.4); tw('fR', 0, 0.4); tw('qaP', 1, 0.7); return tw('iPs', 1, 1.4, { ease: linear, delay: 0.3 }); } },
-  // "32e is a bit unnecessary remove it" (read as 33e: there is no 32e, and pink's second group was that press): the
-  // two groups go one after the other on the one press. 33e is not used again.
-  { n: '33d', name: 'in front of the others: at the beginning; behind everything else: at the end', run: async () => {
-    tw('gL', 1, 0.5); await tw('iPL', 1, 1.4, { ease: linear, delay: 0.5 }); tw('gL', 0, 0.4); tw('gR', 1, 0.5); return tw('iPR', 1, 1.4, { ease: linear, delay: 0.45 }); } },
+  // "32e is a bit unnecessary remove it" was read as 33e (there is no 32e, and pink's second group was that press), so
+  // the two groups went one after the other on the one press. Then, 26 Dec: "make the two parts for pink navigatable
+  // as well": a press each again. 33e is not used again, so the second is 33d2.
+  { n: '33d', name: 'for some pixels: at the beginning', run: () => { tw('gL', 1, 0.5); return tw('iPL', 1, 1.4, { ease: linear, delay: 0.5 }); } },
+  { n: '33d2', name: 'for others: at the end', run: () => { tw('gL', 0, 0.4); tw('gR', 1, 0.5); return tw('iPR', 1, 1.4, { ease: linear, delay: 0.45 }); } },
   // "after it I need another beat to show and highlight 3 different pixels with different order. and say: now you end
   // up with a different color order for every pixel". Three pixels are picked out in the lists, the rest stepping
   // back, and in the camera view each has its ray, with what it meets numbered: the two the rays went through before,
@@ -5809,7 +5835,11 @@ const BEATS = [
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
   // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
   // step increasing resolution, I want it to fade to highest resolution quickly"
-  { n: '34', name: 'blended into the final image', run: async () => { tw('pick', 0, 0.4); tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); await tw('fR', 0, 0.4); Object.assign(PS, { ordL: 0, ordR: 0 }); return tw('blend', 1, 2.0, { ease: linear }); } },
+  // Then, 26 Dec: "'Once we have the sorted list' needs to stay and highlight the whole color list thing, and then
+  // navigate to merging": at 34 the lists stay, every pixel itself again, with the red dashed line round the whole of
+  // them; the merge is the next press (34a).
+  { n: '34', name: 'once we have the sorted list', run: async () => { tw('pick', 0, 0.4); tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); tw('outHi', 1, 0.5, { delay: 0.25 }); await tw('fR', 0, 0.4); Object.assign(PS, { ordL: 0, ordR: 0 }); } },
+  { n: '34a', name: 'merged and blended into the final image', run: () => { tw('outHi', 0, 0.3); return tw('blend', 1, 2.0, { ease: linear, delay: 0.2 }); } },
   // "after this: get the final output image. write. this is what we want!": written over the image, on a press of its own
   { n: '34b', name: 'this is what we want', run: () => tw('want', 1, 0.9, { ease: linear }) },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
@@ -5948,7 +5978,12 @@ const BEATS = [
   // 26 Dec: "91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing": the cards and memory move to their places (memory widening into its long row), then the boxes, the
   // caches and the line to memory appear
-  { n: '48', name: 'between the cores and memory sit caches', run: () => { PS.glow = 1; tw('hi', 0, 0.4); return tw('tier', 1, 2.7, { ease: linear, delay: 0.2 }); } },   // the things move, the caches appear, and each cache glows once (26 Dec: "briefly highlighted glowing or something that shows they just came into the picture")
+  // Then: "show the caches as soon as I say (sit caches) not earlier". So it is two presses: at 48 ("It was never
+  // that simple, because between the cores and the memory") the things move to their places and room opens between
+  // them; at 48a ("sit caches") the boxes, the caches and the line to memory appear, and each cache glows (26 Dec:
+  // "briefly highlighted glowing or something that shows they just came into the picture")
+  { n: '48', name: 'it was never that simple: between the cores and the memory', run: () => { tw('hi', 0, 0.4); return tw('tier', 0.42, 1.3, { ease: easeOut, delay: 0.15 }); } },
+  { n: '48a', name: 'sit caches', run: () => { PS.glow = 1; return tw('tier', 1, 1.25, { ease: linear }); } },
   // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
   // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
   { n: '49', name: 'our list, in GPU memory', run: () => { tw('glow', 0, 0.5); return tw('listA', 1, 0.7); } },   // "keep the l1 caches higlighted until end of 48": they stay lit until this press
@@ -5967,17 +6002,23 @@ const BEATS = [
   { n: '51c', name: 'blue adds itself', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
   { n: '51d', name: 'and writes the list back: it lands in the cache first', run: () => tw('ex', 4, EX.dur[3], { ease: linear }) },
   { n: '51e', name: 'two versions of our list', run: () => tw('both', 1, 0.7) },
-  { n: '51e2', name: 'the one in blue\u2019s cache has blue in it', run: () => { tw('both', 0, 0.4, { delay: 0.2 }); return tw('hlC', 1, 0.4); } },
-  { n: '51e3', name: 'the one in memory is still empty', run: () => { tw('hlC', 0, 0.4); return tw('hlM', 1, 0.6); } },
-  { n: '51e4', name: 'before the cache writes it down to memory, the next thread runs', run: () => { tw('hlM', 0, 0.4); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
+  // Then: "instead of making a single highlight (because you go back from two highlight to one again), make the
+  // thing I'm talking on in focus and grey the others out. similar to 63d": both circles stay from 51e; at 51e2 the
+  // list in blue's cache is in focus and the rest steps back, at 51e3 the one in memory
+  { n: '51e2', name: 'the one in blue\u2019s cache has blue in it', run: () => { tw('veil', 1, 0.45); return tw('focL0', 1, 0.45); } },
+  { n: '51e3', name: 'the one in memory is still empty', run: () => { tw('focL0', 0, 0.45); return tw('focM', 1, 0.45); } },
+  { n: '51e4', name: 'before the cache writes it down to memory, the next thread runs', run: () => { tw('veil', 0, 0.4); tw('focM', 0, 0.4); tw('both', 0, 0.4); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
   { n: '51f', name: 'pink asks for the list: memory hands over the empty one', run: () => tw('ex', 6, EX.dur[5], { ease: linear }) },
   // pink's and yellow's writes are presses of their own, as blue's is (51g2, 51i2)
   { n: '51g', name: 'pink adds itself', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
   { n: '51g2', name: 'pink writes the list back, and finishes', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
   // "so they share a cache: highlight the shared cache and make it focused briefly": the rest loses its colour for a
   // moment and that cache stands out; then yellow's read
-  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: async () => { tw('veil', 1, 0.35); tw('focL1', 1, 0.35); await sleep(1.7); tw('veil', 0, 0.45); tw('focL1', 0, 0.45); return tw('ex', 9, EX.dur[8], { ease: linear }); } },
-  { n: '51i', name: 'it adds itself', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
+  // Then: "about yellow, we're talking about 'same unit' so highlight (dashed rect around the unit) for that beat": the
+  // red dashed line goes round the unit first and stays for the beat; the cache's moment comes after it
+  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: async () => { tw('smHi', 1, 0.5); tw('ex', 8.09, 0.35, { ease: linear });   // "Then yellow": it takes the lock at once, so it is the thread that stands out while its unit is pointed at
+    await sleep(0.9); tw('veil', 1, 0.35); tw('focL1', 1, 0.35); await sleep(1.6); tw('veil', 0, 0.45); tw('focL1', 0, 0.45); return tw('ex', 9, EX.dur[8] * 0.91, { ease: linear }); } },
+  { n: '51i', name: 'it adds itself', run: () => { tw('smHi', 0, 0.3); return tw('ex', 10, EX.dur[9], { ease: linear }); } },
   { n: '51i2', name: 'yellow writes the list back', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
   { n: '51j', name: 'eventually the caches write back', run: () => tw('ex', 12, EX.dur[11], { ease: linear }) },
   { n: '51k', name: 'and the result, no matter what it is, is wrong', run: () => tw('ex', 13, EX.dur[12], { ease: linear }) },
@@ -6103,7 +6144,7 @@ const BEATS = [
   { n: '72c', name: 'the BVH traversal, on the right', run: () => { g3Restart('bvh'); return tw('g3b', 1, 0.9); } },
   // "(now aside) I feel like it deserves it's own video so I'll go into it in a later video": the stage goes into a
   // card, where both animations keep running, and the sticky thinks so
-  { n: '73', name: 'aside: it deserves its own video', run: () => {
+  { n: '73', name: 'aside: this deserves its own video', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 3 });
     tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
   // The end (outro.js). "Before I end this video. I want to say I was surprised by all the lovely comments made on my
@@ -6555,7 +6596,7 @@ function drawBase(ctx) {
   if (un > 0 && uo <= 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)], glow: PS.glow, names: [PS.lab2, PS.labM] });
+  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)], glow: PS.glow, names: [PS.lab2, PS.labM], smHi: PS.smHi });
   ctx.restore();
   ctx.save();
   if (uo > 0) { const A = hubPicture(null, 0), k = pp.k / A.k; ctx.translate(pp.tx - k * A.tx, pp.ty - k * A.ty); ctx.scale(k, k); ctx.globalAlpha *= 1 - seg(uo, 0.15, 0.6); }   // what stood where the large picture stood, taken along with it
@@ -6584,7 +6625,7 @@ function drawPresent(ctx) {
   else {
     map = lerpRect(lerpRect([0, 0, W, H], opening ? LAY.aside3 : LAY.aside2, e), LAY.into, inn);
     const rad = 22 * e, s = map[2] / W, edge = e * (1 - seg(inn, 0.25, 0.7));   // edge: the card's own edge and shadow, which go as the view goes into it (the stage's ground is the page's)
-    ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.6 * edge})`; ctx.shadowBlur = 40 * e; ctx.shadowOffsetY = 12 * e; rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.fillStyle = C.bg; ctx.fill(); ctx.restore();
+    shadowCard(ctx, map[0], map[1], map[2], map[3], rad, C.bg, `rgba(0,0,0,${(0.6 * edge).toFixed(3)})`, 40 * e, 12 * e);
     ctx.save(); rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.clip();
     if (s > 1) { ctx.translate(map[0], map[1]); ctx.scale(s, s); drawBase(ctx); }
     else {
@@ -6600,8 +6641,8 @@ function drawPresent(ctx) {
   if (PS.meOut > 0) {
     const [fx, fy, fs] = opening ? LAY.you3 : LAY.you;
     drawFigure(ctx, fx, fy, fs, { a: PS.meA * (1 - seg(inn, 0, 0.35)), p: PS.me });
-    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), "it deserves its own video" (beat 73), in a cloud over its head
-    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5, own = PS.why > 2.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, own ? ['It deserves', 'its own video'] : what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, own ? 34 : what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
+    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), "this deserves its own video" (beat 73), in a cloud over its head
+    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5, own = PS.why > 2.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, own ? ['This deserves', 'its own video'] : what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, own ? 34 : what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
   drawOutro(ctx);   // the end: over everything, once the rest has gone
 }
@@ -7022,16 +7063,40 @@ function benchKey(e) {
 // script the page was built with. M again (or N), or closing it, closes it. The stage shows none of this.
 // Where the page can't open a second window (a sandboxed preview, such as the artifact viewer), and on a phone or a
 // tablet, where a second window would be a tab of its own, the same notes open in a panel under the stage instead.
-const NOTES = { win: null, panel: false, beat: -2, state: '', t0: 0, tb: 0, tick: 0 };
+//
+// Editing in place (Erfan, 26 Dec, on his last pass over the transcript: "make my transcript window better with in
+// place editing"). A double click on the words, or E, makes them editable where they stand; Esc, or a click
+// elsewhere, ends it. (A single click does nothing, so a stray one during a take cannot take the keys away from the
+// video.) The press marks are chips in the text that stay where they are (a chip can be cut and pasted to move its
+// press; a mark typed as [27c] counts too). While the caret is in the words no key drives the video. A heading whose
+// words differ from script.md is marked "edited", the bar counts them, and it says so when an edit lost or gained a
+// press mark. "Copy edits" gives the edited headings as script.md has them (the heading's beats, then its > lines
+// with their marks), to paste back to Claude, who puts them into script.md: the page itself cannot write that file.
+// "Whole transcript" shows every heading in order, to read through and edit; a click on a heading's beats takes the
+// video there. The edits are kept in the browser where it allows that; where it does not (the artifact viewer), they
+// last until the page is reloaded, so copy them out first.
+const NOTES = { win: null, panel: false, beat: -2, shown: -2, state: '', t0: 0, tb: 0, tick: 0, all: false, jump: false, dirty: false, edits: {}, loaded: false, sure: 0 };
 const notesOpen = () => NOTES.panel || !!(NOTES.win && !NOTES.win.closed);
+const NOTES_MARK = /\[(\d+[a-z]?\d?)\]/;
+const notesNorm = (s) => s.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n+ */g, '\n\n').trim();
+// one way of writing a heading's words, so that the same words always compare as the same: a mark has a space on
+// each side, none before a comma or a full stop
+const notesCanon = (s) => notesNorm(s.replace(/[ \t]*\[(\d+[a-z]?\d?)\][ \t]*/g, ' [$1] ')).replace(/\] ([,.;:!?])/g, ']$1');
+const notesOrig = (g) => notesCanon(g.lines.join('\n\n'));
+function notesLoad() {   // edits kept from an earlier visit, each only while its heading's words in script.md are what it was made from
+  if (NOTES.loaded) return; NOTES.loaded = true;
+  try { const j = JSON.parse(localStorage.getItem('gpumem-script-edits') || '{}'); for (const g of SCRIPT_NOTES) { const e = j[g.start]; if (e && e.from === notesOrig(g) && e.to !== e.from) NOTES.edits[g.start] = e.to; } } catch (err) { /* no storage here */ }
+}
+function notesSave() { try { const j = {}; for (const g of SCRIPT_NOTES) if (NOTES.edits[g.start] != null) j[g.start] = { from: notesOrig(g), to: NOTES.edits[g.start] }; localStorage.setItem('gpumem-script-edits', JSON.stringify(j)); } catch (err) { /* no storage here */ } }
 let notesGroups = null;
-function notesData() {   // each heading's beats as indices into BEATS, and its narration cut at the press markers
+function notesData() {   // each heading's beats as indices into BEATS, and its narration (as edited, if it is) cut at the press markers
   if (notesGroups) return notesGroups;
+  notesLoad();
   const idx = (n) => BEATS.findIndex((b) => b.n === n);
   notesGroups = SCRIPT_NOTES.map((g) => {
-    const cut = g.lines.join('\n\n').split(/\[(\d+[a-z]?\d?)\]/), segs = [{ n: g.start, text: cut[0] }];
+    const edited = NOTES.edits[g.start] != null, cut = (edited ? NOTES.edits[g.start] : g.lines.join('\n\n')).split(/\[(\d+[a-z]?\d?)\]/), segs = [{ n: g.start, text: cut[0] }];
     for (let i = 1; i < cut.length; i += 2) segs.push({ n: cut[i], text: cut[i + 1] || '' });
-    return { ...g, i0: idx(g.start), i1: idx(g.end), segs: segs.map((s) => ({ ...s, i: idx(s.n) })) };
+    return { ...g, edited, i0: idx(g.start), i1: idx(g.end), segs: segs.map((s) => ({ ...s, i: idx(s.n) })) };
   });
   return notesGroups;
 }
@@ -7039,35 +7104,139 @@ const notesGroupOf = (i) => notesData().find((g) => g.i0 >= 0 && g.i0 <= i && i 
 const notesText = (s) => s.trim().replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n\n/g, '<br><br>');
 const notesShort = (s, n) => { const t = s.trim(); return t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + ' …'; };   // a preview, cut at a word
 const notesTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const NOTES_BODY = `<header><div class="n-beat"></div><div class="n-count"></div><div class="n-clock"></div></header><main class="n-words"></main><footer class="n-next"></footer>
-<div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; M close</div>`;
+const notesEdited = () => notesData().filter((g) => g.edited);
+const notesMarks = (s) => [...s.matchAll(/\[(\d+[a-z]?\d?)\]/g)].map((m) => m[1]);
+function notesMarkProblems() {   // edited headings whose press marks are not the script's any more
+  const out = [], list = (a) => a.map((n) => `[${n}]`).join(' ');
+  for (const g of notesEdited()) {
+    const a = notesMarks(notesOrig(g)), b = notesMarks(NOTES.edits[g.start]), gone = a.filter((n) => !b.includes(n)), added = b.filter((n) => !a.includes(n));
+    if (gone.length || added.length) out.push(`${g.start}: ${[gone.length ? 'lost ' + list(gone) : '', added.length ? 'new ' + list(added) : ''].filter(Boolean).join(', ')}`);
+  }
+  return out;
+}
+const NOTES_BODY = `<div class="n-top"><header><div class="n-beat"></div><div class="n-count"></div><div class="n-clock"></div></header>
+<div class="n-tools"><button type="button" class="n-mode"></button><button type="button" class="n-edit">Edit the words</button><span class="n-edn"></span><button type="button" class="n-copy" hidden>Copy edits</button><button type="button" class="n-drop" hidden>Discard edits</button><span class="n-warn"></span><span class="n-hint">Double-click the words to edit them · Esc when done</span></div>
+<textarea class="n-out" readonly hidden></textarea></div>
+<main class="n-words"></main><footer class="n-next"></footer>
+<div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; E edit the words &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q full sharpness &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; M close</div>`;
 const NOTES_CSS = `html,body{margin:0;background:#1C1B18;color:#EEEAE2;font:400 26px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 32px;background:#1C1B18;border-bottom:1px solid #2E2C27}
+.n-top{position:sticky;top:0;z-index:2;background:#1C1B18}
+header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 32px;border-bottom:1px solid #2E2C27}
 .n-beat b{font-size:42px;color:#6FD3A3;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
 .n-beat i{display:block;font-style:normal;color:#6F6A60;font-size:15px}
 .n-count{color:#948E82;font-size:20px;font-variant-numeric:tabular-nums}.n-count i{margin-left:12px;font-style:normal;color:#6FD3A3}.n-count b{margin-left:12px;padding:4px 12px;border-radius:999px;background:#6FD3A3;color:#1C1B18;font-size:17px;font-weight:600}
 .n-clock{text-align:right;font-variant-numeric:tabular-nums}.n-clock b{font-size:30px;font-weight:500}.n-clock span{display:block;color:#948E82;font-size:15px}
+.n-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:9px 32px;border-bottom:1px solid #2E2C27;font-size:15px;color:#948E82}
+.n-tools button{font:inherit;color:#EEEAE2;background:#26241F;border:1px solid #47443D;border-radius:8px;padding:5px 14px;cursor:pointer}.n-tools button:hover{border-color:#6FD3A3}
+.n-tools .n-copy{background:#6FD3A3;border-color:#6FD3A3;color:#1C1B18;font-weight:600}.n-edn{color:#F0B45A}.n-warn{color:#F2646A}.n-hint{margin-left:auto;color:#6F6A60}
+.n-out{display:block;box-sizing:border-box;width:calc(100% - 64px);height:170px;margin:10px 32px;padding:10px 12px;background:#141311;color:#DCD7CC;border:1px solid #47443D;border-radius:8px;font:400 14px/1.5 ui-monospace,Menlo,monospace}
+.n-out[hidden]{display:none}
 main{padding:30px 40px 36px;max-width:1150px}
+.n-par{margin:0 0 0 -8px;outline:none;border-radius:8px;padding:6px 8px}.n-par[contenteditable="true"]{background:rgba(255,255,255,.05);box-shadow:0 0 0 2px #6FD3A3;cursor:text}
 .past{color:#A59F94}.later{color:#CFC9BD}
 .now{color:#FFFDF9;font-size:34px;background:rgba(111,211,163,.13);border-radius:6px;padding:2px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .mark{display:inline-block;font-size:15px;line-height:1;padding:5px 9px;margin:0 6px;border-radius:999px;border:1px solid #47443D;color:#948E82;vertical-align:middle;font-variant-numeric:tabular-nums}
 .mark.next{background:#6FD3A3;border-color:#6FD3A3;color:#1C1B18;font-weight:600}
 .note{color:#A59F94;font-style:italic;font-size:21px;margin:0 0 18px}
+.n-g{margin:0 0 26px;padding-left:14px;border-left:3px solid transparent}.n-g.cur{border-left-color:#6FD3A3}.n-g .n-par{font-size:22px}.n-g .now{font-size:26px}
+.n-h{font-size:15px;color:#6F6A60;cursor:pointer;margin-bottom:2px}.n-h b{color:#6FD3A3;font-size:18px;margin-right:10px;font-variant-numeric:tabular-nums}.n-h:hover b{text-decoration:underline}
+.n-h u,.n-beat u{text-decoration:none;margin-left:10px;padding:2px 8px;border-radius:999px;background:#F0B45A;color:#1C1B18;font-size:12px;font-weight:600;vertical-align:middle}
 footer{margin:0 40px;padding:16px 0 10px;border-top:1px solid #2E2C27;color:#A59F94;font-size:22px;max-width:1150px}footer b{color:#CFC9BD;font-weight:500}
 .n-keys{color:#47443D;font-size:14px;padding:6px 40px 18px}`;
+// Is this key for the words being edited, not for the video? Esc ends the editing; Enter starts a new line.
+function notesTyping(e) {
+  const t = e.target, p = t && t.closest ? t.closest('.n-par, textarea, input') : null;
+  if (!p || (p.classList.contains('n-par') && !p.isContentEditable)) return false;
+  if (e.key === 'Escape') { e.preventDefault(); p.blur(); }
+  else if (e.key === 'Enter' && p.classList.contains('n-par')) { e.preventDefault(); p.ownerDocument.execCommand('insertLineBreak'); }
+  return true;
+}
+// A paragraph becomes editable: at the double click that asked for it (the word it chose stays chosen), or with the
+// caret before the lit words (E, the button).
+function notesEditPar(p, atNow) {
+  p.setAttribute('contenteditable', 'true'); p.focus();
+  if (!atNow) return;
+  const d = p.ownerDocument, r = d.createRange(), s = d.defaultView.getSelection();
+  r.selectNodeContents(p.querySelector('.now') || p); r.collapse(true); s.removeAllRanges(); s.addRange(r);
+}
+function notesEditStart() {
+  const root = notesRoot(); if (!root) return;
+  if (NOTES.win && !NOTES.win.closed) { try { NOTES.win.focus(); } catch (err) { /* the keys may stay with the page */ } }
+  const p = root.querySelector(NOTES.all ? '.n-g.cur .n-par' : '.n-par'); if (p) notesEditPar(p, true);
+}
+function notesWire(host) {   // the clicks and the typing, once for a window or the panel
+  const par = (e) => (e.target && e.target.closest ? e.target.closest('.n-par') : null);
+  host.addEventListener('dblclick', (e) => { const p = par(e); if (p && !p.isContentEditable) notesEditPar(p, false); });
+  host.addEventListener('input', (e) => { const p = par(e); if (p) notesTyped(p); });
+  host.addEventListener('focusout', (e) => { const p = par(e); if (p) { p.removeAttribute('contenteditable'); NOTES.dirty = true; } });   // drawn again, with the words as they are now
+  host.addEventListener('focusout', (e) => { if (e.target && e.target.classList && e.target.classList.contains('n-out')) e.target.hidden = true; });   // the copied text goes when it is left (Esc, or a click elsewhere)
+  host.addEventListener('paste', (e) => { const p = par(e); if (!p || !p.isContentEditable) return; const text = (e.clipboardData || { getData: () => '' }).getData('text/plain'); if (!text) return; e.preventDefault(); p.ownerDocument.execCommand('insertText', false, text.replace(/\s*\n\s*/g, ' ')); });   // as plain words
+  host.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('.n-mode')) { NOTES.all = !NOTES.all; NOTES.jump = NOTES.dirty = true; notesTick(true); }
+    else if (t.closest('.n-edit')) notesEditStart();
+    else if (t.closest('.n-copy')) notesCopy();
+    else if (t.closest('.n-drop')) {   // asked twice: it cannot be taken back
+      if (!NOTES.sure || performance.now() - NOTES.sure > 4000) { NOTES.sure = performance.now(); t.closest('.n-drop').textContent = 'Click again to discard'; return; }
+      NOTES.sure = 0; NOTES.edits = {}; notesGroups = null; notesSave(); NOTES.dirty = true; notesTick(true);
+    }
+    else if (t.closest('.n-h')) { const i = +t.closest('.n-h').dataset.i; if (i >= 0) { if (!PRES.on) setPresent(true, i); else presGo(i, false); } }
+  });
+}
+// An edited paragraph, back as the script has it: the words, with [n] where each press mark stands.
+function notesRead(p) {
+  let s = '';
+  const walk = (node) => node.childNodes.forEach((c) => {
+    if (c.nodeType === 3) s += c.nodeValue;
+    else if (c.nodeType === 1) { if (c.classList.contains('mark')) { if (c.dataset.n) s += ` [${c.dataset.n}] `; } else if (c.tagName === 'BR') s += '\n'; else { const block = /^(DIV|P)$/.test(c.tagName); if (block) s += '\n'; walk(c); if (block) s += '\n'; } }
+  });
+  walk(p);
+  return notesCanon(s);
+}
+function notesTyped(p) {
+  const g = notesData()[+p.dataset.g]; if (!g) return;
+  const src = notesRead(p);
+  if (src === notesOrig(g)) delete NOTES.edits[g.start]; else NOTES.edits[g.start] = src;
+  notesGroups = null; notesSave(); notesBar(notesRoot());
+  const sec = p.closest('.n-g'), tag = sec ? sec.querySelector('.n-h u') : null; if (tag) tag.hidden = NOTES.edits[g.start] == null;
+}
+// The edited headings as script.md has them, to paste back.
+function notesEditsText() {
+  const E = notesEdited(); if (!E.length) return '';
+  return `Transcript edits, GPU memory video (${E.length} heading${E.length > 1 ? 's' : ''})\n\n` + E.map((g) => `**${g.start}.${g.end !== g.start ? `–${g.end}.` : ''}**\n` + NOTES.edits[g.start].split('\n\n').map((l) => '> ' + l).join('\n')).join('\n\n') + '\n';
+}
+function notesCopy() {
+  const root = notesRoot(), out = root && root.querySelector('.n-out'), text = notesEditsText(); if (!out || !text) return;
+  out.value = text; out.hidden = false; out.focus(); out.select();
+  const say = (t) => { const n = root.querySelector('.n-edn'); if (n) n.textContent = t; };
+  let ok = false; try { ok = out.ownerDocument.execCommand('copy'); } catch (err) { ok = false; }
+  if (ok) say('copied: paste it to Claude');
+  else { try { navigator.clipboard.writeText(text).then(() => say('copied: paste it to Claude'), () => say('select the text below and copy it')); } catch (err) { say('select the text below and copy it'); } }
+}
+function notesBar(root) {   // the bar: which view, how many headings are edited, marks lost or gained
+  if (!root) return; const q = (c) => root.querySelector(c), n = notesEdited().length, bad = notesMarkProblems();
+  if (q('.n-mode')) q('.n-mode').textContent = NOTES.all ? 'Follow the video' : 'Whole transcript';
+  if (q('.n-edn')) q('.n-edn').textContent = n ? `${n} heading${n > 1 ? 's' : ''} edited` : '';
+  if (q('.n-warn')) q('.n-warn').textContent = bad.length ? 'press marks changed in ' + bad.join('; ') : '';
+  if (q('.n-copy')) q('.n-copy').hidden = !n;
+  if (q('.n-drop')) { q('.n-drop').hidden = !n; if (!NOTES.sure || performance.now() - NOTES.sure > 4000) q('.n-drop').textContent = 'Discard edits'; }
+  if (!n && q('.n-out')) q('.n-out').hidden = true;
+}
 function notesToggle() {
   if (notesOpen()) { notesClose(); return; }
   let w = null;
-  if (!matchMedia('(hover: none)').matches) { try { w = window.open('', 'gpumemnotes', 'popup,width=1040,height=700'); } catch (err) { w = null; } }
+  if (!matchMedia('(hover: none)').matches) { try { w = window.open('', 'gpumemnotes', 'popup,width=1040,height=760'); } catch (err) { w = null; } }
   if (w) {
     NOTES.win = w;
     w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Notes · GPU memory video</title><style>${NOTES_CSS}</style></head><body>${NOTES_BODY}</body></html>`); w.document.close();
     w.document.addEventListener('keydown', (e) => onKey(e));   // its keys drive the page
+    notesWire(w.document);
     try { window.focus(); } catch (err) { /* the browser may keep the focus on the new window: its keys work too */ }
   } else {
     const p = $('notesPanel'); p.innerHTML = NOTES_BODY; p.hidden = false; NOTES.panel = true; document.body.classList.add('notes-on'); fitCanvas();
+    if (!p.dataset.wired) { p.dataset.wired = '1'; notesWire(p); }
   }
-  NOTES.t0 = NOTES.tb = performance.now(); NOTES.beat = -2; NOTES.state = ''; notesTick(true);
+  NOTES.t0 = NOTES.tb = performance.now(); NOTES.beat = NOTES.shown = -2; NOTES.state = ''; notesTick(true);
 }
 function notesClose() {
   if (NOTES.win && !NOTES.win.closed) NOTES.win.close();
@@ -7076,48 +7245,66 @@ function notesClose() {
 }
 const notesRoot = () => (NOTES.panel ? $('notesPanel') : NOTES.win && !NOTES.win.closed ? NOTES.win.document : null);
 function notesResetTimer() { NOTES.t0 = NOTES.tb = performance.now(); notesTick(true); }
+// The caret is in the words, in a window that has the keys: they are not drawn again under it.
+function notesEditing(root) { const d = root.ownerDocument || root, a = d.activeElement; return !!(a && a.closest && a.closest('.n-par') && a.isContentEditable && d.hasFocus()); }
 function notesTick(force = false) {
   if (NOTES.win && NOTES.win.closed) NOTES.win = null;
   const root = notesRoot(); if (!root) return;
   const now = performance.now();
-  if (PRES.beat !== NOTES.beat) { NOTES.beat = PRES.beat; NOTES.tb = now; notesRender(root); }
+  if ((PRES.beat !== NOTES.beat || NOTES.dirty) && !notesEditing(root)) {
+    const moved = PRES.beat !== NOTES.shown; if (moved) NOTES.tb = now;
+    NOTES.beat = NOTES.shown = PRES.beat; NOTES.dirty = false; notesRender(root, moved || NOTES.jump); NOTES.jump = false;
+  }
   if (`${PRES.on}|${PRES.paused}|${FAST}` !== NOTES.state) notesCount(root);
   if (force || now - NOTES.tick > 250) {
     NOTES.tick = now; const c = root.querySelector('.n-clock');
     if (c) c.innerHTML = `<b>${notesTime(now - NOTES.t0)}</b><span>this beat ${notesTime(now - NOTES.tb)}</span>`;
+    if (NOTES.sure && now - NOTES.sure > 4000) { NOTES.sure = 0; notesBar(root); }
   }
 }
 function notesCount(root) {   // where it is in the video, and a mark while it's paused
   const c = root.querySelector('.n-count'); NOTES.state = `${PRES.on}|${PRES.paused}|${FAST}`;
-  if (c) c.innerHTML = `${clamp(PRES.beat, 0, BEATS.length - 1) + 1} / ${BEATS.length}${PRES.paused ? '<b>paused</b>' : ''}${FAST ? '<i>fast drawing</i>' : ''}${PRES.on ? '' : '<i>on the bench: V plays the video</i>'}`;
+  if (c) c.innerHTML = `${clamp(PRES.beat, 0, BEATS.length - 1) + 1} / ${BEATS.length}${PRES.paused ? '<b>paused</b>' : ''}${FAST ? '' : '<i>full sharpness</i>'}${PRES.on ? '' : '<i>on the bench: V plays the video</i>'}`;
 }
-function notesRender(root) {
-  const i = clamp(PRES.beat, 0, BEATS.length - 1), B = BEATS[i], G = notesGroupOf(i), N = BEATS[i + 1], el = (c) => root.querySelector(c);
+// A heading's words, to read and to edit: the press marks as chips between them. i: the beat the video is at.
+function notesPar(G, gi, i, N) {
+  const B = BEATS[i], mine = G.i0 >= 0 && G.i0 <= i && i <= (G.i1 >= 0 ? G.i1 : G.i0);
+  const marked = G.segs.some((s) => s.n === B.n), now = !mine ? null : G.segs.find((s) => s.n === B.n && s.text.trim()) || (marked ? null : [...G.segs].reverse().find((s) => s.i >= 0 && s.i <= i && s.text.trim()));
+  const nextMark = mine ? G.segs.find((s) => s.i > i) : null;
+  let html = `<p class="n-par" data-g="${gi}" spellcheck="true" title="Double-click to edit">`;
+  G.segs.forEach((s, k) => {
+    if (k > 0) html += `<span class="mark${s === nextMark ? ' next' : ''}" data-n="${s.n}" contenteditable="false">${s === nextMark ? '▶ ' : ''}${s.n}</span>`;
+    if (s.text.trim()) html += `<span class="${s === now ? 'now' : mine && s.i >= 0 && s.i < i ? 'past' : 'later'}">${notesText(s.text)}</span> `;
+  });
+  if (mine && !nextMark && N) html += `<span class="mark next" contenteditable="false">▶ ${N.n}</span>`;   // the next press is after the last words here (not one of this heading's marks)
+  return { html: html + '</p>', marked, now };
+}
+// scroll: bring what is being said into view (a beat was pressed, or the view changed); otherwise the page stays where it is
+function notesRender(root, scroll = true) {
+  const i = clamp(PRES.beat, 0, BEATS.length - 1), B = BEATS[i], G = notesGroupOf(i), N = BEATS[i + 1], el = (c) => root.querySelector(c), data = notesData();
   if (!el('.n-words')) return;
-  el('.n-beat').innerHTML = `<i>${notesText(G ? G.part : '')}</i><b>${B.n}</b><span>${notesText(B.name)}</span>`;
-  notesCount(root);
+  el('.n-beat').innerHTML = `<i>${notesText(G ? G.part : '')}</i><b>${B.n}</b><span>${notesText(B.name)}</span>${G && G.edited ? '<u>edited</u>' : ''}`;
+  notesCount(root); notesBar(root);
   let html = '';
-  if (!G) html = `<p class="note">This beat has no heading in script.md.</p>`;
+  if (NOTES.all) {   // the whole transcript, heading after heading
+    data.forEach((g, gi) => { if (g.i0 < 0) return; html += `<section class="n-g${g === G ? ' cur' : ''}"><div class="n-h" data-i="${g.i0}" title="Go to this beat"><b>${g.start}${g.end !== g.start ? '–' + g.end : ''}</b>${notesText(g.part || '')}<u${g.edited ? '' : ' hidden'}>edited</u></div>${notesPar(g, gi, i, N).html}</section>`; });
+  } else if (!G) html = `<p class="note">This beat has no heading in script.md.</p>`;
   else {
     // what to say now: this beat's words; if the script has no marker for it, the words it falls in (the latest before it)
-    const marked = G.segs.some((s) => s.n === B.n), now = G.segs.find((s) => s.n === B.n && s.text.trim()) || (marked ? null : [...G.segs].reverse().find((s) => s.i >= 0 && s.i <= i && s.text.trim()));
-    if (!marked) html += `<p class="note">The script has no marker for this press: it falls somewhere in the lit words.</p>`;
-    else if (!now) html += `<p class="note">No words for this press: press again when it has played.</p>`;
-    const nextMark = G.segs.find((s) => s.i > i);
-    html += '<p>';
-    G.segs.forEach((s, k) => {
-      if (k > 0) html += `<span class="mark${s === nextMark ? ' next' : ''}">${s === nextMark ? '▶ ' : ''}${s.n}</span>`;
-      if (s.text.trim()) html += `<span class="${s === now ? 'now' : s.i >= 0 && s.i < i ? 'past' : 'later'}">${notesText(s.text)}</span> `;
-    });
-    if (!nextMark && N) html += `<span class="mark next">▶ ${N.n}</span>`;   // the next press is after the last words here
-    html += '</p>';
+    const P = notesPar(G, data.indexOf(G), i, N);
+    if (!P.marked) html += `<p class="note">The script has no marker for this press: it falls somewhere in the lit words.</p>`;
+    else if (!P.now) html += `<p class="note">No words for this press: press again when it has played.</p>`;
+    html += P.html;
   }
+  const sc = NOTES.panel ? $('notesPanel') : root.scrollingElement, y = sc ? sc.scrollTop : 0;
   el('.n-words').innerHTML = html;
   const NG = N && notesGroupOf(i + 1);
   el('.n-next').innerHTML = !N ? '<b>The end, for now.</b>' : NG && NG !== G
     ? `<b>Then ${N.n} · ${notesText(N.name)}:</b> ${notesText(notesShort((NG.segs.find((s) => s.n === N.n) || NG.segs[0]).text, 240))}`
     : `<b>Next press: ${N.n} · ${notesText(N.name)}</b>`;
-  const now = el('.now'); if (now) now.scrollIntoView({ block: NOTES.panel ? 'nearest' : 'center' });
+  const at = NOTES.all ? el('.n-g.cur') : el('.now');
+  if (scroll && at) at.scrollIntoView({ block: NOTES.panel && !NOTES.all ? 'nearest' : 'center' });
+  else if (!scroll && sc) sc.scrollTop = y;
 }
 // For checking the script against the beats: beats with no words of their own, markers naming no beat, headings whose
 // beats aren't in the presentation
@@ -7134,19 +7321,30 @@ function notesProblems() {
 // ---------- the stage, its clock, the presentation, the keys ----------
 const cv = $('cv'), stageEl = $('stage'), wrapEl = $('stageWrap');
 const ctx0 = cv.getContext('2d');
-// Fast drawing, for recording the screen on a machine that can't keep up: the stage at the screen's own pixels, not
-// twice them. On with ?fast in the address, or Q while presenting.
-let FAST = /[?&]fast\b/.test(location.search);
+// How many pixels the stage is drawn with. Erfan, 26 Dec: "make sure to optimize viewing ... as I'd be recording and
+// playing at the same time. and my video is going to be 1080p so maybe that's helpful to optimize it somehow". So
+// the stage is drawn with at most 1920 x 1080 pixels, one to a stage unit, and never with more than the screen
+// shows it with: more costs drawing time a take needs, and a 1080p recording cannot hold it. (Before, it was drawn
+// with at least twice the pixels of its size on the page: 3840 x 2160 on a full 1080p screen.) Where the screen
+// has a whole number of its pixels to one of the stage's (a 4K screen at 200 %), they are shown as they are, not
+// smoothed, so a recording scaled to 1080p gets them back exactly. Q, or ?sharp in the address, draws with every
+// pixel the screen has instead: for looking closely on a sharper screen, at that cost. (?fast was this file's old
+// name for the cheaper drawing; it is what the page does now.)
+let FAST = !/[?&]sharp\b/.test(location.search);
 let K = 1;   // canvas pixels per stage unit
+const RENDER = { on: false, fps: 60, f: 0, k: 0, beats: [] };   // rendering to a file, a frame at a time (further down)
+const VIEW = { pw: 0, ph: 0, native: 0, up: 1 };   // the pixels the stage is drawn with, those the screen shows it with (across), and how much it is enlarged
 function fitCanvas() {
   const ww = wrapEl.clientWidth, wh = wrapEl.clientHeight;
   const w = Math.max(160, Math.floor(Math.min(ww, (wh * 16) / 9))), h = (w * 9) / 16;
   stageEl.style.width = w + 'px'; stageEl.style.height = h + 'px';
-  // at least twice the size on the page, so a 960 x 540 window gives a 1920 x 1080 picture
-  const dpr = FAST ? window.devicePixelRatio || 1 : Math.min(3, Math.max(2, window.devicePixelRatio || 1));
-  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  const native = Math.round(w * (window.devicePixelRatio || 1));
+  const pw = RENDER.on ? Math.round(w * 2) : FAST ? Math.min(W, native) : Math.min(2 * W, native), ph = Math.round((pw * 9) / 16);   // for a file, twice the size on the page, as the render tool counts on: its 960 x 540 window gives 1920 x 1080 (and --scale 2, 3840 x 2160)
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
   K = pw / W;
+  const up = native / pw;
+  cv.style.imageRendering = up > 1.5 && Math.abs(up - Math.round(up)) < 0.004 ? 'pixelated' : '';
+  Object.assign(VIEW, { pw, ph, native, up });
 }
 // A second canvas the size of the stage, for a picture that is drawn whole and then placed (the aside).
 let layerCv = null;
@@ -7160,7 +7358,10 @@ function stageLayer() {
 // The beats live in intro.js. Going to a beat any way but one step forward rebuilds the ones before it instantly, so
 // stepping back shows a beat the way it ends. A press is taken at once: if the beat before is still moving, it jumps to
 // its end and the next one starts. Beat 1 starts the cold open from its first frame, so every take begins the same way.
-const PRES = { on: false, paused: false, beat: -1, gen: 0, hud: true, at: 0 };   // hud: the beat counter in the lower left corner (I); at: when the beat on stage was pressed
+// hud: the beat counter in the lower left corner. Off unless asked for (I, or ?hud in the address): "make sure the
+// default doesn't show all the overlays (where we are in the page in the lower left corner) and it's ready for
+// recording". at: when the beat on stage was pressed
+const PRES = { on: false, paused: false, beat: -1, gen: 0, hud: /[?&]hud\b/.test(location.search), at: 0 };
 let TIME = 0;   // the presentation's clock, in seconds; it stops while paused and while the tab is hidden
 // Loops that start at a press (the scribble in the bubbles, the "?!") remember when, so a rebuild doesn't restart them.
 let LOOPS = {}, LOOPS_OLD = {};
@@ -7209,11 +7410,12 @@ function presKey(e) {
   else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
   else if (k === 'c' || k === 'C') accentNext(e.shiftKey ? -1 : 1);   // the accent colour: the next of the ones to choose from (Shift: the one before)
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
+  else if ((k === 'e' || k === 'E') && notesOpen()) notesEditStart();   // the transcript's words become editable where they stand (notes.js)
   else return;
   e.preventDefault();
 }
 // Keys go to the video while it plays, to the bench otherwise (from this window or the notes window).
-function onKey(e) { if (PRES.on) presKey(e); else benchKey(e); }
+function onKey(e) { if (notesTyping(e)) return; if (PRES.on) presKey(e); else benchKey(e); }   // not while the transcript's words are being edited
 function toggleFull() {
   try {
     if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
@@ -7236,7 +7438,9 @@ function step(dt) {
 }
 // The beat counter, in the stage's lower left corner while the video plays: the beat's number in the script, where it
 // is among them all, its name, the part of the script it is in, and how long ago it was pressed. There to point at
-// when something needs fixing; I takes it away for a take. It is not on the canvas, so a rendered video never has it.
+// when something needs fixing, and it says how the page keeps up (frames a second, late frames, the pixels drawn).
+// It is off until I is pressed, so the page opens ready for a take. It is not on the canvas, so a rendered video
+// never has it.
 let hudSig = '';
 function hudTick() {
   const el = $('hud'), on = PRES.on && PRES.hud && !RENDER.on && PRES.beat >= 0;
@@ -7244,12 +7448,23 @@ function hudTick() {
   if (!on) return;
   const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), acc = (C.accent === ACCENT0 ? '' : ` · accent: ${accentName()} ${C.accent}`) + (EX.pend === EX.own ? '' : ` · pending write: ${EX.pend}`), sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}|${acc}`;
   if (sig === hudSig) return; hudSig = sig;
-  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}${acc}</span>`;
+  // how it keeps up: frames a second, the page's work a frame, late frames (this second, and in all); and the pixels it is drawn with, with how much the screen enlarges them where it does
+  const P = PERF, perf = P.fps ? `${P.fps} fps · ${P.ms.toFixed(1)} ms${P.all ? ` · late ${P.lateNow} (${P.all})` : ''} · ${VIEW.pw}×${VIEW.ph}${VIEW.up > 1.01 ? ` ×${VIEW.up.toFixed(2)}` : ''}${FAST ? '' : ' sharp'}` : '';
+  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}${acc}</span><span>${perf}</span>`;
+}
+// How the page keeps up, for the counter (hudTick): frames a second, the page's own work on one (the drawing is
+// handed to the graphics card and is not in that number), and frames that came later than a 60 fps recording has
+// room for (more than a frame and a half of it apart). Counted a second at a time; `all` since the video was opened.
+const PERF = { n: 0, js: 0, late: 0, t0: 0, fps: 0, ms: 0, lateNow: 0, all: 0 };
+function perfTick(now, gap, js) {
+  const P = PERF; P.n++; P.js += js;
+  if (gap > 26.7 && gap < 1000) { P.late++; P.all++; }   // a gap of a second and more is the tab coming back, not a slow frame
+  if (now - P.t0 >= 1000) { P.fps = Math.round((P.n * 1000) / (now - P.t0)); P.ms = P.js / P.n; P.lateNow = P.late; P.n = 0; P.js = 0; P.late = 0; P.t0 = now; }
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  step(dt);
+  const gap = now - last, dt = Math.min(0.05, Math.max(0, gap / 1000)); last = now;
+  const a = performance.now(); step(dt); perfTick(now, gap, performance.now() - a);
 }
 document.addEventListener('visibilitychange', () => {
   if (RENDER.on) return;
@@ -7261,7 +7476,6 @@ document.addEventListener('visibilitychange', () => {
 // The live loop stops and the presentation is stepped a frame at a time, each exactly 1/fps long: renderInit takes the
 // beats and when each is pressed ({ fps, beats: [{ n: '2', t: 3.4 }, ...] }, the first shown from 0), and each
 // renderFrame fires the presses that are due, draws one frame and gives its picture back.
-const RENDER = { on: false, fps: 60, f: 0, k: 0, beats: [] };
 async function renderInit(tl) {
   const beats = (tl.beats || []).map((b) => ({ n: String(b.n), i: BEATS.findIndex((q) => q.n === String(b.n)), t: +b.t }));
   const bad = beats.filter((b) => b.i < 0 || !Number.isFinite(b.t));
@@ -7308,6 +7522,9 @@ async function boot() {
   // does not step, so a click into the window while recording changes nothing.
   let tap = null;
   addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  // ready for recording: while the video plays, a pointer that has rested for two seconds goes from the stage, and comes back when it is moved
+  let rest = 0; const awake = () => { document.body.classList.remove('rested'); clearTimeout(rest); rest = setTimeout(() => document.body.classList.add('rested'), 2000); };
+  addEventListener('pointermove', awake); awake();
   addEventListener('pointerup', (e) => {
     const from = tap; tap = null;
     if (!from || !PRES.on || e.pointerType === 'mouse' || (e.target.closest && e.target.closest('button, a, input, select'))) return;

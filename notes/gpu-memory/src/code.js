@@ -33,7 +33,7 @@ function codeCard(ctx, cx, cy, tag, lines, p, add, back = 0, w = CODE.w) {
   const { px, pitch, pad } = CODE, h = codeH(lines.length), x = cx - w / 2, y = cy - h / 2, col = CODE.col();
   ctx.save(); ctx.globalAlpha *= clamp(p, 0, 1); ctx.translate(0, 22 * (1 - smooth(clamp(p, 0, 1))));
   if (back > 0.003) { ctx.translate(cx, cy); ctx.scale(1 - 0.06 * back, 1 - 0.06 * back); ctx.translate(-cx, -cy); }
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  shadowCard(ctx, x, y, w, h, 18, C.paper, 'rgba(0,0,0,0.55)', 44, 14);
   rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
   wText(ctx, tag, x + pad[0], y + pad[1] + 6, { px: 20, family: MONO, color: C.muted, weight: 600 });
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
