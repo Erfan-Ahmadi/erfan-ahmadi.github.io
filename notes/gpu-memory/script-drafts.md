@@ -645,3 +645,22 @@ for us who are working with 64-bit gpu pointers, we had to do a little bit of a 
 
 and this doesn't only apply to threads and the caches inside your gpu. (the whole gpu setup shrinks and becomes a single unit of GPU with the gpu memory in it, the cpu and pcie come from the left side). it's about the cpu's view of something and gpu view of something (how can I visualize "view" of cpu and gpu without mentioning ram or vram because that's not always the case, it's simply address spaces and not where things are resident, make me 4 different setups in a tab to see) stay in agreement, which is important when you're trying to communicate data between them.
 ```
+
+## The coherency part: what it has to teach, and the flow he is missing (26 Dec)
+
+```text
+I feel like I can't find the right flow, to keep things interesting for the coherency part which was what everything was building up to.
+Here is what I want to teach:
+
+* See how non coherency works (the write and the read)
+* Tell them this is called non coherency
+* Show them that it also applies to cpu-gpu communication
+* See that you can do something about it in graphics apis
+* Show ordering and coherency side by side that they were the two things fixing the flickering together.
+* Tell them for those cuda programmers out there, cohrency is not something you have to explicitly be worried about, your writes and reads it's guaranteed to be coherent as long as it happens in the correct order. (need visualization for it). the same applies to cpu programming.
+* But let's not underestimate how doing things in the correct order can be tricky. When you look at your code and think everything is happening in the order in which you the programmer wrote them. but your compiler has other plans (code vs assembly, I'll have something ready to show where the order of stores and loads differ), that is a really important thing that deserves it's own video.. blah  blah, maybe showed them some usecases
+
+btw I decided to keep atomics and acqurie release out of this video. and only show them a glimpse of a later video
+your suggestions so far was mainly rephrasing but I need more, I need you to help me 3b1b style this shit, use better words and order in which I say things and suggest better ways to connect ideas together.
+I can't find the right flow that keeps things interesting between these. I don't want to present, this and that and this and that. I want to present. this so then that so then this....
+```
