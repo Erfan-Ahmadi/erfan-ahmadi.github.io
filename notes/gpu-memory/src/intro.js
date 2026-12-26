@@ -74,6 +74,10 @@ const PS_DEFAULTS = () => ({
   // drawn over it: focL0, focL1 (an L1 cache), focM (the list in memory); incoh (the words "Incoherent reads and
   // writes" written above)
   exFade: 1, nums: 0, stOn: 0, st: 0, veil: 0, focL0: 0, focL1: 0, focM: 0, incoh: 0,
+  // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
+  // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
+  // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
+  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -350,12 +354,23 @@ const BEATS = [
   { n: '58', name: 'aside: what can I do about it?', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 2 });
     tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
-  // the fix, in HLSL and in SPIR-V; then the CPU and the GPU: to build
-  { n: '59', name: 'it is really easy: in HLSL', run: still },
-  { n: '59b', name: 'a globallycoherent keyword', run: still },
-  { n: '60', name: 'with 64-bit GPU pointers', run: still },
-  { n: '60b', name: 'a little hardcore SPIR-V programming', run: still },
-  { n: '61', name: 'not only threads and caches inside the GPU', run: still },
+  // "It's really easy, and most gpu languages give you the tools to do so. for example in hlsl, you add a simple
+  // globally coherent keyword to your texture descriptors": the aside closes, the picture steps back with nothing in
+  // it picked out any more, and the HLSL card comes; then the keyword comes into it and pushes the text (code.js)
+  { n: '59', name: 'it is really easy: in HLSL', run: () => {
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('aside', 0, 1.0); tw('focL0', 0, 0.5); tw('focL1', 0, 0.5); tw('back', 1, 0.8, { delay: 0.3 });
+    return tw('code1', 1, 0.7, { delay: 0.7 }); } },
+  { n: '59b', name: 'a globallycoherent keyword', run: () => tw('coh', 1, 1.5, { ease: linear }) },
+  // "for us who are working with 64-bit gpu pointers, we had to do a little bit of a hardcore spirv programming":
+  // a second card under the first, an OpLoad and an OpStore; then the Vulkan memory model's operands come onto them
+  { n: '60', name: 'with 64-bit GPU pointers', run: () => tw('code2', 1, 0.8) },
+  { n: '60b', name: 'a little hardcore SPIR-V programming', run: () => tw('vmm', 1, 1.5, { ease: linear }) },
+  // "and this doesn't only apply to threads and the caches inside your gpu. (the whole gpu setup shrinks and becomes a
+  // single unit of GPU with the gpu memory in it, the cpu and pcie come from the left side)": the cards and the words
+  // go, the picture gets its colours back and shrinks into the GPU's box (units.js)
+  { n: '61', name: 'not only threads and caches inside the GPU', run: () => {
+    tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7);
+    return tw('unit', 1, 3.0, { ease: linear, delay: 0.45 }); } },
   { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: still },
   // his line of 24 Dec (it was beat 52, then 55), which neither later text has: parked as the last line until he
   // says; nothing changes on the stage
@@ -714,12 +729,23 @@ function drawBase(ctx) {
   tqDraw(ctx, { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) * PS.camA });   // camA: after the second aside the camera view does not come back
   if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
-  ctx.save(); if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
+  // beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU": the picture gets small, towards where the
+  // GPU's box is, and goes as what is in that box comes
+  const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu;
+  ctx.save();
+  if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(W / 2, ug[0] + ug[2] / 2, us), lerp(530, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-W / 2, -530); }
+  if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
+  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
   ctx.restore();
   // "Write above, Incoherent reads and writes"
+  drawUnits(ctx, un, loopT('threads'));
+  // the fix, as code: the picture steps back behind the cards
+  if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
   if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', W / 2, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });
+  const up = smooth(clamp(PS.code2, 0, 1)), gap = 70, h1 = codeH(CODE.hlsl.length), h2 = codeH(CODE.spirv.length), mid = 548;
+  codeCard(ctx, W / 2, lerp(mid, mid - (h2 + gap) / 2, up), 'HLSL', CODE.hlsl, PS.code1, PS.coh);
+  codeCard(ctx, W / 2, mid + (h1 + gap) / 2, 'SPIR-V', CODE.spirv, PS.code2, PS.vmm);
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.

@@ -237,6 +237,7 @@ defScene({
 defWaysScene('w-index', 'Numbers in the lists');
 defWaysScene('w-lock', 'The lock');
 defWaysScene('w-cache', 'Cache layout');
+defWaysScene('w-view', 'CPU and GPU views');
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame

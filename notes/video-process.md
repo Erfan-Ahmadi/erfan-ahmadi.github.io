@@ -51,6 +51,7 @@ Whether a new video reuses the volumetrics engine (`build.mjs`, the engine in `s
 - That motion is the subject's own, not decoration: it shows again what the narration is about at that moment. A loop restarts cleanly, and it must not pull the eye away from the thing being explained.
 - Motion in the manner of manim: formulas write in and reshape into each other, things move to where they are needed instead of cutting.
 - A colour keeps one meaning for the whole video (in volumetrics: red takes light away, green adds it).
+- Focus means the rest loses its colour (Erfan, 26 Dec: "when I say focus on something try to decolor other things as well"). When a direction says to focus on or highlight something, what is focused on keeps its colours and is lit, and everything else on the stage is decoloured and steps back. And a dashed frame round something is there only while that thing is being spoken about: one frame at a time, which moves to the next point ("there is 2 at the same time right now which is wrong").
 - Before showing anything: open the page in the pre-installed Chromium, take screenshots of what changed, look at them, and fix what is off. Then republish the artifact and say what to look at. Republish often, not only at milestones.
 
 ## The cold open

@@ -3263,6 +3263,174 @@ defWay('w-cache', 'the tree, with a frame round each SM', CL.T, (ctx, t) => draw
 defWay('w-cache', 'boxes in boxes: a box shares its cache', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'nest'), clMoments);
 defWay('w-cache', 'cores in their SM, the code above', CL.T, (ctx, t) => drawCacheLayout(ctx, t, 'cores'), clMoments);
 
+// ---------- the GPU as one unit, the CPU, and what is between them (script beat 61; bench tab 19) ----------
+// Erfan, 26 Dec: "the whole gpu setup shrinks and becomes a single unit of GPU with the gpu memory in it, the cpu and
+// pcie come from the left side". A unit is a box with its name and a row of cores in it; the GPU also has GPU
+// memory in it, a row of cells with the list among them. Nothing here says RAM or VRAM: for what comes next it is
+// "simply address spaces and not where things are resident".
+const UN = { gpu: [1020, 330, 600, 390], cpu: [300, 385, 380, 280], y: 525, s: 0.38 };
+function unBox(ctx, r, name, a, fill = C.paper) {
+  if (a <= 0.003) return;
+  rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.fillStyle = hexA(fill, a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * a); ctx.stroke();
+  wText(ctx, name, r[0] + 30, r[1] + 40, { px: 30, family: MONO, color: C.fg, a, weight: 600 });
+}
+// a row of cores: small squares, `mine` of them (by place) in a thread's colour, the rest plain
+function unCores(ctx, x, y, n, s, g, mine, a) {
+  for (let i = 0; i < n; i++) {
+    rr(ctx, x + i * (s + g), y, s, s, s * 0.2);
+    if (mine[i] != null) { ctx.fillStyle = hexA(OIT.cols[TQ.cols[TH.band[mine[i]]]], a); ctx.fill(); }
+    else { ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke(); }
+  }
+}
+// the CPU: its cores
+function unCPU(ctx, r, a) {
+  if (a <= 0.003) return;
+  unBox(ctx, r, 'CPU', a);
+  const n = 4, s = 46, g = 16, x = r[0] + (r[2] - (n * s + (n - 1) * g)) / 2;
+  unCores(ctx, x, r[1] + 96, n, s, g, {}, a); unCores(ctx, x, r[1] + 96 + s + g, n, s, g, {}, a);
+}
+// the GPU: its cores (ours among them), and GPU memory in it, with the list (has: as clGrid takes it). Returns the list's place
+function unGPU(ctx, r, a, has = { a: 1, list: CL.all }) {
+  if (a <= 0.003) return null;
+  unBox(ctx, r, 'GPU', a);
+  const n = 9, s = 40, g = 14, x = r[0] + (r[2] - (n * s + (n - 1) * g)) / 2;
+  unCores(ctx, x, r[1] + 92, n, s, g, { 2: 0, 4: 2, 5: 1 }, a);
+  const m = [r[0] + 26, r[1] + r[3] - 26 - 150, r[2] - 52, 150];   // GPU memory, in it: the block with pins, as everywhere in the video
+  ctx.strokeStyle = hexA(C.line2, a); ctx.lineWidth = 4; ctx.lineCap = 'butt'; ctx.beginPath();
+  for (let i = 0; i < 22; i++) { const px = m[0] + 22 + i * ((m[2] - 44) / 21); ctx.moveTo(px, m[1] + m[3]); ctx.lineTo(px, m[1] + m[3] + 12); }
+  ctx.stroke(); ctx.lineCap = 'round';
+  rr(ctx, m[0], m[1], m[2], m[3], 14); ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.line2, a); ctx.stroke();
+  return clGrid(ctx, m[0] + m[2] / 2, m[1] + (m[3] - 27 - CL.ch) / 2, 'GPU memory', has, a, clOdd(m[2] - 40));
+}
+// PCIe: what the two are joined by. Two lines from x0 to x1 at height y, dashes going both ways between them, its name over it
+function unLink(ctx, x0, x1, y, a, time, grow = 1) {
+  if (a <= 0.003 || grow <= 0.003) return;
+  const xe = lerp(x0, x1, grow);
+  ctx.save(); ctx.lineCap = 'butt'; ctx.strokeStyle = hexA(C.fg2, 0.75 * a); ctx.lineWidth = 2.5;
+  for (const dy of [-13, 13]) { ctx.beginPath(); ctx.moveTo(x0, y + dy); ctx.lineTo(xe, y + dy); ctx.stroke(); }
+  ctx.strokeStyle = hexA(C.muted, 0.8 * a); ctx.lineWidth = 3; ctx.setLineDash([10, 14]);
+  ctx.lineDashOffset = -time * 34; ctx.beginPath(); ctx.moveTo(x0, y - 5); ctx.lineTo(xe, y - 5); ctx.stroke();
+  ctx.lineDashOffset = time * 34; ctx.beginPath(); ctx.moveTo(x0, y + 5); ctx.lineTo(xe, y + 5); ctx.stroke();
+  ctx.restore();
+  wText(ctx, 'PCIe', (x0 + x1) / 2, y - 40, { px: 24, family: MONO, color: C.fg2, a: a * seg(grow, 0.6, 1), align: 'center', weight: 600 });
+}
+// The stage of beat 61, by how far it is (u, 0 to 1): the GPU's box comes round the shrinking picture, what is in the
+// box takes that picture's place, the CPU comes in from the left, and PCIe grows from it to the GPU
+function drawUnits(ctx, u, time) {
+  if (u <= 0.003) return;
+  const g = UN.gpu, c = UN.cpu;
+  const inA = seg(u, 0.58, 0.92);
+  unGPU(ctx, g, inA);
+  rr(ctx, g[0], g[1], g[2], g[3], 26); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * seg(u, 0.22, 0.5) * (1 - inA)); ctx.stroke();   // first only its outline, round the picture as that gets small; the box itself takes over from it
+  const slide = 1 - smooth(seg(u, 0.5, 0.9, linear));
+  ctx.save(); ctx.translate(-(c[0] + c[2] + 40) * slide, 0); unCPU(ctx, c, seg(u, 0.5, 0.62)); ctx.restore();
+  unLink(ctx, c[0] + c[2], g[0], UN.y, 1, time, seg(u, 0.84, 1));
+}
+
+// ---------- the CPU's view and the GPU's view: four setups to choose from (Erfan, 26 Dec) ----------
+// "it's about the cpu's view of something and gpu view of something (how can I visualize 'view' of cpu and gpu without
+// mentioning ram or vram because that's not always the case, it's simply address spaces and not where things are
+// resident, make me 4 different setups in a tab to see) stay in agreement, which is important when you're trying to
+// communicate data between them."
+// The same small story in each: the two views agree; the CPU writes (pink goes in after blue); the GPU's view is
+// still the old one, so they do not agree; the write is carried over; they agree again. Nothing says RAM or VRAM,
+// and the thing itself is not put inside either of the two.
+const VW = { T: 13, mark: [1.2, 3.2, 6.8, 8.6], cpu: [200, 400, 350, 290], gpu: [1370, 400, 350, 290], old: [0], now: [0, 2] };
+function vwNow(t) {
+  const [, w, c0, c1] = VW.mark, wrote = seg(t, w, w + 0.35), carry = seg(t, c0, c1, linear), got = seg(t, c1 - 0.05, c1 + 0.3);
+  return { a: wFade(t, VW.T), wrote, carry, got, cpu: wrote > 0.5 ? VW.now : VW.old, gpu: got > 0.5 ? VW.now : VW.old, agree: clamp(1 - wrote + got, 0, 1),
+    cpuLit: flash(t, w, 1.2), gpuLit: flash(t, c1, 1.4) };
+}
+// one of the two: its box, its name, its cores
+function vwUnit(ctx, r, name, a, n = 4) {
+  unBox(ctx, r, name, a); const s = 42, g = 14; unCores(ctx, r[0] + (r[2] - (n * s + (n - 1) * g)) / 2, r[1] + 88, n, s, g, {}, a);
+}
+// the thing, or one side's view of it: the list as it is there, its middle at (cx, cy), k times the usual size
+function vwList(ctx, cx, cy, list, a, lit = 0, k = 1) { const w = 3 * CL.cw * k, h = CL.ch * k, r = [cx - w / 2, cy - h / 2, w, h]; clList(ctx, r, a, list, { lit }); return r; }
+// a view: a small panel with whose view it is, and the list as that side sees it; stale: it is the old one
+function vwPanel(ctx, cx, cy, title, list, a, lit = 0, stale = 0) {
+  const w = 270, h = 150, r = [cx - w / 2, cy - h / 2, w, h];
+  rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.fillStyle = hexA(C.panel, a); ctx.fill(); ctx.lineWidth = 2 + stale; ctx.strokeStyle = mixHex(C.line2, C.red, stale, a); ctx.stroke();
+  wText(ctx, title, cx, r[1] + 34, { px: 22, family: MONO, color: C.fg2, a, align: 'center' });
+  vwList(ctx, cx, r[1] + 96, list, a, lit); return r;
+}
+// do the two agree: "=" when they do, the other sign when they do not
+function vwSign(ctx, x, y, agree, a, px = 60) {
+  wText(ctx, '=', x, y, { px, family: MONO, color: C.green, a: a * agree, align: 'center', weight: 700 });
+  wText(ctx, '\u2260', x, y, { px, family: MONO, color: C.red, a: a * (1 - agree), align: 'center', weight: 700 });
+}
+// a dashed line whose dashes run from its first point to its second
+function vwSight(ctx, p, q, col, a, time, dir = 1) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.strokeStyle = hexA(col, a); ctx.lineWidth = 2.5; ctx.setLineDash([9, 9]); ctx.lineDashOffset = -dir * time * 26; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.restore();
+}
+const VW_WAYS = {
+  // A: two windows onto one thing. The thing is in the middle, in neither; each has a window over it that shows the thing as it sees it.
+  windows(ctx, t, S) {
+    const a = S.a, cpu = [VW.cpu[0], 520, VW.cpu[2], 290], gpu = [VW.gpu[0], 520, VW.gpu[2], 290], y = 330, thing = [960, y], wc = [cpu[0] + cpu[2] / 2, y], wg = [gpu[0] + gpu[2] / 2, y], stale = S.wrote * (1 - S.got);
+    vwUnit(ctx, cpu, 'CPU', a); vwUnit(ctx, gpu, 'GPU', a); unLink(ctx, cpu[0] + cpu[2], gpu[0], 680, a, t);
+    clWire(ctx, wc[0], y + 75, wc[0], cpu[1], C.fg2, 0.5 * a); clWire(ctx, wg[0], y + 75, wg[0], gpu[1], C.fg2, 0.5 * a);
+    vwSight(ctx, [wc[0] + 135, y], [thing[0] - 110, y], C.fg2, 0.8 * a, t, -1); vwSight(ctx, [wg[0] - 135, y], [thing[0] + 110, y], C.fg2, 0.8 * a * lerp(1, 0.35, stale), t, -1);
+    vwPanel(ctx, wc[0], y, 'CPU\u2019s view', S.cpu, a, S.cpuLit); vwPanel(ctx, wg[0], y, 'GPU\u2019s view', S.gpu, a, S.gpuLit, stale);
+    vwList(ctx, thing[0], thing[1], S.carry >= 0.5 ? VW.now : VW.old, a, flash(t, (VW.mark[2] + VW.mark[3]) / 2, 1), 1.25);   // what the CPU wrote gets to the thing, and from there into the GPU's view
+    if (S.carry > 0 && S.carry < 1) { const u = S.carry < 0.5 ? S.carry * 2 : S.carry * 2 - 1, from = S.carry < 0.5 ? wc : thing, to = S.carry < 0.5 ? thing : wg; vwList(ctx, lerp(from[0], to[0], smooth(u)), y - 96 * Math.sin(Math.PI * u), VW.now, a * Math.sin(Math.PI * u) ** 0.5, 0, 0.8); }
+    vwSign(ctx, 960, y + 130, S.agree, a);
+  },
+  // B: two address spaces. Each has its own, a long row of addresses; the same thing is in both, at an address of its own in each.
+  spaces(ctx, t, S) {
+    const a = S.a, n = 17, cw = 42, ch = 50, x0 = 960 - (n * cw) / 2, yc = 330, yg = 760, ic = 3, ig = 11;
+    vwUnit(ctx, VW.cpu, 'CPU', a); vwUnit(ctx, VW.gpu, 'GPU', a);
+    const strip = (y, name, at, list, lit, stale, addr, up) => {
+      wText(ctx, name, up ? x0 + n * cw : x0, y + (up ? -ch / 2 - 26 : ch / 2 + 26), { px: 22, family: MONO, color: C.fg2, a, align: up ? 'right' : 'left' });   // its name at the end away from the thing's address
+      for (let i = 0; i < n; i++) drawCell(ctx, x0 + (i + 0.5) * cw, y, cw, ch, { a: 0.8 * a, wall: C.muted });
+      const r = [x0 + at * cw, y - ch / 2, 3 * cw, ch]; clList(ctx, r, a, list, { lit });
+      if (stale > 0.003) { ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.red, stale * a); rr(ctx, r[0] - 8, r[1] - 8, r[2] + 16, r[3] + 16, 10); ctx.stroke(); }
+      wText(ctx, addr, r[0] + r[2] / 2, y + (up ? -ch / 2 - 26 : ch / 2 + 26), { px: 20, family: MONO, color: C.accent, a, align: 'center' });
+      return r;
+    };
+    const rc = strip(yc, 'CPU address space', ic, S.cpu, S.cpuLit, 0, '0x7f3a\u2026', true), rg = strip(yg, 'GPU address space', ig, S.gpu, S.gpuLit, S.wrote * (1 - S.got), '0x0001\u2026', false);
+    clWire(ctx, VW.cpu[0] + VW.cpu[2] / 2, VW.cpu[1], VW.cpu[0] + VW.cpu[2] / 2, yc, C.fg2, 0.5 * a); clWire(ctx, VW.cpu[0] + VW.cpu[2] / 2, yc, x0, yc, C.fg2, 0.5 * a);
+    clWire(ctx, VW.gpu[0] + VW.gpu[2] / 2, VW.gpu[1] + VW.gpu[3], VW.gpu[0] + VW.gpu[2] / 2, yg, C.fg2, 0.5 * a); clWire(ctx, VW.gpu[0] + VW.gpu[2] / 2, yg, x0 + n * cw, yg, C.fg2, 0.5 * a);
+    // the same thing, at both: a band from the one range to the other
+    ctx.beginPath(); ctx.moveTo(rc[0], rc[1] + rc[3] + 8); ctx.lineTo(rc[0] + rc[2], rc[1] + rc[3] + 8); ctx.lineTo(rg[0] + rg[2], rg[1] - 8); ctx.lineTo(rg[0], rg[1] - 8); ctx.closePath();
+    ctx.fillStyle = hexA(C.accent, 0.1 * a); ctx.fill(); ctx.save(); ctx.setLineDash([8, 8]); ctx.lineDashOffset = -t * 20; ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.accent, 0.6 * a); ctx.stroke(); ctx.restore();
+    const mid = [(rc[0] + rc[2] / 2 + rg[0] + rg[2] / 2) / 2, (yc + yg) / 2];
+    wText(ctx, 'the same thing', mid[0] + 130, mid[1], { px: 24, color: C.fg2, a });
+    if (S.carry > 0 && S.carry < 1) { const u = smooth(S.carry); vwList(ctx, lerp(rc[0] + rc[2] / 2, rg[0] + rg[2] / 2, u), lerp(yc, yg, u), VW.now, a * Math.sin(Math.PI * S.carry) ** 0.5, 0, 0.84); }
+    else vwSign(ctx, mid[0], mid[1], S.agree, a, 54);
+  },
+  // C: each looks at it. The thing is in the middle; each has an eye on it, and what it sees shows on a screen in its own box: its view.
+  looks(ctx, t, S) {
+    const a = S.a, thing = [960, 330], cpu = [VW.cpu[0], 330, VW.cpu[2], 420], gpu = [VW.gpu[0], 330, VW.gpu[2], 420], stale = S.wrote * (1 - S.got);
+    vwUnit(ctx, cpu, 'CPU', a); vwUnit(ctx, gpu, 'GPU', a); unLink(ctx, cpu[0] + cpu[2], gpu[0], 660, a, t);
+    const eye = (x, y, dir, col, k) => {   // an eye on the box's edge, and what it takes in: a cone to the thing
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(thing[0] - dir * 112, thing[1] - 62); ctx.lineTo(thing[0] - dir * 112, thing[1] + 62); ctx.closePath(); ctx.fillStyle = hexA(col, 0.13 * a * k); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = hexA(col, 0.5 * a * k); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 17, 0, TAU); ctx.fillStyle = hexA(C.paper, a); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.fg, a); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + dir * 5, y, 7, 0, TAU); ctx.fillStyle = hexA(C.fg, a); ctx.fill();
+    };
+    eye(cpu[0] + cpu[2], 470, 1, C.fg2, 1); eye(gpu[0], 470, -1, C.fg2, lerp(1, 0.3, stale));
+    vwList(ctx, thing[0], thing[1], S.wrote > 0.5 ? VW.now : VW.old, a, S.cpuLit, 1.3);
+    vwPanel(ctx, cpu[0] + cpu[2] / 2, 640, 'CPU\u2019s view', S.cpu, a, S.cpuLit); vwPanel(ctx, gpu[0] + gpu[2] / 2, 640, 'GPU\u2019s view', S.gpu, a, S.gpuLit, stale);
+    if (S.carry > 0 && S.carry < 1) { const u = smooth(S.carry); vwList(ctx, lerp(thing[0], gpu[0] + gpu[2] / 2, u), lerp(thing[1], 676, u), VW.now, a * Math.sin(Math.PI * S.carry) ** 0.5, 0, 0.84); }
+    vwSign(ctx, 960, 490, S.agree, a);
+  },
+  // D: only the two views. No third thing anywhere: each has its view in its own box, and they agree or they do not; what one writes has to be carried to the other.
+  pair(ctx, t, S) {
+    const a = S.a, cpu = [VW.cpu[0], 380, VW.cpu[2], 360], gpu = [VW.gpu[0], 380, VW.gpu[2], 360], y = 620, stale = S.wrote * (1 - S.got);
+    vwUnit(ctx, cpu, 'CPU', a); vwUnit(ctx, gpu, 'GPU', a); unLink(ctx, cpu[0] + cpu[2], gpu[0], y, a, t);
+    vwPanel(ctx, cpu[0] + cpu[2] / 2, y, 'CPU\u2019s view', S.cpu, a, S.cpuLit); vwPanel(ctx, gpu[0] + gpu[2] / 2, y, 'GPU\u2019s view', S.gpu, a, S.gpuLit, stale);
+    if (S.carry > 0 && S.carry < 1) { const u = smooth(S.carry); vwList(ctx, lerp(cpu[0] + cpu[2] / 2, gpu[0] + gpu[2] / 2, u), y + 21 - 120 * Math.sin(Math.PI * u), VW.now, a * Math.sin(Math.PI * S.carry) ** 0.5, 0, 0.84); }
+    else vwSign(ctx, 960, y - 150, S.agree, a, 72);
+  },
+};
+function drawViews(ctx, t, kind) { VW_WAYS[kind](ctx, t, vwNow(t)); }
+const vwMoments = () => VW.mark;
+defWay('w-view', 'two windows onto one thing', VW.T, (ctx, t) => drawViews(ctx, t, 'windows'), vwMoments);
+defWay('w-view', 'two address spaces, the same thing in both', VW.T, (ctx, t) => drawViews(ctx, t, 'spaces'), vwMoments);
+defWay('w-view', 'each looks at it: what it sees is its view', VW.T, (ctx, t) => drawViews(ctx, t, 'looks'), vwMoments);
+defWay('w-view', 'only the two views, and whether they agree', VW.T, (ctx, t) => drawViews(ctx, t, 'pair'), vwMoments);
+
 // ---------- the parts of the transparency section, in the order of the flow; and, last in each, what was built before ----------
 const WAY_PARTS = [['w-order', 'Why order matters'], ['w-pixel', 'Order per pixel'], ['w-buffer', 'An array per pixel'], ['w-threads', 'Fragments are threads'], ['w-race', 'Race and lock']];
 defWay('w-order', 'the same scene in three orders (as built)', blPlan(WAY_BLEND).T, (ctx, t) => drawBlend(ctx, t, WAY_BLEND));
@@ -3856,6 +4024,57 @@ function thDraw(ctx, q) {
   ctx.restore();
 }
 
+// ---------- the fix, as code: two cards (script beats 59 to 60b) ----------
+// Erfan, 26 Dec: "a card with properly syntax highlighted hlsl and globally coherent with distinct color fades in and
+// pushed the text. (so it's line 1 3 first and then coherent gets added)": lines 1 and 3 of his example
+// (godbolt.devsh.eu/z/brzKK1), a read-write texture and a read-write buffer, and then the keyword on both. "Really
+// simple pseudo code, doesn't have to represent it exactly": the names are shortened. And: "show spirv code turning
+// oploads into vulkan memory model make available visible ones here, don't write valid spirv, just for
+// understandability as if you're working with enums" (godbolt.devsh.eu/z/8eGevx, where the load carries
+// MakePointerVisible|NonPrivatePointer and the store MakePointerAvailable|NonPrivatePointer; the scope it also
+// passes is left out here).
+// A line is a list of tokens, [text, kind]. A token whose kind starts with "add" is what comes in: it fades up in the
+// accent, and what stands after it on its line is pushed along to make room for it.
+const CODE = {
+  px: 30, pitch: 58, pad: [46, 38], tag: 44, w: 1336,
+  col: () => ({ attr: C.dim, type: C.teal, id: C.fg, num: C.lav, punct: C.muted, op: C.teal }),
+  hlsl: [
+    [['[[vk::binding(', 'attr'], ['0', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWTexture2D', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' tex', 'id'], [';', 'punct']],
+    [['[[vk::binding(', 'attr'], ['1', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWStructuredBuffer', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' buf', 'id'], [';', 'punct']],
+  ],
+  spirv: [
+    [['%list', 'id'], [' = ', 'punct'], ['OpLoad ', 'op'], [' %List %ptr ', 'id'], ['  MakePointerVisible', 'add'], [' | NonPrivatePointer', 'addmore']],
+    [['        ', 'punct'], ['OpStore', 'op'], [' %ptr  %list', 'id'], ['  MakePointerAvailable', 'add'], [' | NonPrivatePointer', 'addmore']],
+  ],
+};
+const codeH = (n) => 2 * CODE.pad[1] + CODE.tag + (n - 1) * CODE.pitch + CODE.px;
+// One card, its middle at (cx, cy): the language's name, the lines. p: how far the card is in; add: how far what
+// is added has come (0 to 1; the second line a little after the first).
+function codeCard(ctx, cx, cy, tag, lines, p, add) {
+  if (p <= 0.003) return;
+  const { px, pitch, pad, w } = CODE, h = codeH(lines.length), x = cx - w / 2, y = cy - h / 2, col = CODE.col();
+  ctx.save(); ctx.globalAlpha *= clamp(p, 0, 1); ctx.translate(0, 22 * (1 - smooth(clamp(p, 0, 1))));
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+  rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
+  wText(ctx, tag, x + pad[0], y + pad[1] + 6, { px: 20, family: MONO, color: C.muted, weight: 600 });
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  lines.forEach((line, i) => {
+    const a = clamp(add * 1.25 - i * 0.25, 0, 1), open = smooth(seg(a, 0, 0.6, linear)), show = seg(a, 0.3, 1), ty = y + pad[1] + CODE.tag + i * pitch + px / 2; let tx = x + pad[0];
+    for (const [text, kind] of line) {
+      font(ctx, px, 500, MONO); const wd = ctx.measureText(text).width;
+      if (kind.startsWith('add')) {
+        if (show > 0.003) {
+          const main = kind === 'add', lead = ctx.measureText(text.slice(0, text.length - text.trimStart().length)).width, body = ctx.measureText(text.trim()).width;
+          if (main) { rr(ctx, tx + lead - 8, ty - px * 0.66, body + 16, px * 1.32, 8); ctx.fillStyle = hexA(C.accent, 0.16 * show); ctx.fill(); }   // a distinct colour, and a patch of it behind
+          font(ctx, px, main ? 700 : 500, MONO); ctx.fillStyle = hexA(C.accent, show * (main ? 1 : 0.7)); ctx.fillText(text, tx, ty + 9 * (1 - show));
+        }
+        tx += wd * open;
+      } else { ctx.fillStyle = col[kind]; ctx.fillText(text, tx, ty); tx += wd; }
+    }
+  });
+  ctx.restore();
+}
+
 // ---------- the Lego castle's shaders ----------
 // From Erfan's artifact "MLAB without an interlock" (its version 1798011780-d70a), as they are there, but for the
 // lines marked "added" or "changed": the pieces leaving upwards, the colour behind the model, and an opaque picture.
@@ -4363,6 +4582,10 @@ const PS_DEFAULTS = () => ({
   // drawn over it: focL0, focL1 (an L1 cache), focM (the list in memory); incoh (the words "Incoherent reads and
   // writes" written above)
   exFade: 1, nums: 0, stOn: 0, st: 0, veil: 0, focL0: 0, focL1: 0, focM: 0, incoh: 0,
+  // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
+  // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
+  // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
+  back: 0, code1: 0, coh: 0, code2: 0, vmm: 0, unit: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -4639,12 +4862,23 @@ const BEATS = [
   { n: '58', name: 'aside: what can I do about it?', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 2 });
     tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
-  // the fix, in HLSL and in SPIR-V; then the CPU and the GPU: to build
-  { n: '59', name: 'it is really easy: in HLSL', run: still },
-  { n: '59b', name: 'a globallycoherent keyword', run: still },
-  { n: '60', name: 'with 64-bit GPU pointers', run: still },
-  { n: '60b', name: 'a little hardcore SPIR-V programming', run: still },
-  { n: '61', name: 'not only threads and caches inside the GPU', run: still },
+  // "It's really easy, and most gpu languages give you the tools to do so. for example in hlsl, you add a simple
+  // globally coherent keyword to your texture descriptors": the aside closes, the picture steps back with nothing in
+  // it picked out any more, and the HLSL card comes; then the keyword comes into it and pushes the text (code.js)
+  { n: '59', name: 'it is really easy: in HLSL', run: () => {
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('aside', 0, 1.0); tw('focL0', 0, 0.5); tw('focL1', 0, 0.5); tw('back', 1, 0.8, { delay: 0.3 });
+    return tw('code1', 1, 0.7, { delay: 0.7 }); } },
+  { n: '59b', name: 'a globallycoherent keyword', run: () => tw('coh', 1, 1.5, { ease: linear }) },
+  // "for us who are working with 64-bit gpu pointers, we had to do a little bit of a hardcore spirv programming":
+  // a second card under the first, an OpLoad and an OpStore; then the Vulkan memory model's operands come onto them
+  { n: '60', name: 'with 64-bit GPU pointers', run: () => tw('code2', 1, 0.8) },
+  { n: '60b', name: 'a little hardcore SPIR-V programming', run: () => tw('vmm', 1, 1.5, { ease: linear }) },
+  // "and this doesn't only apply to threads and the caches inside your gpu. (the whole gpu setup shrinks and becomes a
+  // single unit of GPU with the gpu memory in it, the cpu and pcie come from the left side)": the cards and the words
+  // go, the picture gets its colours back and shrinks into the GPU's box (units.js)
+  { n: '61', name: 'not only threads and caches inside the GPU', run: () => {
+    tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7);
+    return tw('unit', 1, 3.0, { ease: linear, delay: 0.45 }); } },
   { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: still },
   // his line of 24 Dec (it was beat 52, then 55), which neither later text has: parked as the last line until he
   // says; nothing changes on the stage
@@ -5003,12 +5237,23 @@ function drawBase(ctx) {
   tqDraw(ctx, { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) * PS.camA });   // camA: after the second aside the camera view does not come back
   if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
-  ctx.save(); if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
+  // beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU": the picture gets small, towards where the
+  // GPU's box is, and goes as what is in that box comes
+  const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu;
+  ctx.save();
+  if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(W / 2, ug[0] + ug[2] / 2, us), lerp(530, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-W / 2, -530); }
+  if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA, in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
+  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
   ctx.restore();
   // "Write above, Incoherent reads and writes"
+  drawUnits(ctx, un, loopT('threads'));
+  // the fix, as code: the picture steps back behind the cards
+  if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
   if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', W / 2, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });
+  const up = smooth(clamp(PS.code2, 0, 1)), gap = 70, h1 = codeH(CODE.hlsl.length), h2 = codeH(CODE.spirv.length), mid = 548;
+  codeCard(ctx, W / 2, lerp(mid, mid - (h2 + gap) / 2, up), 'HLSL', CODE.hlsl, PS.code1, PS.coh);
+  codeCard(ctx, W / 2, mid + (h1 + gap) / 2, 'SPIR-V', CODE.spirv, PS.code2, PS.vmm);
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.
@@ -5273,6 +5518,7 @@ defScene({
 defWaysScene('w-index', 'Numbers in the lists');
 defWaysScene('w-lock', 'The lock');
 defWaysScene('w-cache', 'Cache layout');
+defWaysScene('w-view', 'CPU and GPU views');
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame
