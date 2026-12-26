@@ -54,7 +54,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
     </header>
 
     {youtube ? (
-      <div class="post-cover wrap"><YouTube id={youtube} title={title} /></div>
+      <div class="post-cover wrap"><YouTube id={youtube} title={title} poster={socialImage ?? thumbnail} /></div>
     ) : cover && (
       <div class="post-cover wrap"><div class="frame"><Image src={cover} alt={coverAlt} widths={[800, 1280]} sizes="(max-width: 1164px) calc(100vw - 36px), 1100px" loading="eager" /></div></div>
     )}
