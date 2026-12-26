@@ -1309,3 +1309,28 @@ these are my thumbnails for A/B testing use the second one with disco in the nam
 
 remove blog post from description. I'm working  on it. remove the lego trademark.
 ```
+
+```text
+the description reads like this:
+when a flickering bug leads us to learn more about the gpu memory (same hook line for twitter and linkedin) 
+
+This video follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
+
+What you'll learn here doesn't only apply to transparency. It applies to any algorithm on the GPU in which multiple threads communicate through memory.
+
+For a more formal definition of these concepts, see the Vulkan Memory Model:
+https://docs.vulkan.org/spec/latest/appendices/memorymodel.html
+
+now about the chapters:
+0 is intro
+1:08 the challenge
+3:18 Order-Independant Transparency
+4:55 GPU Threads in Parallel
+5:45 Race Condition and Locks
+7:30 Coherency
+10:25 Ordering and Coherency
+10:40 How do we get coherency
+11:30 CPU<->GPU Transfers
+12:00 More about ordering 
+13:00 Final words
+```

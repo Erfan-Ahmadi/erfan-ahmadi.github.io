@@ -8,10 +8,10 @@ As of 26 Dec, after the final thumbnails.
 
 - [x] Titles for the A/B test (below).
 - [x] Thumbnails for the A/B test: Erfan's own two (below).
-- [ ] Description (below): Erfan is working on it. Still open: the chapters' times from the final cut, and the music credit.
-- [ ] LinkedIn and X: the texts are drafted (below); Erfan picks the clip. The link goes in the first comment or reply.
+- [ ] Description (below): Erfan's text and chapters are in. Still open: the music credit.
+- [ ] LinkedIn and X: the texts are drafted (below), with the description's first line; Erfan picks the clip. The link goes in the first comment or reply.
 - [ ] After the upload: the video's link into this file, the socials' first comment and the blog post.
-- [ ] Blog post: the draft is made (below); the video's id, the chapters and the date go in after the upload, then `draft: true` comes out.
+- [ ] Blog post: the draft is made (below); the chapters wait in it for the video's id; that and the date go in after the upload, then `draft: true` comes out.
 - [ ] Housekeeping: push the local commits (Erfan's word), and a pull request when Erfan asks, so the post reaches the site; the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
 
 ## Titles: settled. Thumbnail text: settled
@@ -77,14 +77,14 @@ The trademark line the LEGO Group suggests stood under it until Erfan took it ou
 
 Sources: https://sources.debian.org/src/ldraw-parts/2502%2Bds-2/CAreadme.txt (a copy of the readme), https://www.ldraw.org/docs-main/licenses/legal-info.html, https://www.ldraw.org/docs-main/licenses/ldraw-org-contributor-agreement.html, https://www.lego.com/legal/notices-and-policies/fair-play
 
-## YouTube description: draft, for Erfan to go through
+## YouTube description
 
-Claude's draft, from the words of the script. The chapters' names are suggestions after the video's own sections (the last video's were Erfan's, from the final cut); their times and the music line wait for the final cut. No blog link in it (Erfan, 26 Dec: "remove blog post from description. I'm working  on it").
+Erfan's text and chapters (26 Dec, in the drafts). Changed in them: capital letters, "Independant", "the GPU memory" to "GPU memory", a question mark, and `CPU<->GPU`, since YouTube takes no `<` or `>` in a description. The chapters keep YouTube's rules: the first at 0:00, in order, none shorter than ten seconds. The credit is the one the parts' license asks for.
 
 ```text
-Recently at work, our translucent objects started flickering. It looked like a classic race condition, so we added a lock. The flickering stayed.
+When a flickering bug leads us to learn more about GPU memory
 
-The reason was surprising: it had to do with how the algorithm interacts with GPU memory. This video follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
+This video follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
 
 What you'll learn here doesn't only apply to transparency. It applies to any algorithm on the GPU in which multiple threads communicate through memory.
 
@@ -92,20 +92,17 @@ For a more formal definition of these concepts, see the Vulkan Memory Model:
 https://docs.vulkan.org/spec/latest/appendices/memorymodel.html
 
 Chapters
-0:00 Intro & Motivation
-TODO Transparency & Sorting
-TODO When Sorting Fails
-TODO A List Per Pixel
-TODO Pixels Become Threads
-TODO The Race Condition
-TODO Adding a Lock
-TODO But Why Does It Still Flicker?
-TODO Caches
-TODO Coherency
-TODO Ordering & Coherency
-TODO The Fix
-TODO Beyond the GPU
-TODO Wrap up
+0:00 Intro
+1:08 The Challenge
+3:18 Order-Independent Transparency
+4:55 GPU Threads in Parallel
+5:45 Race Condition and Locks
+7:30 Coherency
+10:25 Ordering and Coherency
+10:40 How Do We Get Coherency?
+11:30 CPU ⇄ GPU Transfers
+12:00 More About Ordering
+13:00 Final Words
 
 Credits
 The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
@@ -116,16 +113,16 @@ Links that could go under the Vulkan one, if wanted (checked 26 Dec): the SPIR-V
 
 ## LinkedIn, X and the clip
 
-Drafts, from the script's own lines, in the manner of the last video's. The link goes in the first comment or reply, not in the post.
+Drafts: the description's first line (Erfan: "same hook line for twitter and linkedin"), then its own words. The link goes in the first comment or reply, not in the post.
 
 LinkedIn, with the clip attached:
 
 ```text
-Recently at work, our translucent objects were constantly flickering.
+When a flickering bug leads us to learn more about GPU memory
 
-It looked like a classic race condition, so we added a lock around it. It still flickered.
+I made a video that follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
 
-The reason was surprising: it had to do with how the algorithm interacts with GPU memory. So I made a video about how to think about GPU memory when you write GPU programs.
+What you'll learn there doesn't only apply to transparency. It applies to any algorithm on the GPU in which multiple threads communicate through memory.
 
 Full video in the first comment.
 ```
@@ -135,21 +132,21 @@ First comment: `VIDEO LINK`
 X, with the same clip:
 
 ```text
-Our translucent objects were constantly flickering. It looked like a classic race condition, so we added a lock.
+When a flickering bug leads us to learn more about GPU memory
 
-It still flickered.
-
-The reason was surprising, so I made a video about it: how to think about GPU memory.
+I made a video that follows that bug, from order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
 ```
 
 Reply to it with: `Full video: VIDEO LINK`
 
-The clip, a suggestion: from "You might say here: 'This is nothing new...'" (beat 40) to "But why?" (beat 45b). It has the race, the lock, and the flickering that stays, and it stops on the question the video answers. Erfan picks.
+An idea for a second line in both, since the clip shows exactly that: "We added a lock. It still flickered."
+
+The clip, a suggestion: from "You might say here: 'This is nothing new...'" (beat 40) to "But why?" (beat 45b). It has the race, the lock, and the flickering that stays, and it stops on the question the video answers. By the chapters it is inside "Race Condition and Locks" and ends around 7:30. Erfan picks.
 
 ## The blog post
 
-`src/content/posts/2026-12-26-how-to-think-about-gpu-memory/index.mdx`, a draft, as the last video's began: the description's three paragraphs, the Vulkan Memory Model link and the LDraw credit, with thumbnail B on the card, the player and link previews. Choices of Claude's, to overrule: the title is the first of the two (the more descriptive one), and the address `/blog/how-to-think-about-gpu-memory/`, which cannot change once the post is out.
+`src/content/posts/2026-12-26-how-to-think-about-gpu-memory/index.mdx`, a draft, as the last video's began: the description's text (its first line is the post's own description), the Vulkan Memory Model link, the chapters (commented out until there is an id) and the LDraw credit, with thumbnail B on the card, the player and link previews. Choices of Claude's, to overrule: the title is the first of the two (the more descriptive one), and the address `/blog/how-to-think-about-gpu-memory/`, which cannot change once the post is out.
 
-After the upload: put the id into `youtube:`, the chapters under a heading like the last video's post, the day's date into `date:` and the folder's name, and take `draft: true` out.
+After the upload: put the id into `youtube:` and into the chapters' links in place of `VIDEO_ID`, take the comment marks off the chapters, put the day's date into `date:` and the folder's name, and take `draft: true` out.
 
 The site's players show the post's own picture since this post (`src/components/YouTube.astro`): YouTube's would switch between A and B while the test runs.
