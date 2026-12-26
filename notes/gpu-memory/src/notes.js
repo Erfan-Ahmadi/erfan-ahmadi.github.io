@@ -15,7 +15,7 @@ function notesData() {   // each heading's beats as indices into BEATS, and its 
   if (notesGroups) return notesGroups;
   const idx = (n) => BEATS.findIndex((b) => b.n === n);
   notesGroups = SCRIPT_NOTES.map((g) => {
-    const cut = g.lines.join('\n\n').split(/\[(\d+[a-z]?)\]/), segs = [{ n: g.start, text: cut[0] }];
+    const cut = g.lines.join('\n\n').split(/\[(\d+[a-z]?\d?)\]/), segs = [{ n: g.start, text: cut[0] }];
     for (let i = 1; i < cut.length; i += 2) segs.push({ n: cut[i], text: cut[i + 1] || '' });
     return { ...g, i0: idx(g.start), i1: idx(g.end), segs: segs.map((s) => ({ ...s, i: idx(s.n) })) };
   });

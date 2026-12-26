@@ -724,3 +724,12 @@ I like up to 50
 ```text
 btw when the caches appear and everythinig I still want the camera thing on the left just like 44. after 45
 ```
+
+## The example, his version of the telling; the pending write, narrowed down (26 Dec)
+
+```text
+about the ideas in 21 I like the spinning and the dot thing, we're getting closer. let's do more visualizations and remove the other 2, also I don't want to wait to see that, just do the part about the animation we're iterating on. about the text.
+I like the A version A LOT, I still have improvements but it goes slower and step by step which is really nice. (also make sure the threads running is in highlight and others are faded out.
+
+[51] Blue goes first. It asks for the list, [51b] and the list comes up from memory into blue's cache. [51c] Blue adds itself, [51d] and writes the list back. But a write doesn't go straight to memory: it lands in the cache first. [51e] So right now there are two versions of our list. The one in blue's cache has blue in it. The one in memory is still empty (have animations for highlighting the two when I point to them). And before the cache gets around to writing its version down to memory, the next thread runs. [51f] Pink asks for the list. and memory hands over the empty one. [51g] Pink adds itself and finishes. [51h] Then yellow. Yellow sits in the same unit as pink, so they share a cache, and yellow finds pink's list right there. [51i] It adds itself. [51j] In the end the caches write back: blue's list reaches memory, [51k] and the other one lands on top of it. What's left is a list with only yellow and pink. Blue is gone.
+```

@@ -74,6 +74,9 @@ const PS_DEFAULTS = () => ({
   // drawn over it: focL0, focL1 (an L1 cache), focM (the list in memory); incoh (the words "Incoherent reads and
   // writes" written above)
   exFade: 1, nums: 0, stOn: 0, st: 0, veil: 0, focL0: 0, focL1: 0, focM: 0, incoh: 0,
+  // in the example, at "two versions of our list": both (the list in blue's cache and the list in memory picked out
+  // together), then hlC and hlM (he points at one: the list in blue's cache, the list in memory)
+  both: 0, hlC: 0, hlM: 0,
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
   // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
@@ -322,18 +325,26 @@ const BEATS = [
   // "let's see where things go wrong": the example starts from an empty list and caches with nothing in them, so the
   // colours and the copies go here
   { n: '50', name: 'where things go wrong', run: async () => { tw('copyA', 0, 0.6); await tw('full', 0, 0.6); Object.assign(PS, { exOn: 1, ex: 0 }); } },
-  // the example, a press a step (exampleRun); the two writes back to memory at its end are a press each
-  { n: '51', name: 'blue reads the list', run: () => tw('ex', 1, EX.dur[0], { ease: linear }) },
-  { n: '51b', name: 'the list is brought into the cache', run: () => tw('ex', 2, EX.dur[1], { ease: linear }) },
-  { n: '51c', name: 'it inserts blue', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
-  { n: '51d', name: 'and writes it back to the cache', run: () => tw('ex', 4, EX.dur[3], { ease: linear }) },
-  { n: '51e', name: 'before the write is back in memory, the next thread runs', run: () => tw('ex', 5, EX.dur[4], { ease: linear }) },
-  { n: '51f', name: 'reads the stale value', run: () => tw('ex', 6, EX.dur[5], { ease: linear }) },
-  { n: '51g', name: 'inserts pink and finishes', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
-  { n: '51h', name: 'yellow shares pink\u2019s cache: it reads the list', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
-  { n: '51i', name: 'inserts yellow', run: () => tw('ex', 9, EX.dur[8], { ease: linear }) },
-  { n: '51j', name: 'blue\u2019s write gets to memory', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
-  { n: '51k', name: 'the other cache\u2019s write lands over it: only yellow and pink', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
+  // the example, a press a step (exampleRun), in Erfan's telling of 26 Dec ("Blue goes first. It asks for the list
+  // ..."); the two writes back to memory at its end are a press each. At "two versions of our list" he points to
+  // them: "The one in blue's cache has blue in it. The one in memory is still empty (have animations for highlighting
+  // the two when I point to them)": a press for the two together, then one each (51e2, 51e3), and then the sentence
+  // goes on (51e4). A list that is pointed at grows a little, glows and sends out ripples (thDraw); a dashed frame
+  // round it, as at 47, ran through the cache's name
+  { n: '51', name: 'blue goes first: it asks for the list', run: () => tw('ex', 1, EX.dur[0], { ease: linear }) },
+  { n: '51b', name: 'the list comes up from memory into blue\u2019s cache', run: () => tw('ex', 2, EX.dur[1], { ease: linear }) },
+  { n: '51c', name: 'blue adds itself', run: () => tw('ex', 3, EX.dur[2], { ease: linear }) },
+  { n: '51d', name: 'and writes the list back: it lands in the cache first', run: () => tw('ex', 4, EX.dur[3], { ease: linear }) },
+  { n: '51e', name: 'two versions of our list', run: () => tw('both', 1, 1.0, { ease: linear }) },
+  { n: '51e2', name: 'the one in blue\u2019s cache has blue in it', run: () => { loopStart('point'); tw('both', 0, 0.4, { delay: 0.2 }); return tw('hlC', 1, 0.4); } },
+  { n: '51e3', name: 'the one in memory is still empty', run: () => { loopStart('point'); tw('hlC', 0, 0.4); return tw('hlM', 1, 0.4); } },
+  { n: '51e4', name: 'before the cache writes it down to memory, the next thread runs', run: () => { tw('hlM', 0, 0.4); return tw('ex', 5, EX.dur[4], { ease: linear }); } },
+  { n: '51f', name: 'pink asks for the list: memory hands over the empty one', run: () => tw('ex', 6, EX.dur[5], { ease: linear }) },
+  { n: '51g', name: 'pink adds itself and finishes', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
+  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
+  { n: '51i', name: 'it adds itself', run: () => tw('ex', 9, EX.dur[8], { ease: linear }) },
+  { n: '51j', name: 'the caches write back: blue\u2019s list reaches memory', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
+  { n: '51k', name: 'the other one lands on top of it: only yellow and pink; blue is gone', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
   // (beat 52, the line about the CPU, is the last one now, 62; the numbers 52, 54 and 55 are not used again)
   // 26 Dec: "53 when I say run in order, show numbers and highlight the threads one at a time." His line starts a
   // sentence earlier ("I hope by now you've seen where things went wrong"): at that press the lists go back to the
@@ -605,22 +616,30 @@ function lockRun(steps, o = {}) {
 // end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
 // Blue's write stays in its cache until the last step: it was first drawn creeping towards memory from the moment
 // the next thread ran, and Erfan did not want that ("I don't like the slow movement to the gpu of the blue list").
-const EX = { pend: 'neq', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
+const EX = { pend: 'spin', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
+EX.own = EX.pend;   // the page's own way of marking the write that is not in memory yet (the bench can put another into the video: the HUD then names it)
 EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
 const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
-// pend: how the write that is not in memory yet is shown from the moment blue has stored (Erfan, 26 Dec: "I don't know
-// what's wrong but feels off and not that understandable. like when the write isn't making it all the way back to
-// gpu memory ... I may need to show something regarding this"). Four ways, side by side on the bench (ways-pend.js):
-// 'neq' (the video's: the cache and memory are picked out, a "not equal" between them, which stays on the line),
-// 'gate' (the write sets off and waits in the lane, behind a bar), 'tags' (memory's list is marked stale), 'spin' (a
-// spinner on the way out of the cache).
+// pend: how the write that is not in memory yet is shown, from where the telling gets to it (51e4: "before the cache
+// gets around to writing its version down to memory") until that write sets off or lands. Erfan, 26 Dec: "I don't
+// know what's wrong but feels off and not that understandable. like when the write isn't making it all the way back
+// to gpu memory ... I may need to show something regarding this"; then, of the first four ways: "I like the spinning
+// and the dot thing, we're getting closer. let's do more visualizations and remove the other 2" (a "not equal"
+// between the two lists, and a "stale" tag on memory's, went). Six ways now, side by side on the bench (ways-pend.js):
+// 'spin' (a spinner on the way out of the cache; the video's, for now), 'gate' (the write sets off and waits in the
+// lane behind a bar, three dots beyond it), 'dots' (the three dots alone, on the line to memory), 'ring' (a ring that
+// fills: the cache writes back when it is full), 'badge' (a spinner on the corner of the list in the cache, as on a
+// file that is still being synced), 'dirty' (a dot on that corner, as on an editor's tab with unsaved changes).
 function exampleRun(e, fade = 1, pend = EX.pend) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.05, down = 0.45) => seg(e, at - up, at) * (1 - seg(e, at, at + down));
   // how far each is on its card (0 to 3: read, inserted, stored). Pink and yellow each insert and store in one press
   const prog = [st(1) + st(2) + st(3), seg(st(7), 0.3, 1, linear) + 2 * st(8), seg(st(5), 0.22, 1, linear) + 2 * st(6)];
   const snap = [[], [2], []], hit = [false, true, false];   // what each read (yellow: pink's list, out of the cache they share), and whether its cache had the list
-  const inside = [seg(e, 0, 0.15) * (1 - seg(e, 3.88, 4)), seg(e, 7, 7.12) * (1 - seg(e, 8.94, 9)), seg(e, 4.62, 4.9) * (1 - seg(e, 6.94, 7))], any = Math.max(...inside);   // pink takes the lock in the later part of its press: first what blue's store left behind is looked at
+  const inside = [seg(e, 0, 0.15) * (1 - seg(e, 3.88, 4)), seg(e, 7, 7.12) * (1 - seg(e, 8.94, 9)), seg(e, 4.62, 4.9) * (1 - seg(e, 6.94, 7))];   // pink takes the lock in the later part of its press: first what blue's store left behind is looked at
   const released = [seg(e, 3.88, 4), seg(e, 8.94, 9), seg(e, 6.94, 7)].map((v) => v * fade);
+  // "make sure the threads running is in highlight and others are faded out": the thread that is running, or was the
+  // last to, stands out, and it does until the next one runs; at the end, while the caches write back, none does
+  const on = [seg(e, 0, 0.15) * (1 - seg(e, 4.62, 4.9)), seg(e, 7, 7.12) * (1 - seg(e, 9, 9.12)), seg(e, 4.62, 4.9) * (1 - seg(e, 7, 7.12))], some = seg(e, 0, 0.15);
   const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [e > 0.1 && e <= 1, e > 7.06 && e < 7.31, e > 5 && e < 5.23];   // at its first line already while its read asks its way down
   const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p))), lockLine = [null, null, e > 4.62 && e <= 5 ? 'b' : null];   // "the next thread runs": pink is at the lock's first line
   // a read asks its way down: blue's and pink's by their caches, which do not have the list, on to memory; yellow's finds it in the cache
@@ -637,13 +656,12 @@ function exampleRun(e, fade = 1, pend = EX.pend) {
   const mem = e < 9.75 ? [] : e < 10.75 ? [0] : [1, 2];
   const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.75, 0.04, 0.9), fl(10.75, 0.04, 0.9));
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
-  // the write that is not in memory yet: there from blue's store until its write sets off (or lands, or, for the mark on memory, until the last write lands)
-  const pEnd = { neq: 9.72, gate: 9.05, spin: 9.05, tags: 10.72 }[pend] || 0;
-  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, pEnd - 0.05, pEnd)) * fade, park: smooth(seg(e, 4.05, 4.5, linear)) } : null;
-  const focus = pend === 'neq' ? { veil: seg(e, 4.05, 4.25) * (1 - seg(e, 4.42, 4.62)) * fade } : null;   // for a moment only those two lists keep their colour
-  const sm = [0, bump(e, 7.0, 0.95) * fade];   // "it shares the same cache as pink": the box the two are in lights up
-  return { prog, snap, mem: [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
-    ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, pend: pd, focus, sm, a: fade } };
+  // the write that is not in memory yet: its mark is there until that write sets off (or, for a mark on the list in the cache, until it lands)
+  const pEnd = { spin: 9.05, gate: 9.05, dots: 9.05, ring: 9.05, badge: 9.72, dirty: 9.72 }[pend] || 0;
+  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, pEnd - 0.05, pEnd)) * fade, park: smooth(seg(e, 4.05, 4.5, linear)), fill: seg(e, 4.05, 9, linear) } : null;   // fill: how full the ring is (full when the write sets off)
+  const sm = [0, bump(e, 7.0, 0.95) * fade];   // "Yellow sits in the same unit as pink, so they share a cache": the box the two are in lights up
+  return { prog, snap, mem: [], dim: on.map((v) => 1 - 0.55 * (some - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
+    ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, pend: pd, sm, a: fade } };
 }
 // The other side of the coin (beats 56 to 56c; Erfan, 26 Dec): "it's not always about writes making it in time.
 // sometimes the gpu memory has a completely valid and updated value. but instead of reading that, the thread reads
@@ -656,7 +674,8 @@ function staleRun(e, fade = 1) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.03, down = 0.3) => seg(e, at - up, at) * (1 - seg(e, at, at + down)), c = st(0), u = st(1), v = st(2);
   const up = [0, 1].map((k) => ({ k, list: [], u: smooth(seg(c, 0.08, 0.84, linear)), a: 1, straight: true })).filter((m) => m.u > 0 && m.u < 1), has = [0, 1].map(() => seg(c, 0.78, 0.92));   // both at once, straight into place, as at 49b
   const prog = [seg(u, 0.07, 0.25, linear) + seg(u, 0.25, 0.48, linear) + seg(u, 0.48, 0.7, linear), 0, seg(v, 0.32, 1, linear)], snap = [[], [], []], hit = [true, false, true];
-  const inside = [seg(u, 0, 0.04) * (1 - seg(u, 0.68, 0.72)), 0, seg(v, 0, 0.1)], any = Math.max(...inside), released = [seg(u, 0.68, 0.72) * fade, 0, 0];
+  const inside = [seg(u, 0, 0.04) * (1 - seg(u, 0.68, 0.72)), 0, seg(v, 0, 0.1)], released = [seg(u, 0.68, 0.72) * fade, 0, 0];
+  const on = [seg(u, 0, 0.04) * (1 - seg(v, 0, 0.1)), 0, seg(v, 0, 0.1)], some = seg(u, 0, 0.04);   // as in the example: the thread that is running stands out until the next one runs
   const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [u > 0.01 && u <= 0.07, false, v > 0.06 && prog[2] <= 0.003];
   const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p)));
   // both reads stop at the cache: the list is there
@@ -665,7 +684,7 @@ function staleRun(e, fade = 1) {
   const wb = []; if (u > 0.72 && u < 0.94) wb.push({ k: 0, list: [0], u: smooth(seg(u, 0.72, 0.94, linear)), a: seg(u, 0.72, 0.75) });   // blue's write, straight on to memory
   const mem = e < 1.94 ? [] : [0], memLit = seg(e, 1.92, 1.94) * (1 - 0.55 * seg(e, 2, 2.4));   // memory has it: valid and updated
   const l1Lit = [Math.max(seg(e, 1.06, 1.07) * (1 - seg(e, 1.1, 1.25)), fl(1.678, 0.02, 0.2)), seg(e, 2.29, 2.3) * (1 - 0.5 * seg(e, 2.5, 3))];   // pink's cache: what it read from
-  return { prog, snap, mem: [], dim: inside.map((w) => 1 - 0.55 * (any - w)), inside, released, lockLine: [null, null, null], trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
+  return { prog, snap, mem: [], dim: on.map((w) => 1 - 0.55 * (some - w)), inside, released, lockLine: [null, null, null], trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A: has, l1Lit: l1Lit.map((w) => w * fade), hit, req, wb, up, a: fade } };
 }
 // where the example is now: a press a step; or (beat 53b) the threads numbered one after another, each highlighted
@@ -755,7 +774,7 @@ function drawBase(ctx) {
   if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(cx0, ug[0] + ug[2] / 2, us), lerp(UN.mid, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
+  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [PS.hlC, PS.hlM], hlT: loopT('point') });
   ctx.restore();
   // "Write above, Incoherent reads and writes"
   drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));

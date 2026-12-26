@@ -109,7 +109,7 @@ function hudTick() {
   const el = $('hud'), on = PRES.on && PRES.hud && !RENDER.on && PRES.beat >= 0;
   if (el.hidden === on) el.hidden = !on;
   if (!on) return;
-  const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), acc = C.accent === ACCENT0 ? '' : ` · accent: ${accentName()} ${C.accent}`, sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}|${acc}`;
+  const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), acc = (C.accent === ACCENT0 ? '' : ` · accent: ${accentName()} ${C.accent}`) + (EX.pend === EX.own ? '' : ` · pending write: ${EX.pend}`), sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}|${acc}`;
   if (sig === hudSig) return; hudSig = sig;
   el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}${acc}</span>`;
 }

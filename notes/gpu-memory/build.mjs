@@ -21,7 +21,7 @@ const SCRIPT_NOTES = [];
   for (const line of fs.readFileSync(path.join(here, 'script.md'), 'utf8').split('\n')) {
     if (/^## Not in the script/.test(line)) break;   // from here on: ideas and versions to compare, not the script
     if (/^## /.test(line)) { part = line.slice(3).trim(); continue; }
-    const h = line.match(/^\*\*(\d+[a-z]?)\.(?:–(\d+[a-z]?)\.)?\*\*/);
+    const h = line.match(/^\*\*(\d+[a-z]?\d?)\.(?:–(\d+[a-z]?\d?)\.)?\*\*/);
     if (h) SCRIPT_NOTES.push({ start: h[1], end: h[2] || h[1], part, lines: [] });
     else if (/^>\s?/.test(line) && SCRIPT_NOTES.length && line.slice(1).trim()) SCRIPT_NOTES[SCRIPT_NOTES.length - 1].lines.push(line.replace(/^>\s?/, '').trim());
   }
@@ -32,9 +32,9 @@ const order = ['engine.js', 'figure.js', 'oit.js', 'scan.js', 'blend.js', 'memor
 const app = order.map((f) => fs.readFileSync(path.join(here, 'src', f), 'utf8')).join('\n').replace("'use strict';\n", () => `'use strict';\nconst SCRIPT_NOTES = ${JSON.stringify(SCRIPT_NOTES)};\n`);
 
 // every beat the page plays has to be in the script, and every press the script marks has to be a beat
-const beats = [...app.matchAll(/\{ n: '(\d+[a-z]?)', name:/g)].map((m) => m[1]);
+const beats = [...app.matchAll(/\{ n: '(\d+[a-z]?\d?)', name:/g)].map((m) => m[1]);
 const marked = new Set();
-for (const n of SCRIPT_NOTES) { marked.add(n.start); for (const m of n.lines.join(' ').matchAll(/\[(\d+[a-z]?)\]/g)) marked.add(m[1]); }
+for (const n of SCRIPT_NOTES) { marked.add(n.start); for (const m of n.lines.join(' ').matchAll(/\[(\d+[a-z]?\d?)\]/g)) marked.add(m[1]); }
 const missing = beats.filter((b) => !marked.has(b)), extra = [...marked].filter((b) => !beats.includes(b));
 if (missing.length) console.warn('beats with no press in script.md: ' + missing.join(', '));
 if (extra.length) console.warn('presses in script.md with no beat on the page: ' + extra.join(', '));

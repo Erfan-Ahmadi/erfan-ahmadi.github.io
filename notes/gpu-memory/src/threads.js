@@ -235,7 +235,7 @@ function thDraw(ctx, q) {
     // the pixel's list, in memory
     wArray(ctx, ax, my, M.cw, M.ch, 3, R.mem.map((e, n) => ({ q: TQ.cols[TH.band[e]], at: n, a: (R.memA ?? 1) * runA })), { a: tierRaw > 0.001 ? 0 : memA * listA, lit: lit * runA, outline: 1, time: q.time });
     // "the whole setup with a bunch of threads (highlight the three threads with a rect around it or something) and the gpu memory (highlight the gpu memory)": a dashed frame round each, its dashes going round
-    const frame = (r, a) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.stroke(); ctx.restore(); };
+    const frame = (r, a, rad = 26) => { if (a <= 0.003) return; ctx.save(); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 30; ctx.lineWidth = 3.5; ctx.strokeStyle = hexA(C.fg, 0.9 * a * memA); rr(ctx, r[0], r[1], r[2], r[3], rad); ctx.stroke(); ctx.restore(); };
     // (one frame, never two: "the dashes rect around the 2 parts only remain briefly when I'm speaking on them and moves to the point I'm talking about next")
     frame(lerpRect([K.cx - 1.5 * K.w - K.gap - 18, top - 18, 3 * K.w + 2 * K.gap + 36, cardH + 36], [M.x - 18, My - 18, M.w + 36, M.h + 16 + 36], smooth(clamp(q.hiAt || 0, 0, 1))), q.hi || 0);
     // the fuller picture: the floor plan's L1 caches (blue has its own, pink and yellow the same one) and memory. The
@@ -245,8 +245,14 @@ function thDraw(ctx, q) {
     let at = null, planS = null; const post = [];   // post: what is drawn after everything, over the focus's veil too
     if (planA > 0.003) {
       const cp = clamp(q.copies || 0, 0, 1), X = R.ex, ea = q.full ?? 1, cA = q.copyA ?? 1;
+      // "have animations for highlighting the two when I point to them": the two versions of the list are picked out
+      // together (q.both: both glow, and a ripple goes out from each, once), then he points at one (q.hl: the list in
+      // blue's cache, the list in memory): it grows a little, glows, and ripples go out from it for as long as it is
+      // pointed at. No dashed frame here: round a list in a cache it ran through the cache's name
+      const both = clamp(q.both || 0, 0, 1), hl = (q.hl || [0, 0]).map((v) => smooth(clamp(v, 0, 1))), breath = 0.86 + 0.14 * Math.sin(q.time * 2.6);
+      const point = [hl[0], 0, hl[1]].map((v, i) => { const b = i === 1 ? 0 : smooth(seg(both, 0, 0.35)); return { glow: Math.max(0.8 * b, v) * breath, k: 1 + 0.05 * Math.max(b, v) + 0.1 * v }; });   // blue's cache, the other cache, memory
       const S = X
-        ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k] })) }
+        ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a, ...point[2] }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k], ...point[k] })) }
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
       planS = S;
       ctx.save(); ctx.translate(0, 14 * (1 - seg(tierRaw, 0.42, 0.72))); at = clPlanCaches(ctx, G, planA, S, 0); ctx.restore();   // the caches come up a little as they appear; memory itself is thMemMorph's
@@ -264,26 +270,39 @@ function thDraw(ctx, q) {
         X.wb.forEach(({ k, list, u, a, park }) => clList(ctx, park ? listAt(clAlong([[xPark, G.lane], [m0[0], G.lane], m0], u)) : clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
         // "it shares the same cache as pink": the box of that SM lights up for a moment
         if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * g); ctx.shadowBlur = 30 * g; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
-        // the write that is not in memory yet (X.pend: the video's way, 'neq', or one of the bench's others)
+        // the write that is not in memory yet (X.pend.kind: the video's way, or one of the bench's others; exampleRun says which there are)
         const pd = X.pend, pa = pd ? planA * pd.a : 0;
         if (pa > 0.003) {
-          if (pd.kind === 'neq') post.push(() => {   // "not equal", on the line between that cache and memory
-            ctx.beginPath(); ctx.arc(xPark, G.lane, 30, 0, TAU); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); vwSign(ctx, xPark, G.lane + 1, 0, pa, 50);
-          });
-          else if (pd.kind === 'gate') {   // it has set off, and waits in the lane behind a bar
+          const sy = G.lane, L0 = at.l1[0];   // sy: where the line out of blue's SM turns into the lane (the lane has room for a mark that can be seen); L0: the list in blue's cache
+          const disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); };
+          const spinner = (x, y, r, w) => { const ang = q.time * 5; ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = w; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(x, y, r, ang, ang + 4.4); ctx.stroke(); ctx.restore(); };
+          const dots = (x, y, gap, r, a) => { for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (i - 1) * gap, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, a * (0.25 + 0.75 * Math.max(0, Math.sin(q.time * 4 - i * 0.9)))); ctx.fill(); } };   // one after the other, towards memory
+          if (pd.kind === 'spin') { disc(c0[0], sy, 27); spinner(c0[0], sy, 18, 5.5); }   // a spinner on the way out of the cache: still being written back
+          else if (pd.kind === 'gate') {   // the write has set off, and waits in the lane behind a bar, three dots beyond it
             clList(ctx, listAt(clAlong([c0, [c0[0], G.lane], [xPark, G.lane]], pd.park)), pa, [0]);
             const bx = xPark + at.mem[2] / 2 + 26, ba = pa * seg(pd.park, 0.6, 1);
             ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.red, ba); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(bx, G.lane - 27); ctx.lineTo(bx, G.lane + 27); ctx.stroke(); ctx.restore();
-            for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(bx + 22 + i * 15, G.lane, 4, 0, TAU); ctx.fillStyle = hexA(C.fg2, ba * (0.3 + 0.7 * Math.max(0, Math.sin(q.time * 4 - i * 0.9)))); ctx.fill(); }   // ... beyond the bar: waiting
-          } else if (pd.kind === 'tags') {   // memory's list is the old one, and says so
-            const tx = at.mem[0] + at.mem[2] + 54, ty = m0[1]; rr(ctx, tx - 38, ty - 14, 76, 28, 14); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.red, pa); ctx.stroke();   // beside the list, clear of what comes and goes over it
-            wText(ctx, 'stale', tx, ty + 1, { px: 17, family: MONO, weight: 600, color: C.red, a: pa, align: 'center' });
-          } else if (pd.kind === 'spin') {   // a spinner on the way out of the cache: still being written back
-            const sy = (G.sm[0][1] + G.sm[0][3] + G.lane) / 2, ang = q.time * 5;
-            ctx.beginPath(); ctx.arc(c0[0], sy, 19, 0, TAU); ctx.fillStyle = hexA(C.bg, pa); ctx.fill();
-            ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 4.5; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(c0[0], sy, 13, ang, ang + 4.4); ctx.stroke(); ctx.restore();
-          }
+            dots(bx + 46, G.lane, 19, 5.5, ba);
+          } else if (pd.kind === 'dots') {   // the three dots alone, on the line, halfway to memory
+            rr(ctx, xPark - 44, G.lane - 17, 88, 34, 17); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); dots(xPark, G.lane, 24, 7, pa);
+          } else if (pd.kind === 'ring') {   // a ring that fills: the cache writes back when it is full
+            const f = clamp(pd.fill, 0, 1), a0 = -Math.PI / 2, a1 = a0 + TAU * f, R0 = 18;
+            disc(c0[0], sy, 27); ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = hexA(C.fg2, 0.28 * pa); ctx.beginPath(); ctx.arc(c0[0], sy, R0, 0, TAU); ctx.stroke();
+            ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(c0[0], sy, R0, a0, Math.max(a1, a0 + 0.06)); ctx.stroke();
+            ctx.beginPath(); ctx.arc(c0[0] + R0 * Math.cos(a1), sy + R0 * Math.sin(a1), 4.2 + 1.8 * Math.sin(q.time * 5), 0, TAU); ctx.fillStyle = hexA(C.fg, pa); ctx.fill(); ctx.restore();   // its head, alive while nothing else moves
+          } else if (pd.kind === 'badge') post.push(() => {   // a spinner on the corner of the list in the cache: as on a file that is still being synced
+            const x = L0[0] + L0[2] + 6, y = L0[1] + L0[3] + 6; disc(x, y, 19); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.accent, 0.55 * pa); ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.stroke(); spinner(x, y, 10, 4);
+          });
+          else if (pd.kind === 'dirty') post.push(() => {   // a dot on the corner of the list in the cache: as on an editor's tab with unsaved changes
+            const x = L0[0] + L0[2] + 4, y = L0[1] - 4, k = 1 + 0.12 * Math.sin(q.time * 3.2); disc(x, y, 16); ctx.beginPath(); ctx.arc(x, y, 10.5 * k, 0, TAU); ctx.fillStyle = hexA(C.fg, pa); ctx.fill();
+          });
         }
+        // the ripples from a list that is pointed at: its frame's shape going outward and fading (u: how far one is)
+        const ripple = (r, u, a) => { if (a <= 0.003 || u <= 0 || u >= 1) return; const m = 4 + 44 * (1 - (1 - u) ** 2); ctx.lineWidth = 1.5 + 3 * (1 - u); ctx.strokeStyle = hexA(C.accent, 0.85 * a * seg(u, 0, 0.1) * (1 - u) ** 1.4); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 7 + m * 0.6); ctx.stroke(); };
+        [[at.l1[0], hl[0], point[0].k], [at.mem, hl[1], point[2].k]].forEach(([r, v, k]) => post.push(() => {
+          ripple(clGrow(r, k), seg(both, 0.15, 1, linear), planA * X.a * (1 - v));   // "two versions": once, from both
+          if (v > 0.003) for (let n = 0; n < 2; n++) ripple(clGrow(r, k), ((q.hlT || 0) / 1.5 + n * 0.5) % 1, planA * X.a * v);   // pointed at: again and again
+        }));
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }
@@ -323,9 +342,9 @@ function thDraw(ctx, q) {
     // "when I say focus on something try to decolor other things as well" (q.veil): everything drawn so far loses its
     // colour and steps back, and what is focused on is drawn again over it, lit: an L1 cache (q.foc[0], q.foc[1]),
     // the list in memory (q.foc[2])
-    const fx = R.ex && R.ex.focus ? R.ex.focus.veil : 0, veil = clamp(Math.max(q.veil || 0, fx), 0, 1);   // fx: the example's own moment of focus, on blue's cache and memory
+    const veil = clamp(q.veil || 0, 0, 1);
     if (veil > 0.003 && at && planS) {
-      const ga = ctx.globalAlpha, f0 = q.foc || [0, 0, 0], foc = [Math.max(f0[0], fx / Math.max(veil, 1e-3)), f0[1], Math.max(f0[2], fx / Math.max(veil, 1e-3))];
+      const ga = ctx.globalAlpha, foc = q.foc || [0, 0, 0];
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = ga * 0.9 * veil; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga * 0.5 * veil; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
