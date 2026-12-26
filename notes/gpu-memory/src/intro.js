@@ -101,6 +101,7 @@ const PS_DEFAULTS = () => ({
   // back into coherency (beats 70 on): vw (the two views' story: 1 the CPU has written, 2 its write has been flushed
   // over), code3 (the card with Vulkan's flush command)
   vw: 0, code3: 0,
+  unOut: 0,   // on the way out of that view (71): the CPU and the GPU get small with the picture, into its card, and give way to it
   // into ordering (beats 71 on): zo (the Ordering card grown to take the stage), ordA (the threads in it), src and
   // srcN (the shader's card, and its memory operations numbered), asm and asmN (the card with what runs, and the
   // numbers crossed over to it in its order) (order.js)
@@ -441,7 +442,10 @@ const BEATS = [
   // His text has no words for the CPU's write: 70c is where the picture needs it.
   { n: '70', name: 'coherency is not just about the caches inside the GPU: into it again', run: async () => {
     tw('hubCastle', 0, 0.45); tw('chk0', 0, 0.4); tw('chk1', 0, 0.4); await tw('hub', 0, 1.3); PS.part = 0; } },
-  { n: '70b', name: 'it also matters when the CPU and the GPU communicate data through PCIe', run: () => { tw('views', 1, 0.8, { delay: 1.1 }); return tw('unit', 1, 1.6); } },
+  // "transition to 70b is too fast": it was 1.6 s for all of it, eased, so most of it went by within a second. Now it
+  // goes at an even pace, a step after the other: the picture gets small in its box (to 1.7 s), the box's own cores and
+  // memory take over while the CPU comes (to 2.6 s), PCIe grows (to 2.8 s), and then the two views come (to 3.6 s)
+  { n: '70b', name: 'it also matters when the CPU and the GPU communicate data through PCIe', run: () => { tw('views', 1, 0.9, { delay: 2.7 }); return tw('unit', 1, 2.8, { ease: linear }); } },
   { n: '70c', name: 'the CPU writes: the GPU\u2019s view is still the old one', run: () => tw('vw', 1, 0.9, { ease: linear }) },
   { n: '70d', name: 'the CPU flushes its data to the GPU', run: () => tw('vw', 2, 1.5, { ease: linear }) },
   { n: '70e', name: 'that is why APIs like Vulkan have explicit flush commands', run: () => tw('code3', 1, 0.7) },
@@ -452,12 +456,20 @@ const BEATS = [
   // order your memory operations happen is the order in which you wrote them in the code. that's not always true...":
   // the threads give way to "some shader pseudo code ... numbered based on the memory operation", and then "on the
   // right we bring the gcn code or some assembly and the numbers and the orders of those memory operation being
-  // changed and swapped" (order.js). The code is a stand-in until his example is here; the beats' names say so.
-  { n: '71', name: 'ordering is not just about a lock: into the Ordering card', run: async () => {
-    tw('code3', 0, 0.4); tw('views', 0, 0.5); tw('unit', 0, 1.0); await tw('hub', 1, 1.2); PS.vw = 0; return tw('zo', 1, 1.1); } },
-  { n: '71b', name: 'you assume your memory operations happen in the order you wrote them (stand-in code)', run: async () => {
+  // changed and swapped" (order.js), with his example: five memory operations, which run as 2, 4, 1, 3, 5.
+  // "transition to 71 is too fast as well, don't know what's going on something feels buggy": it was 2.3 s in which
+  // the CPU went off to the left through the Ordering card coming in from there, the GPU's box opened into the caches
+  // picture while that was on its way to its card, and the Coherency card left again the moment it was whole. Now it
+  // is two plain moves with a rest between them. Out: the whole view, the CPU and the GPU as they stand, gets small
+  // into the Coherency card on the right and gives way there to that card's own picture, while the Ordering card
+  // comes in from the left (PS.unOut; as at 65). The two cards stand for a moment. In: the Ordering card grows to
+  // take the stage, and the Coherency card goes off to the right.
+  { n: '71', name: 'ordering is not just about a lock: out to the two cards, and into the Ordering card', run: async () => {
+    tw('code3', 0, 0.35); PS.unOut = 1; await tw('hub', 1, 1.5); Object.assign(PS, { unit: 0, views: 0, vw: 0, unOut: 0 });
+    await sleep(0.45); return tw('zo', 1, 1.4); } },
+  { n: '71b', name: 'you assume your memory operations happen in the order you wrote them', run: async () => {
     tw('ordA', 0, 0.5); await tw('src', 1, 0.7, { delay: 0.25 }); return tw('srcN', 1, 1.5, { ease: linear }); } },
-  { n: '71c', name: 'that is not always true: what runs, in its order (stand-in code)', run: async () => { await tw('asm', 1, 0.9); return tw('asmN', 1, 2.2, { ease: linear }); } },
+  { n: '71c', name: 'that is not always true: what runs, in its order (2, 4, 1, 3, 5)', run: async () => { await tw('asm', 1, 0.9); return tw('asmN', 1, 2.2, { ease: linear }); } },
 ];
 
 // ---- drawing ----
@@ -838,15 +850,21 @@ function drawBase(ctx) {
   // beat 70b (first built for beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU"): the picture
   // gets small, towards where the GPU's box is, and goes as what is in that box comes
   const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu, cx0 = lerp(TH.card.cx, W / 2, smooth(PS.thMid));   // cx0: where the threads' picture has its middle
-  const hb = hubNow(), pp = hubPicture(hb, us); if (hb) hubBehind(ctx, hb);
+  // beat 71, on the way out (PS.unOut): the CPU and the GPU are not taken apart again. As the picture's place gets
+  // small, into its card (uo, with hb.mv), they get small with it and fade, and the caches picture comes up in that
+  // place as it is on the card
+  const hb = hubNow(), uo = PS.unOut > 0.5 && hb ? hb.mv : 0, pp = hubPicture(hb, uo > 0 ? 0 : us); if (hb) hubBehind(ctx, hb);
   ctx.save();
   if (pp.k !== 1 || pp.tx || pp.ty) { ctx.translate(pp.tx, pp.ty); ctx.scale(pp.k, pp.k); }   // the caches picture: in the middle of the stage under its title, then small on its card
-  if (un > 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
+  if (un > 0 && uo <= 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
+  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
   ctx.restore();
+  ctx.save();
+  if (uo > 0) { const A = hubPicture(null, 0), k = pp.k / A.k; ctx.translate(pp.tx - k * A.tx, pp.ty - k * A.ty); ctx.scale(k, k); ctx.globalAlpha *= 1 - seg(uo, 0.15, 0.6); }   // what stood where the large picture stood, taken along with it
   drawUnits(ctx, un, loopT('threads'), PS.views, 0, vwAt(PS.vw));
+  ctx.restore();
   hubFront(ctx, hb);   // the cards' titles, lines and checks; the castle between them
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }

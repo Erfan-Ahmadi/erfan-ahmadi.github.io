@@ -79,7 +79,7 @@ function drawUnits(ctx, u, time, v = 0, vt = 0, S0 = null) {
   ctx.save(); ctx.translate(UN.c[0], UN.c[1]); ctx.scale(UN.k, UN.k); ctx.translate(-UN.c[0], -UN.c[1]);
   const t = vt % VW.T, S = S0 || vwNow(t), ea = S0 ? 1 : wFade(t, VW.T, 0.5, 0.6);   // ea: on the tab the lists empty for a moment where the story starts over
   unGPU(ctx, g, inA, 0, 1 - seg(v, 0, 0.5));   // its memory is plain cells here: at this size it is no longer about the one list
-  rr(ctx, g[0], g[1], g[2], g[3], 26); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * seg(u, 0.22, 0.5) * (1 - inA)); ctx.stroke();   // first only its outline, round the picture as that gets small; the box itself takes over from it
+  rr(ctx, g[0], g[1], g[2], g[3], 26); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * seg(u, 0.4, 0.58) * (1 - inA)); ctx.stroke();   // first only its outline, round the picture once that is small enough to be inside it; the box itself takes over from it
   const slide = 1 - smooth(seg(u, 0.5, 0.9, linear));
   ctx.save(); ctx.translate(-(c[0] + c[2] + 140) * slide, 0); unCPU(ctx, c, seg(u, 0.5, 0.62), 1 - seg(v, 0, 0.5)); ctx.restore();   // its second row of cores makes room for its view
   unLink(ctx, c[0] + c[2], g[0], UN.y, 1, time, seg(u, 0.84, 1), v > 0.5 && S.pend ? S.pend : 0);

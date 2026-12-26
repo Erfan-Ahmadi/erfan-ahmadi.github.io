@@ -4,28 +4,40 @@
 // which viewer don't need to understand, gets numbered based on the memory operation but on the right we bring the
 // gcn code or some assembly and the numbers and the orders of those memory operation being changed and swapped, the
 // example I'm working on and is incoming".
-// Until his example is here, both cards hold a STAND-IN of Claude's, there to see the animation with: five loads and
-// stores of four pointers, and a made-up assembly (no real instruction set, no real compiler's output) that does them
-// in another order with the same result for this thread, as long as the four pointers are different places. To put
-// his example in: the lines below, a list of tokens each ([text, kind]; kind 'mem' is the word that is the memory
-// operation), and `op`, the operation's number in the order it is written. The right card's lines stand in the order
-// they run; the numbers cross over in that order.
+// The example is his (26 Dec: "use this: five memory operations, all five still there in the assembly, in a different
+// order. Nothing is removed."), and so is the right card's listing ("For the right-hand panel, in your mock's style").
+// That listing is a readable rendering of the real thing, which he sent with it:
+//   What runs (real AMD GPU assembly, setup lines left out)
+//     global_load_dword   v0, v[2:3], off offset:4     ; 2  load  job.input
+//     global_load_dword   v1, v[2:3], off offset:16    ; 4  load  job.runs
+//     s_waitcnt vmcnt(1)
+//     v_add_f32_e32       v0, v0, v0                   ;    x * 2
+//     s_waitcnt vmcnt(0)
+//     v_add_nc_u32_e32    v1, 1, v1                    ;    n + 1
+//     global_store_dword  v[2:3], v4, off              ; 1  store job.status
+//     global_store_dword  v[2:3], v0, off offset:8     ; 3  store job.result
+//     global_store_dword  v[2:3], v1, off offset:16    ; 5  store job.runs
+// "So the order goes from 1, 2, 3, 4, 5 to 2, 4, 1, 3, 5."
+// A line is a list of tokens ([text, kind]; kind 'mem' is what is marked as the memory operation: the place in the
+// source, the instruction in what runs), and `op`, the operation's number in the order it is written. The right
+// card's lines stand in the order they run; the numbers cross over in that order.
 const OPS = {
-  px: 36, pitch: 68, pad: [44, 36], tag: 46, w: 700, gap: 330, top: 320, r: 24,   // a card's type, line pitch, padding, room for its name, width; the room between the two cards, their top, a number's radius
-  src: { tag: 'shader', lines: [
-    { op: 1, t: [['uint', 'type'], [' a = ', 'id'], ['load', 'mem'], ['(', 'punct'], ['ptrA', 'id'], [');', 'punct']] },
-    { op: 2, t: [['uint', 'type'], [' b = ', 'id'], ['load', 'mem'], ['(', 'punct'], ['ptrB', 'id'], [');', 'punct']] },
-    { op: 3, t: [['store', 'mem'], ['(', 'punct'], ['ptrC', 'id'], [', ', 'punct'], ['a + b', 'id'], [');', 'punct']] },
-    { op: 4, t: [['uint', 'type'], [' d = ', 'id'], ['load', 'mem'], ['(', 'punct'], ['ptrD', 'id'], [');', 'punct']] },
-    { op: 5, t: [['store', 'mem'], ['(', 'punct'], ['ptrA', 'id'], [', ', 'punct'], ['d', 'id'], [');', 'punct']] },
+  px: 36, pitch: 68, pad: [44, 36], tag: 46, w: 700, gap: 330, top: 300, r: 24,   // a card's type, line pitch, padding, room for its name, width; the room between the two cards, their top, a number's radius
+  src: { tag: 'source', lines: [   // his spacing kept: the equals signs stand under each other
+    { op: 1, t: [['job.status', 'mem'], [' = ', 'punct'], ['BUSY', 'num'], [';', 'punct']] },
+    { op: 2, t: [['float', 'type'], [' x    ', 'id'], ['= ', 'punct'], ['job.input', 'mem'], [';', 'punct']] },
+    { op: 3, t: [['job.result', 'mem'], [' = ', 'punct'], ['x', 'id'], [' * ', 'punct'], ['2', 'num'], [';', 'punct']] },
+    { op: 4, t: [['int', 'type'], [' n      ', 'id'], ['= ', 'punct'], ['job.runs', 'mem'], [';', 'punct']] },
+    { op: 5, t: [['job.runs', 'mem'], ['   = ', 'punct'], ['n', 'id'], [' + ', 'punct'], ['1', 'num'], [';', 'punct']] },
   ] },
   asm: { tag: 'what runs', lines: [
-    { op: 1, t: [['load', 'mem'], ['   r0', 'id'], [', [', 'punct'], ['ptrA', 'id'], [']', 'punct']] },
-    { op: 4, t: [['load', 'mem'], ['   r3', 'id'], [', [', 'punct'], ['ptrD', 'id'], [']', 'punct']] },
-    { op: 2, t: [['load', 'mem'], ['   r1', 'id'], [', [', 'punct'], ['ptrB', 'id'], [']', 'punct']] },
-    { op: 5, t: [['store', 'mem'], ['  [', 'punct'], ['ptrA', 'id'], ['], ', 'punct'], ['r3', 'id']] },
-    { t: [['add', 'op'], ['    r2', 'id'], [', ', 'punct'], ['r0', 'id'], [', ', 'punct'], ['r1', 'id']] },
-    { op: 3, t: [['store', 'mem'], ['  [', 'punct'], ['ptrC', 'id'], ['], ', 'punct'], ['r2', 'id']] },
+    { op: 2, t: [['load', 'mem'], ['    r0', 'id'], [', [', 'punct'], ['job.input', 'id'], [']', 'punct']] },
+    { op: 4, t: [['load', 'mem'], ['    r1', 'id'], [', [', 'punct'], ['job.runs', 'id'], [']', 'punct']] },
+    { t: [['add', 'op'], ['     r0', 'id'], [', ', 'punct'], ['r0', 'id'], [', ', 'punct'], ['r0', 'id']] },
+    { t: [['add', 'op'], ['     r1', 'id'], [', ', 'punct'], ['r1', 'id'], [', ', 'punct'], ['1', 'num']] },
+    { op: 1, t: [['store', 'mem'], ['   [', 'punct'], ['job.status', 'id'], ['], ', 'punct'], ['BUSY', 'num']] },
+    { op: 3, t: [['store', 'mem'], ['   [', 'punct'], ['job.result', 'id'], ['], ', 'punct'], ['r0', 'id']] },
+    { op: 5, t: [['store', 'mem'], ['   [', 'punct'], ['job.runs', 'id'], ['], ', 'punct'], ['r1', 'id']] },
   ] },
 };
 const opsH = (n) => 2 * OPS.pad[1] + OPS.tag + (n - 1) * OPS.pitch + OPS.px;

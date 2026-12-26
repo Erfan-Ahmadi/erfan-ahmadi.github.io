@@ -891,3 +891,52 @@ and ordering (zoom into ordering) is not just about using a lock or serializing 
 (I need to make this part really interesting, need ideas about what to say exactly, but I know it's something along the lines of "
 sometimes when looking at your code you assume the order your memory operations happen is the order in which you wrote them in the code. that's not always true..." and the visualization is some shader pseudo code which viewer don't need to understand, gets numbered based on the memory operation but on the right we bring the gcn code or some assembly and the numbers and the orders of those memory operation being changed and swapped, the example I'm working on and is incoming)
 ```
+
+````text
+use thisfive memory operations, all five still there in the assembly, in a different order. Nothing is removed.
+Source
+
+```
+job.status = BUSY;        // 1  store
+float x    = job.input;   // 2  load
+job.result = x * 2;       // 3  store
+int n      = job.runs;    // 4  load
+job.runs   = n + 1;       // 5  store
+```
+
+What runs (real AMD GPU assembly, setup lines left out)
+
+```
+global_load_dword   v0, v[2:3], off offset:4     ; 2  load  job.input
+global_load_dword   v1, v[2:3], off offset:16    ; 4  load  job.runs
+s_waitcnt vmcnt(1)
+v_add_f32_e32       v0, v0, v0                   ;    x * 2
+s_waitcnt vmcnt(0)
+v_add_nc_u32_e32    v1, 1, v1                    ;    n + 1
+global_store_dword  v[2:3], v4, off              ; 1  store job.status
+global_store_dword  v[2:3], v0, off offset:8     ; 3  store job.result
+global_store_dword  v[2:3], v1, off offset:16    ; 5  store job.runs
+```
+
+For the right-hand panel, in your mock's style
+
+```
+load    r0, [job.input]       ; 2
+load    r1, [job.runs]        ; 4
+add     r0, r0, r0
+add     r1, r1, 1
+store   [job.status], BUSY    ; 1
+store   [job.result], r0      ; 3
+store   [job.runs], r1        ; 5
+```
+
+So the order goes from 1, 2, 3, 4, 5 to 2, 4, 1, 3, 5.
+````
+
+```text
+transition to 70b is too fast
+```
+
+```text
+transition to 71 is too fast as well, don't know what's going on something feels buggy
+```
