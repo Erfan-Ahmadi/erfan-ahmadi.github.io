@@ -737,3 +737,27 @@ I like the A version A LOT, I still have improvements but it goes slower and ste
 ```text
 I like the dot dot dot but closer to the cache maybe on the vertical line and more dots
 ```
+
+## New directions after 51k: ordering and coherency, two cards (26 Dec)
+
+```text
+ok I writing new directions after 51k. don't hold onto previous animations or even text
+what I want to get to is a view with two vertical cards, on the left ordering, on the right coherency. with small description, under coherency it writes "readers get the latest writes". but it doesn't show up immediately, I'm going to build up to it, and then play with it, go back and forth to other things.
+----
+[help me write these better as well and suggest improvements]
+There is another way where things could go wrong though. when your gpu memory has the latest write by blue. but a closer copy of it exists in the local cache, where the list is empty. here pink reads from it's own stale cache which still gives you the wrong result.
+
+We don't want these sort of problems. where the reader of data reads an older version of it. We want coherency! (first time I'm saying this maybe I need to approach it better, but coherency shows up in the title above). Coherency means each reader always reads the latest value.
+
+So by now you've understood that ordering is only half of the story (ordering comes from the left and now you have the two vertical cards), the other half is about reads SEEING the latest write. It's about coherency. (aside sticky) but how do we get coherency?
+
+It's not that hard! all you have to do is let the gpu know you want your reads and writes to be coherent. 
+for example in hlsl you do that by ...  [fill in blanks]
+or in our scenario where we worked directly with gpu pointers, we had to a little bit of spirv black magic to get our reads and writes to be coherent.
+
+Now that we have both ordering and coherency (green checkmark animation being checked next to the titles)
+we get rid of the flickering  (say something interesting or more funny about getting rid of this ... )
+
+let's first work on the transcript and give me  ideas and then go work on the animations
+---
+```

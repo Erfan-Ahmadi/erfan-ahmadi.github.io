@@ -251,8 +251,8 @@ function thDraw(ctx, q) {
       // together (q.both: both glow, and a ripple goes out from each, once), then he points at one (q.hl: the list in
       // blue's cache, the list in memory): it grows a little, glows, and ripples go out from it for as long as it is
       // pointed at. No dashed frame here: round a list in a cache it ran through the cache's name
-      const both = clamp(q.both || 0, 0, 1), hl = (q.hl || [0, 0]).map((v) => smooth(clamp(v, 0, 1))), breath = 0.86 + 0.14 * Math.sin(q.time * 2.6);
-      const point = [hl[0], 0, hl[1]].map((v, i) => { const b = i === 1 ? 0 : smooth(seg(both, 0, 0.35)); return { glow: Math.max(0.8 * b, v) * breath, k: 1 + 0.05 * Math.max(b, v) + 0.1 * v }; });   // blue's cache, the other cache, memory
+      const both = clamp(q.both || 0, 0, 1), hl = [0, 1, 2].map((i) => smooth(clamp((q.hl || [])[i] || 0, 0, 1))), breath = 0.86 + 0.14 * Math.sin(q.time * 2.6);   // hl: the list in blue's cache, the one in memory, the one in the other cache
+      const point = [hl[0], hl[2], hl[1]].map((v, i) => { const b = i === 1 ? 0 : smooth(seg(both, 0, 0.35)); return { glow: Math.max(0.8 * b, v) * breath, k: 1 + 0.05 * Math.max(b, v) + 0.1 * v }; });   // blue's cache, the other cache, memory
       const S = X
         ? { mem: { a: listA, list: X.mem, lit: X.memLit, ea: X.a, ...point[2] }, l1: X.l1.map((list, k) => ({ a: list ? X.l1A[k] * X.a : 0, list: list || [], lit: X.l1Lit[k], ...point[k] })) }
         : { mem: { a: listA, list: CL.all, ea }, l1: clPlanHas(cp).map((v) => ({ a: v * cA, list: CL.all, ea })) };
@@ -288,8 +288,8 @@ function thDraw(ctx, q) {
         }
         // the ripples from a list that is pointed at: its frame's shape going outward and fading (u: how far one is)
         const ripple = (r, u, a) => { if (a <= 0.003 || u <= 0 || u >= 1) return; const m = 4 + 44 * (1 - (1 - u) ** 2); ctx.lineWidth = 1.5 + 3 * (1 - u); ctx.strokeStyle = hexA(C.accent, 0.85 * a * seg(u, 0, 0.1) * (1 - u) ** 1.4); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 7 + m * 0.6); ctx.stroke(); };
-        [[at.l1[0], hl[0], point[0].k], [at.mem, hl[1], point[2].k]].forEach(([r, v, k]) => post.push(() => {
-          ripple(clGrow(r, k), seg(both, 0.15, 1, linear), planA * X.a * (1 - v));   // "two versions": once, from both
+        [[at.l1[0], hl[0], point[0].k, 1], [at.mem, hl[1], point[2].k, 1], [at.l1[1], hl[2], point[1].k, 0]].forEach(([r, v, k, two]) => post.push(() => {
+          if (two) ripple(clGrow(r, k), seg(both, 0.15, 1, linear), planA * X.a * (1 - v));   // "two versions": once, from both
           if (v > 0.003) for (let n = 0; n < 2; n++) ripple(clGrow(r, k), ((q.hlT || 0) / 1.5 + n * 0.5) % 1, planA * X.a * v);   // pointed at: again and again
         }));
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));

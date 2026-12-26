@@ -77,6 +77,12 @@ const PS_DEFAULTS = () => ({
   // in the example, at "two versions of our list": both (the list in blue's cache and the list in memory picked out
   // together), then hlC and hlM (he points at one: the list in blue's cache, the list in memory)
   both: 0, hlC: 0, hlM: 0,
+  // after 51k (Erfan's new directions, 26 Dec; hub.js): hlC2 (he points at the list in the other cache); cohT and
+  // cohD (the title "Coherency" above the picture, and its line beside it); hub (the picture turned into the
+  // Coherency card and the Ordering card come from the left: 0 to 1) and hubOn (the cards' pictures play their
+  // loops); hubLit (the Coherency card picked out); part (the cards apart) and hubCastle (the castle between them);
+  // chk0 and chk1 (the green checks by the two titles); fixed (the castle's flickering has stopped)
+  hlC2: 0, cohT: 0, cohD: 0, hub: 0, hubOn: 0, hubLit: 0, part: 0, hubCastle: 0, chk0: 0, chk1: 0, fixed: 0,
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
   // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
@@ -345,54 +351,52 @@ const BEATS = [
   { n: '51i', name: 'it adds itself', run: () => tw('ex', 9, EX.dur[8], { ease: linear }) },
   { n: '51j', name: 'the caches write back: blue\u2019s list reaches memory', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
   { n: '51k', name: 'the other one lands on top of it: only yellow and pink; blue is gone', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
-  // (beat 52, the line about the CPU, is the last one now, 62; the numbers 52, 54 and 55 are not used again)
-  // 26 Dec: "53 when I say run in order, show numbers and highlight the threads one at a time." His line starts a
-  // sentence earlier ("I hope by now you've seen where things went wrong"): at that press the lists go back to the
-  // start; at "run in order" the numbers 1, 2, 3 come on the threads, each highlighted in turn, and then (his
-  // direction of 25 Dec: "animation playing again runing in order") the example plays again, over and over
-  { n: '53', name: 'where things went wrong: back to the start', run: async () => { await tw('exFade', 0, 0.5); Object.assign(PS, { ex: 0, exFade: 1 }); } },
-  { n: '53b', name: 'run in order: 1, 2, 3, one at a time; the example again', run: () => { loopStart('ex'); Object.assign(PS, { exLoop: 1, nums: 1 }); } },
-  // "and it's not always about writes making it in time ... (make the visualization)": staleRun, a press a step
-  { n: '56', name: 'not always about writes making it in time: each cache holds the list', run: async () => {
-    tw('runA', 0, 0.4); await tw('exFade', 0, 0.45); Object.assign(PS, { exLoop: 0, stOn: 1, st: 0, exFade: 1, runA: 1 });
+  // (Beats 52 to 62 are gone: the replay in order, the first telling of the second scenario, "Incoherent reads and
+  // writes", the fix, the CPU's and the GPU's views, the parked line about the CPU. Erfan, 26 Dec: "I writing new
+  // directions after 51k. don't hold onto previous animations or even text". Their numbers are not used again.)
+  // "There is another way where things could go wrong though. when your gpu memory has the latest write by blue. but
+  // a closer copy of it exists in the local cache, where the list is empty. here pink reads from it's own stale
+  // cache which still gives you the wrong result": staleRun, a press a step; at "a closer copy" that copy is pointed at
+  { n: '63', name: 'another way things go wrong: each cache holds a copy of the list', run: async () => {
+    tw('runA', 0, 0.4); await tw('exFade', 0, 0.45); Object.assign(PS, { stOn: 1, st: 0, exFade: 1, runA: 1 });
     return tw('st', 1, ST.dur[0], { ease: linear }); } },
-  { n: '56b', name: 'memory has a valid, updated value', run: () => tw('st', 2, ST.dur[1], { ease: linear }) },
-  { n: '56c', name: 'pink reads its own stale value in the cache', run: () => tw('st', 3, ST.dur[2], { ease: linear }) },
-  // "pink reads an empty list in it's cache instead of reading the one with the blue in it": those two picked out
-  { n: '56d', name: 'an empty list, instead of the one with blue in it', run: () => { tw('focL1', 1, 0.6); tw('focM', 1, 0.6); return tw('veil', 1, 0.7); } },
-  // "two sides of the same coin, when your caches aren't syncronized (highlight and focus on caches having different
-  // values inside the caches, when I say focus on something try to decolor other things as well)"
-  { n: '57', name: 'two sides of the same coin: the caches are not synchronized', run: () => { tw('focM', 0, 0.5); return tw('focL0', 1, 0.6); } },
-  // "or more technical term is the writes and reads are incoherent (Write above, Incoherent reads and writes)"
-  { n: '57b', name: 'incoherent reads and writes', run: () => tw('incoh', 1, 1.5, { ease: linear }) },
-  // "Then what can we do about it... aside": the third aside (the sticky thinks "What can I do about it?", his words
-  // of 25 Dec); the stage goes on in the card
-  { n: '58', name: 'aside: what can I do about it?', run: () => {
+  { n: '63b', name: 'memory has the latest write, by blue', run: () => tw('st', 2, ST.dur[1], { ease: linear }) },
+  { n: '63c', name: 'a closer copy in the local cache, where the list is empty', run: () => { loopStart('point'); return tw('hlC2', 1, 0.4); } },
+  { n: '63d', name: 'pink reads from its own stale cache', run: () => { tw('hlC2', 0, 0.4); return tw('st', 3, ST.dur[2], { ease: linear }); } },
+  { n: '63e', name: 'which still gives the wrong result', run: () => tw('st', 4, ST.dur[3], { ease: linear }) },
+  // "We want coherency! (... coherency shows up in the title above). Coherency means each reader always reads the
+  // latest value": the title, then the line that stands under it on its card ("under coherency it writes 'readers
+  // get the latest writes'"), beside it here, where there is no room under it
+  { n: '64', name: 'we want coherency: the title above', run: () => tw('cohT', 1, 0.9, { ease: linear }) },
+  { n: '64b', name: 'each reader always reads the latest value', run: () => tw('cohD', 1, 1.3, { ease: linear }) },
+  // "So by now you've understood that ordering is only half of the story (ordering comes from the left and now you
+  // have the two vertical cards)": the picture, with its title and line, becomes the card on the right; the camera
+  // view goes; the Ordering card comes from the left (hub.js)
+  { n: '65', name: 'ordering is only half of the story: the two cards', run: async () => {
+    tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); const there = tw('hub', 1, 1.7);
+    await tw('exFade', 0, 0.4); loopStart('hub'); Object.assign(PS, { hubOn: 1 }); await tw('exFade', 1, 0.5); return there; } },
+  { n: '65b', name: 'the other half: reads seeing the latest write', run: () => tw('hubLit', 1, 0.6) },
+  // "(aside sticky) but how do we get coherency?"
+  { n: '66', name: 'aside: but how do we get coherency?', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 2 });
     tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
-  // "It's really easy, and most gpu languages give you the tools to do so. for example in hlsl, you add a simple
-  // globally coherent keyword to your texture descriptors": the aside closes, the picture steps back with nothing in
-  // it picked out any more, and the HLSL card comes; then the keyword comes into it and pushes the text (code.js)
-  { n: '59', name: 'it is really easy: in HLSL', run: () => {
-    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('aside', 0, 1.0); tw('focL0', 0, 0.5); tw('focL1', 0, 0.5); tw('back', 1, 0.8, { delay: 0.3 });
-    return tw('code1', 1, 0.7, { delay: 0.7 }); } },
-  { n: '59b', name: 'a globallycoherent keyword', run: () => tw('coh', 1, 1.5, { ease: linear }) },
-  // "for us who are working with 64-bit gpu pointers, we had to do a little bit of a hardcore spirv programming":
-  // a second card under the first, an OpLoad and an OpStore; then the Vulkan memory model's operands come onto them
-  { n: '60', name: 'with 64-bit GPU pointers', run: () => tw('code2', 1, 0.8) },
-  { n: '60b', name: 'a little hardcore SPIR-V programming', run: () => tw('vmm', 1, 1.5, { ease: linear }) },
-  // "and this doesn't only apply to threads and the caches inside your gpu. (the whole gpu setup shrinks and becomes a
-  // single unit of GPU with the gpu memory in it, the cpu and pcie come from the left side)": the cards and the words
-  // go, the picture gets its colours back and shrinks into the GPU's box (units.js)
-  { n: '61', name: 'not only threads and caches inside the GPU', run: () => {
-    tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5);   // the camera view, which stood by the picture until now, goes
-    return tw('unit', 1, 3.0, { ease: linear, delay: 0.45 }); } },
-  // "it's about the cpu's view of something and gpu view of something ... stay in agreement"; "in 61b use the D
-  // version where the view is inside them" (of the four on bench tab 19)
-  { n: '61b', name: 'the CPU\u2019s view and the GPU\u2019s view, in agreement', run: () => { loopStart('views'); return tw('views', 1, 1.1); } },
-  // his line of 24 Dec (it was beat 52, then 55), which neither later text has: parked as the last line until he
-  // says; nothing changes on the stage
-  { n: '62', name: 'on a CPU you did not have to worry', run: still },
+  // "It's not that hard! all you have to do is let the gpu know you want your reads and writes to be coherent. for
+  // example in hlsl you do that by ... or in our scenario where we worked directly with gpu pointers, we had to [do]
+  // a little bit of spirv black magic": the aside closes onto the two cards; then they step back behind the HLSL
+  // card, into which the keyword comes, and the SPIR-V card with its operands (code.js)
+  { n: '67', name: 'it is not that hard: let the GPU know', run: () => { tw('think', 0, 0.3); tw('meA', 0, 0.4); return tw('aside', 0, 1.0); } },
+  { n: '67b', name: 'for example in HLSL', run: () => { tw('hubLit', 0, 0.5); tw('back', 1, 0.7); return tw('code1', 1, 0.7, { delay: 0.2 }); } },
+  { n: '67c', name: 'a globallycoherent keyword', run: () => tw('coh', 1, 1.5, { ease: linear }) },
+  { n: '68', name: 'or, working directly with GPU pointers', run: () => tw('code2', 1, 0.8) },
+  { n: '68b', name: 'a little SPIR-V black magic', run: () => tw('vmm', 1, 1.5, { ease: linear }) },
+  // "Now that we have both ordering and coherency (green checkmark animation being checked next to the titles) we
+  // get rid of the flickering": the code goes, the cards step apart and the castle stands between them, flickering;
+  // a check is drawn by each title, one after the other; then the flickering stops
+  { n: '69', name: 'both ordering and coherency: the checks', run: async () => {
+    tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('back', 0, 0.6); loopStart('race');
+    tw('part', 1, 1.1, { delay: 0.2 }); tw('hubCastle', 1, 0.7, { delay: 0.8 });
+    await tw('chk0', 1, 0.7, { ease: linear, delay: 1.5 }); return tw('chk1', 1, 0.7, { ease: linear }); } },
+  { n: '69b', name: 'we get rid of the flickering', run: () => { PS.fixed = 1; loopStart('fixed'); } },
 ];
 
 // ---- drawing ----
@@ -667,30 +671,36 @@ function exampleRun(e, fade = 1, pend = EX.pend) {
 // one with the blue in it." e: a press a step (0 to 3). First each cache gets a copy of the list, empty as it is (it
 // was read before). Then blue takes its whole turn in one press, and its write goes all the way to memory. Then
 // pink's read asks its cache, finds the old list there, and takes it.
-const ST = { dur: [1.4, 4.8, 2.4] };
+// The second story (beats 63 to 63e), a press a step: e 0 to 1, each cache gets a copy of the empty list; 1 to 2, blue
+// takes its whole turn and its write goes all the way to memory ("your gpu memory has the latest write by blue"); 2
+// to 3, pink's read stops at its own cache and takes the old list ("pink reads from it's own stale cache"); 3 to 4,
+// pink adds itself to that, stores, and its write lands in memory over blue's ("which still gives you the wrong
+// result").
+const ST = { dur: [1.4, 4.2, 2.4, 3.4] };
 function staleRun(e, fade = 1) {
-  const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.03, down = 0.3) => seg(e, at - up, at) * (1 - seg(e, at, at + down)), c = st(0), u = st(1), v = st(2);
+  const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.03, down = 0.3) => seg(e, at - up, at) * (1 - seg(e, at, at + down)), c = st(0), u = st(1), v = st(2), w = st(3);
   const up = [0, 1].map((k) => ({ k, list: [], u: smooth(seg(c, 0.08, 0.84, linear)), a: 1, straight: true })).filter((m) => m.u > 0 && m.u < 1), has = [0, 1].map(() => seg(c, 0.78, 0.92));   // both at once, straight into place, as at 49b
-  const prog = [seg(u, 0.07, 0.25, linear) + seg(u, 0.25, 0.48, linear) + seg(u, 0.48, 0.7, linear), 0, seg(v, 0.32, 1, linear)], snap = [[], [], []], hit = [true, false, true];
-  const inside = [seg(u, 0, 0.04) * (1 - seg(u, 0.68, 0.72)), 0, seg(v, 0, 0.1)], released = [seg(u, 0.68, 0.72) * fade, 0, 0];
+  const prog = [seg(u, 0.07, 0.25, linear) + seg(u, 0.25, 0.48, linear) + seg(u, 0.48, 0.7, linear), 0, seg(v, 0.32, 1, linear) + seg(w, 0.04, 0.34, linear) + seg(w, 0.34, 0.6, linear)], snap = [[], [], []], hit = [true, false, true];
+  const inside = [seg(u, 0, 0.04) * (1 - seg(u, 0.68, 0.72)), 0, seg(v, 0, 0.1) * (1 - seg(w, 0.6, 0.64))], released = [seg(u, 0.68, 0.72) * fade, 0, seg(w, 0.6, 0.64) * fade];
   const on = [seg(u, 0, 0.04) * (1 - seg(v, 0, 0.1)), 0, seg(v, 0, 0.1)], some = seg(u, 0, 0.04);   // as in the example: the thread that is running stands out until the next one runs
   const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [u > 0.01 && u <= 0.07, false, v > 0.06 && prog[2] <= 0.003];
   const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p)));
   // both reads stop at the cache: the list is there
   const req = [{ b: 0, u: seg(u, 0.01, 0.07, linear), mem: false }, { b: 2, u: seg(v, 0.08, 0.3, linear), mem: false }].filter((r) => r.u > 0 && r.u < 1);
-  const l1 = [has[0] <= 0 ? null : prog[0] < 2.9 ? [] : [0], has[1] <= 0 ? null : []];
-  const wb = []; if (u > 0.72 && u < 0.94) wb.push({ k: 0, list: [0], u: smooth(seg(u, 0.72, 0.94, linear)), a: seg(u, 0.72, 0.75) });   // blue's write, straight on to memory
-  const mem = e < 1.94 ? [] : [0], memLit = seg(e, 1.92, 1.94) * (1 - 0.55 * seg(e, 2, 2.4));   // memory has it: valid and updated
-  const l1Lit = [Math.max(seg(e, 1.06, 1.07) * (1 - seg(e, 1.1, 1.25)), fl(1.678, 0.02, 0.2)), seg(e, 2.29, 2.3) * (1 - 0.5 * seg(e, 2.5, 3))];   // pink's cache: what it read from
-  return { prog, snap, mem: [], dim: on.map((w) => 1 - 0.55 * (some - w)), inside, released, lockLine: [null, null, null], trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
-    ex: { mem, memLit: memLit * fade, l1, l1A: has, l1Lit: l1Lit.map((w) => w * fade), hit, req, wb, up, a: fade } };
+  const l1 = [has[0] <= 0 ? null : prog[0] < 2.9 ? [] : [0], has[1] <= 0 ? null : prog[2] < 2.9 ? [] : [2]];
+  const wb = [];
+  if (u > 0.72 && u < 0.94) wb.push({ k: 0, list: [0], u: smooth(seg(u, 0.72, 0.94, linear)), a: seg(u, 0.72, 0.75) });   // blue's write, straight on to memory
+  if (w > 0.64 && w < 0.9) wb.push({ k: 1, list: [2], u: smooth(seg(w, 0.64, 0.9, linear)), a: seg(w, 0.64, 0.67) });     // and pink's, over it
+  const mem = e < 1.94 ? [] : e < 3.9 ? [0] : [2];
+  const memLit = Math.max(seg(e, 1.92, 1.94) * (1 - 0.55 * seg(e, 2, 2.4)) * (1 - seg(e, 3.02, 3.3)), fl(3.9, 0.02, 0.9));   // memory has it: valid and updated; and then it does not
+  const l1Lit = [Math.max(seg(e, 1.06, 1.07) * (1 - seg(e, 1.1, 1.25)), fl(1.678, 0.02, 0.2)), Math.max(seg(e, 2.29, 2.3) * (1 - 0.5 * seg(e, 2.5, 3)) * (1 - seg(e, 3.02, 3.3)), fl(3.6, 0.02, 0.25))];   // pink's cache: what it read from
+  return { prog, snap, mem: [], dim: on.map((x) => 1 - 0.55 * (some - x)), inside, released, lockLine: [null, null, null], trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
+    ex: { mem, memLit: memLit * fade, l1, l1A: has, l1Lit: l1Lit.map((x) => x * fade), hit, req, wb, up, a: fade } };
 }
-// where the example is now: a press a step; or (beat 53b) the threads numbered one after another, each highlighted
-// as its number comes, and then the example again and again, its end state going before each fresh start; or the
-// other scenario (beats 56 on)
 function exampleNow() {
   const order = (b) => TH_ORDER.indexOf(b); let R;
-  if (PS.stOn > 0.5) R = staleRun(PS.st, PS.exFade);
+  if (PS.hubOn > 0.5) R = cohLoopRun(loopT('hub'), PS.exFade);   // on its card, the caches picture plays its loop
+  else if (PS.stOn > 0.5) R = staleRun(PS.st, PS.exFade);
   else if (PS.exLoop > 0.5) {
     const { speed, out, hold, lead, each } = EX.loop, D = EX.at[EX.dur.length] / speed, tt = loopT('ex');
     if (tt < lead) {   // "when I say run in order, show numbers and highlight the threads one at a time"
@@ -768,17 +778,18 @@ function drawBase(ctx) {
   // beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU": the picture gets small, towards where the
   // GPU's box is, and goes as what is in that box comes
   const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu, cx0 = lerp(TH.card.cx, W / 2, smooth(PS.thMid));   // cx0: where the threads' picture has its middle
+  const hb = hubNow(); if (hb) hubBehind(ctx, hb);
   ctx.save();
+  if (hb) { ctx.translate(hb.co.tx, hb.co.ty); ctx.scale(hb.co.k, hb.co.k); }   // the caches picture, small on its card
   if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(cx0, ug[0] + ug[2] / 2, us), lerp(UN.mid, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [PS.hlC, PS.hlM], hlT: loopT('point') });
+  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [PS.hlC, PS.hlM, PS.hlC2], hlT: loopT('point') });
   ctx.restore();
-  // "Write above, Incoherent reads and writes"
   drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));
+  hubFront(ctx, hb, cx0);   // the title "Coherency" and its line; the two cards' titles, lines and checks; the castle between them
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
-  if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', cx0, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });
   const up = smooth(clamp(PS.code2, 0, 1)), gap = 70, h1 = codeH(CODE.hlsl.length), h2 = codeH(CODE.spirv.length), mid = 548;
   codeCard(ctx, W / 2, lerp(mid, mid - (h2 + gap) / 2, up), 'HLSL', CODE.hlsl, PS.code1, PS.coh);
   codeCard(ctx, W / 2, mid + (h1 + gap) / 2, 'SPIR-V', CODE.spirv, PS.code2, PS.vmm);
@@ -802,7 +813,7 @@ function drawPresent(ctx) {
     const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = PS.you > 0.5 ? LAY.you : LAY.meOut;
     const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
     drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
-    // in the asides it thinks: "this is nothing new" (beat 40), "but why?!" (beat 45), "what can I do about it?" (beat 54), in a cloud over its head
-    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, what ? ['What can I', 'do about it?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, what ? 38 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
+    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "but how do we get coherency?" (beat 66), in a cloud over its head
+    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, what ? ['But how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
 }
