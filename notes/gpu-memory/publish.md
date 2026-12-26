@@ -2,24 +2,38 @@
 
 Texts to paste, and what is settled. Erfan, 26 Dec, with the recording done: "let's tackle things one by one": the title and the thumbnail's text first, then the description, then the socials. The link to the video: TODO (after the upload).
 
-## Title and thumbnail text: to settle
+## Thumbnail text: settled. Title: to settle
 
-Six pairings, each a different angle and a different picture. The thumbnail's text never repeats the title. No "Lego" in either (see the license section).
+Erfan, 26 Dec: "I'm thinking "GPU Memory Castle" like a little play on words", and then: "I'm thinking GPU Memory Castle to be a thumnail thing still need ideas on title which needs to be better I think. maybe both should be the same and that's ok? I was thinking the actual title should be more descriptive of what's in there and the thumbnail should cause curiousity".
 
-| # | Angle | Title | Thumbnail text | Picture |
-|---|---|---|---|---|
-| 1 | The fix that failed | The GPU Bug a Lock Couldn't Fix | LOCKED. STILL BROKEN. | The flickering castle with a big padlock on it |
-| 2 | The hidden lie | The Lie in Every Picture of GPU Memory | THIS IS A LIE | Three threads wired straight to one memory box, inside a red dashed circle |
-| 3 | Two versions | Your GPU Threads Don't See the Same Memory | SAME LIST? | The same list twice, in a cache and in memory, with different contents, each circled |
-| 4 | One keyword | One Keyword Fixed Our Flickering GPU Bug | ONE WORD | `globallycoherent` in code type; the castle half broken, half fixed |
-| 5 | First person | I Fixed the Race Condition. It Still Flickered. | BUT WHY?! | Erfan's stick figure with the thought cloud, the castle behind |
-| 6 | Playful | The Accidental Disco Castle (a GPU Memory Bug) | NOT A FEATURE | The castle in full disco colors |
+- **Thumbnail text: GPU MEMORY CASTLE.** Settled.
+- **Title: not the same words.** The two are shown side by side, so the same words twice tell the viewer one thing instead of two. The title says what is inside. Four, most recommended first:
+  1. A Lock Didn't Fix Our Race Condition: GPU Memory Explained
+  2. What a Flickering Bug Taught Me About GPU Memory
+  3. How to Think About GPU Memory: Ordering and Coherency
+  4. Why GPU Threads Read Stale Data, and How to Fix It
 
-Claude's pick: 1, with 3's title as the A/B title. A lock that doesn't fix a race contradicts what every programmer expects, and the picture says it without the title. 3 gives the test a different angle: the insight, not the story.
+  Claude's pick: 1, with 2 as the A/B title. Erfan's pick: TODO.
+- No "Lego" in either (see the license section).
 
-Other titles considered: "We Added a Lock. The GPU Bug Stayed."; "Why a Lock Isn't Enough on the GPU"; "The Hidden Assumption Behind Every GPU Lock" (the last video's pattern); "How GPU Memory Really Works, Told by One Bug".
+Before his idea, six pairings of a title with its own thumbnail text were on the table: "The GPU Bug a Lock Couldn't Fix" / LOCKED. STILL BROKEN.; "The Lie in Every Picture of GPU Memory" / THIS IS A LIE; "Your GPU Threads Don't See the Same Memory" / SAME LIST?; "One Keyword Fixed Our Flickering GPU Bug" / ONE WORD; "I Fixed the Race Condition. It Still Flickered." / BUT WHY?!; "The Accidental Disco Castle (a GPU Memory Bug)" / NOT A FEATURE.
 
-Settled: nothing yet.
+## Thumbnails: six designs to choose from
+
+On a design canvas: https://claude.ai/artifact/SdhFn9qbupojTxRiEyGFpp (each can be opened, its words and pieces changed there, and saved with the download button above it: PNG 1x gives 1280 x 720). The same six as files: `thumbnails/out/`, with a sheet of all of them. All say GPU MEMORY CASTLE, in the last thumbnail's type (Anton, off-white, the last word orange) on its dark ground; since the words only name the thing, each picture carries the question.
+
+1. **Locked, still broken.** The words on the left, the flickering castle on the right, a big padlock on it.
+2. **Broken half, fixed half.** The castle cut down the middle: flickering on the left with a cross, right on the right with a check.
+3. **On its caches and memory.** The castle stands on two caches and a row of memory; the list in one cache is circled, and it is not the list memory has.
+4. **The stick figure wonders.** Erfan's figure, a thought cloud with "?!", the flickering castle.
+5. **Three threads, one pixel.** Blue, pink and yellow threads, a dashed arrow from each to one circled spot on the castle, which flickers inside the circle.
+6. **Memory, in memory cells.** The word MEMORY set in six cells like a list, one circled; the castle beside it.
+
+How they are made (`thumbnails/`): `castle.cjs` renders the castle with the page's own WebGPU renderer at 2560 x 1440, on black and on white; `matte.cjs` cuts it out of the pair with its real transparency; `figure.cjs` draws the stick figure with the page's own strokes; `designs.cjs` holds the six designs as markup, `gen.cjs` makes local pages of them (`shot.cjs` takes their pictures) and `dc.cjs` the canvas's artboards.
+
+The flickering castle is put together, not captured: this session has no graphics card, and without one the race does not show. Blocks of pixels take either the right picture or the one blended in a random order. A frame from Erfan's own machine could take its place.
+
+Chosen: TODO.
 
 ## The castle, its license, and the word "Lego"
 
@@ -27,8 +41,8 @@ Erfan: "I need to mention the license for the castle lego thing, can I actually 
 
 Yes to both. What was checked (26 Dec, from search results; ldraw.org and lego.com could not be opened from this session, so the wording is from copies of the pages):
 
-- The castle is Erfan's own model (`lego/castle.json`: 870 pieces of 42 different parts). Only the shapes of the parts come from elsewhere: the LDraw Parts Library.
-- The library is licensed under CC BY 2.0 and CC BY 4.0, as its Contributor Agreement says. Both allow any use, commercial too, with credit.
+- The castle was designed in Erfan's other Claude chat, the one that made the artifact "MLAB without an interlock": a script places its 870 pieces (towers, walls, roofs, rose window, moat). It is not a copy of a LEGO set; the ready-made models of real sets were left out on purpose. (That chat's own account, pasted by Erfan on 26 Dec; in the drafts. Claude had written "your own model" here before.) Only the shapes of the parts come from elsewhere: the LDraw Parts Library, from the GitHub mirror gkjohnson/ldraw-parts-library; the castle uses 40 different parts.
+- That chat rechecked the license tag of every part file behind its models, 186 in all: each carries LDraw's "CCAL 2.0" tag, which is CC BY 2.0. (The library as a whole is under CC BY 2.0 and CC BY 4.0, as its Contributor Agreement says.) CC BY allows any use, commercial too, with credit.
 - LDraw's own readme (`CAreadme.txt`) says pictures rendered from the parts are not treated as derivative works, and that where credit is due, "an attribution to 'The LDraw Parts Library'" is accepted in place of a full list of authors.
 - So one credit line in the description covers the video and the thumbnail. A thumbnail cannot carry a credit; the description under it is the place.
 - The trademark is a separate matter from the license. The LEGO Group asks that its logo is not used, that the word is not made a brand of yours (not in a title, not large on a picture), and suggests a line saying it is not involved. Saying "Lego" in passing in the narration is ordinary use.
@@ -37,7 +51,7 @@ Yes to both. What was checked (26 Dec, from search results; ldraw.org and lego.c
 The two lines for the description:
 
 ```text
-The castle is my own model, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0 and CC BY 4.0.
+The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
 LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this video.
 ```
 
@@ -64,7 +78,7 @@ TODO: names and times from the final cut
 TODO: blog post link
 
 Credits
-The castle is my own model, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0 and CC BY 4.0.
+The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
 LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this video.
 TODO: music
 ```

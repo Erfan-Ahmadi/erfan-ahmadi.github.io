@@ -1274,3 +1274,22 @@ ok recording is done. now I'm trying to do the compositing + music + uploading. 
 
 let's tackle things one by one. we can think about thumbnail and text and title and once settled you can begin generating ideas while I'm working on compositing and editting. then we go into the others
 ```
+
+```text
+I'm thinking "GPU Memory Castle" like a little play on words
+
+> The castle is your own model;
+the other chat wrote: Let me check the exact source files before I answer, since this matters for your video.
+
+I didn't get it from anywhere: I designed the castle myself for this demo. I wrote a script that places all 870 pieces (towers, walls, roofs, rose window, moat), and it isn't a copy of a LEGO set.
+
+The brick shapes aren't mine. They come from the LDraw Parts Library, a community-made collection of digital LEGO parts, which I downloaded from [a GitHub mirror](https://github.com/gkjohnson/ldraw-parts-library). The castle uses 40 different parts from it.
+
+I just rechecked the licence on every part file behind all five models, 186 in total. Each one carries LDraw's "CCAL 2.0" tag. That tag means CC BY 2.0, so the credit line I gave you still covers everything. [ldraw](https://www.ldraw.org/docs-main/licenses/legal-info.html)
+
+The same mirror also had ready-made models of real LEGO sets, including a castle. I left those out because the set designs belong to the LEGO Group, and you wanted something clearly free to use.
+```
+
+```text
+but I'm thinking GPU Memory Castle to be a thumnail thing still need ideas on title which needs to be better I think. maybe both should be the same and that's ok? I was thinking the actual title should be more descriptive of what's in there and the thumbnail should cause curiousity
+```

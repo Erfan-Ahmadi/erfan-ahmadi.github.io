@@ -1,0 +1,8 @@
+// Erfan's stick figure, as the video draws it, on a clear ground
+const { chromium } = require('playwright'); const fs = require('node:fs'); const path = require('node:path'); const { pathToFileURL } = require('node:url');
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+  await p.goto(pathToFileURL(path.resolve(process.argv[2])).href + '#present'); await p.waitForFunction(() => typeof cur !== 'undefined' && cur && PRES.on); await p.evaluate(() => cancelAnimationFrame(raf));
+  const r = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1300; const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round'; drawFigure(x, 450, 1240, 4.2, { a: 1, p: 1 });
+    const d = x.getImageData(0, 0, c.width, c.height); let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0; for (let y = 0; y < c.height; y++) for (let X = 0; X < c.width; X++) if (d.data[(y * c.width + X) * 4 + 3] > 8) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 21; o.height = y1 - y0 + 21; o.getContext('2d').drawImage(c, -(x0 - 10), -(y0 - 10)); return { url: o.toDataURL('image/png'), w: o.width, h: o.height, head: typeof figHead === 'function' ? figHead(450, 1240, 4.2) : null, x0, y0 }; });
+  fs.writeFileSync(process.argv[3], Buffer.from(r.url.split(',')[1], 'base64')); console.log('figure', r.w, r.h, JSON.stringify(r.head), r.x0, r.y0); await b.close(); })().catch((e) => { console.error(e); process.exit(1); });

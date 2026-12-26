@@ -1,6 +1,6 @@
 # GPU memory video: the bench and the video
 
-The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `outline.md` is the map of where the video is going and what exists; `publish.md` holds the release texts (title, thumbnail text, description, socials, and the castle's license); `notes/video-process.md` says how the videos are made.
+The animations for the video about GPU memory, told through two conversations: order-independent transparency and the global prefix sum. `outline.md` is the map of where the video is going and what exists; `publish.md` holds the release texts (title, thumbnail text, description, socials, and the castle's license); `thumbnails/` holds the thumbnail designs, their pictures and the scripts that make them; `notes/video-process.md` says how the videos are made.
 
 `gpu-memory-video.html` is the built page: one self-contained file that requests nothing, so it opens straight from disk or in a sandboxed iframe. It is not part of the blog: nothing in `src/content` links to it.
 
@@ -103,7 +103,7 @@ The video's castle is drawn in the page with WebGPU, by a cut-down port of Erfan
 - **What was ported:** the model code, the camera, the opaque pass, MLAB with nothing guarding the read-modify-write (the flicker), and ordinary blending with the pieces drawn back to front or in a random order. The shaders in `src/lego-wgsl.js` are the artifact's, but for the lines marked "added" or "changed".
 - **What was left out:** its controls, the other models, the split view, the loupe, the flicker map, the interlocked MLAB and the exact sort.
 - **What was added:** the pieces leaving upwards one by one, the top of the castle first; a colour behind the model, so its picture has no edge on the stage; and the picture read back from the GPU into an ordinary 2D canvas (`LEGO.canvas`), a frame or two after it is asked for, which the stage draws like any other picture.
-- **The data:** `lego/castle.json` is Erfan's model and `lego/parts.json` the parts it is built from, both as they are in the artifact. The parts are LDraw's ([ldraw.org](https://www.ldraw.org), CC BY 2.0): the video's description has to credit them.
+- **The data:** `lego/castle.json` is the castle and `lego/parts.json` the parts it is built from, both as they are in the artifact. The castle was designed in Erfan's other Claude chat, the one that made that artifact: a script places its 870 pieces (towers, walls, roofs, rose window, moat), and it is not a copy of a LEGO set (that chat's own account, in the drafts, 26 Dec). The parts are LDraw's ([ldraw.org](https://www.ldraw.org), CC BY 2.0): the video's description has to credit them.
 - **Where there is no WebGPU** the cold open shows the transparency picture it had before, and from beat 9 a line says the castle can't be drawn.
 - **Its speeds in the video** (`PRES_LEGO` in `src/intro.js`): the pieces appear at 3 times the artifact's speed (beats 22 and 23) with the camera held still until they are in, and leave in 1.7 seconds.
 - **The flicker** is a race between fragments on a real GPU. A software renderer shades pixels strictly in order, so it shows none: that is what the checks here ran on.

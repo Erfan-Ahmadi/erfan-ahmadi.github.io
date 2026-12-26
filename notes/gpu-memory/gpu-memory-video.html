@@ -5329,7 +5329,8 @@ fn backdropColor(y : f32) -> vec3f {
 // ordinary blending with the pieces drawn back to front or in a random order. The model code, the camera and the
 // passes are the artifact's; its controls, split view, loupe, flicker map and exact sort are left out. Added here:
 // the pieces leaving upwards one by one, and a colour behind the model so the picture has no edge on the stage.
-// The parts are LDraw's (ldraw.org, CC BY 2.0); the castle is Erfan's own model.
+// The parts are LDraw's (ldraw.org, CC BY 2.0). The castle was designed for the artifact by the Claude chat that
+// made it (a script places its 870 pieces); it is not a copy of a LEGO set.
 // LEGO.render starts one frame; its picture is read back from the GPU and lands in LEGO.canvas, an ordinary 2D canvas,
 // a frame or two later. The stage draws whatever is there. LEGO.settled() resolves once nothing is on its way.
 const LEGO = (() => {
