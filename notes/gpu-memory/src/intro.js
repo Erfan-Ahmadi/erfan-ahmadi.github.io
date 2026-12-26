@@ -1,14 +1,14 @@
-// ---------- the video's beats: the cold open, part 1, and the start of part 2 (script.md, beats 1 to 52) ----------
+// ---------- the video's beats (script.md): every press, in the script's order ----------
 // Every press marked in script.md is a beat here, in the script's order, so the notes follow. A press whose animation
 // the script leaves to be filled in changes nothing yet.
 // The scenes as the video shows them, whatever is being tried on the bench, so every take looks the same: the castle
-// (MLAB without the interlock while it is the cold open's picture, at half resolution so the flicker shows; ordinary
-// blending once the video goes into it), the scan as a network, and, where there is no WebGPU, the transparency
-// picture with its numbers in the castle's place.
+// (MLAB without the interlock while it is the opening's picture, at half resolution so the flicker shows; ordinary
+// blending once the video goes into it) and, where there is no WebGPU, the transparency picture with its numbers in
+// the castle's place.
 // appear: how long the castle's pieces take to come in, in drawing order, on beats 22 and 23: 3 times the artifact's
 // speed (Erfan, 24 Dec: first 1.5 times, then twice as fast again, for both).
 // leave: how long they take to go, upwards: twice as fast as first built (Erfan, 24 Dec).
-const PRES_OIT = OIT_CFG(), PRES_SCAN = SCAN_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 7.9 / 3, leave: 1.7 };
+const PRES_OIT = OIT_CFG(), PRES_LEGO = { pixel: 2, k: 4, spin: 0, opacity: 20, rate: 0.22, appear: 7.9 / 3, leave: 1.7 };
 // The camera's way round the castle. It goes on by itself, beat after beat, so it is kept here and moved every frame.
 const CAM = { yaw: LEGO.VIEW0.yaw };
 function presStart() { CAM.yaw = LEGO.VIEW0.yaw; }
@@ -23,22 +23,33 @@ function presTick(dt) {
 }
 // Where things sit on the 1920 x 1080 stage.
 const LAY = {
-  oit: [[70, 96, 1200, 888], [120, 40, 820, 643]],             // the transparency picture: in the cold open, then as a card
-  scan: [[1296, 262, 580, 516], [980, 40, 820, 643]],         // the scan card: in the cold open, then beside it
-  oitFwd: [80, 20, 918, 720], scanFwd: [922, 20, 918, 720],   // a card brought forward
-  feet: 1046, figS: 1.1, me: 960, cw: [330, 1590],              // the figures' feet, size, and where each stands
-  bub: [[645, 884], [1275, 884]], bubW: 230, bubH: 124,
-  label: [960, 738],
-  aside: [40, 259, 1000, 562], meOut: [1520, 1016, 1.5], aside2: [40, 130, 1420, 799], you: [1690, 900, 1.4], thought: [1690, 340, 185, 95], asCastle: [30, 150, 880, 740], asThreads: [1850, 518, 0.68],   // asCastle: the castle's place in it; asThreads: what the threads shrink towards to make room, and by how much   // you: where the figure stands in the aside of beat 40 (above the strip YouTube covers)
-  chip: [510, 852, 900, 164], words: [960, 748, 64],
-  flick: [20, 44, 200, 200],                                    // what he saw, in the transparency picture's own box
+  // The opening (beats 1 to 8c). Erfan, 26 Dec: "remove chained scan from cold open, instead do the ordering thing on
+  // the right and don't make it two cards". oit: the castle, on the left. ord: the Ordering card's picture (hub.js),
+  // on the right, neither in a card: how large it is drawn, its left and top, and its numbers' height and size.
+  oit: [-40, 110, 1040, 880], ord: { k: 0.7, x: 990, top: 372, by: 320, r: 29 },
+  // The opening's aside (3 on): the card the stage goes into; where the figure stands; the bullet points (left, the
+  // first line's middle, type size, line height, width); the two phrases of beat 8 (middle, the first one's baseline,
+  // type size, how far down the second is). into (6b: "zoom into aside"): where the whole stage is drawn so that the
+  // threads' picture takes the stage, clear of the strips YouTube covers.
+  aside3: [40, 250, 1040, 585], you3: [1500, 930, 1.3], bullets: [1140, 306, 36, 50, 700], say: [1500, 330, 46, 196],
+  into: [-1560.5, -555, 3360, 1890],
+  // The later asides (beat 40 on): the card, where the figure stands (above the strip YouTube covers), its thought;
+  // asCastle: the castle's place in the card; asThreads: what the threads shrink towards to make room, and by how much
+  aside2: [40, 130, 1420, 799], you: [1690, 900, 1.4], thought: [1690, 340, 185, 95], asCastle: [30, 150, 880, 740], asThreads: [1850, 518, 0.68],
+  // captions over the castle (22 to 24): the middle, the baseline, the type size
+  cap: [960, 122, 54],
 };
 // Everything a beat can change, as numbers a tween can move.
 const PS_DEFAULTS = () => ({
-  lay: 0, me: 0, meA: 1, cw: 0, trail: 0, bub: 0, mem: 0, memLabel: 0, huh: 0, cast: 1,
-  oitFwd: 0, scanFwd: 0, oitName: 0, scanName: 0, flick: 0,
-  aside: 0, meOut: 0,
-  chip: 0, links: 0, w1: 0, w2: 0,
+  // the opening: the figure (drawn in, how present, standing in its place), the aside, its two bullet points and how
+  // present they are, the view gone into the card (into) and what is there made generic (gen), the two phrases of
+  // beat 8 and the arrow between them, and how present those are
+  me: 0, meA: 1, meOut: 0, aside: 0, b1: 0, b2: 0, bulA: 1, into: 0, gen: 0, say1: 0, sayArrow: 0, say2: 0, sayA: 1,
+  // captions over the castle (22 to 24): which one (0 none), how far it is written, how present
+  cap: 0, capP: 0, capA: 0,
+  // the output image pointed at (26d, 27i); three pixels picked out with their rays (33f); "This is what we want!"
+  // written (34b); the ray's own line, which at 37 is not there yet
+  outHi: 0, pick: 0, want: 0, rayLine: 1,
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
@@ -131,46 +142,44 @@ const tw = (key, to, dur, o) => tween(PS, key, to, dur, o);
 // The beats: their number in script.md, a name, and what the press starts. Each returns when its animation is done.
 const still = () => {};
 const BEATS = [
+  // The opening, as Erfan rewrote it on 26 Dec ("I decided the chained scan is redundant here, never comes back";
+  // "remove the people or the conversations I had and things like that"). Beats 2b, 2c, 4, 4b, 5, 6c, 8d to 8h and 9b
+  // of the first version are gone; their numbers are not used again.
   { n: '1', name: 'cold open', run: still },
-  { n: '2', name: 'me', run: () => { tw('lay', 1, 1.3); return tw('me', 1, 1.2, { ease: linear, delay: 1.0 }); } },
-  { n: '2b', name: 'two people', run: () => tw('cw', 1, 1.6, { ease: linear }) },
-  { n: '2c', name: 'two problems', run: () => tw('trail', 1, 0.9, { ease: linear }) },
-  { n: '3', name: 'the same conversation', run: () => { loopStart('talk'); return tw('bub', 1, 0.45, { ease: linear }); } },
-  { n: '3b', name: 'GPU memory', run: () => { tw('mem', 1, 0.7); return tw('memLabel', 1, 0.9, { ease: linear, delay: 0.25 }); } },
-  { n: '3c', name: 'neither saw it coming', run: () => { loopStart('huh'); return tw('huh', 1, 0.35); } },
-  { n: '4', name: 'transparency', run: () => { tw('oitFwd', 1, 0.9); return tw('oitName', 1, 1.0, { ease: linear, delay: 0.4 }); } },
-  { n: '4b', name: 'the flickering bug', run: () => tw('flick', 1, 0.6, { ease: linear }) },   // the castle flickers already; with no WebGPU, the old picture's flickering pixels come in
-  { n: '5', name: 'prefix sum', run: () => { tw('oitFwd', 0, 0.9); tw('scanFwd', 1, 0.9); return tw('scanName', 1, 0.7, { ease: linear, delay: 0.4 }); } },
-  { n: '6', name: 'aside', run: () => { tw('scanFwd', 0, 0.9); tw('meOut', 1, 1.3, { delay: 0.3 }); return tw('aside', 1, 1.1); } },
-  { n: '6b', name: 'the examples (to fill in)', run: still },
-  { n: '6c', name: 'what they share (to fill in)', run: still },
-  { n: '8', name: 'back to the two', run: () => { tw('meA', 0, 0.5); tw('cast', 0, 0.6); tw('memLabel', 0, 0.4, { ease: linear }); return tw('aside', 0, 1.1, { delay: 0.2 }); } },
-  { n: '8b', name: 'the hardware', run: () => tw('chip', 1, 0.9) },
-  { n: '8c', name: 'the programs', run: () => tw('links', 1, 1.1) },
-  { n: '8d', name: 'how fast', run: () => tw('w1', 1, 0.8, { ease: linear }) },
-  { n: '8e', name: 'whether correct', run: () => tw('w2', 1, 0.8, { ease: linear }) },
-  { n: '8f', name: 'the goal (to fill in)', run: still },
-  { n: '8g', name: 'order is not enough (to fill in)', run: still },
-  { n: '8h', name: 'atomics (to fill in)', run: still },
-  { n: '9', name: 'not in detail', run: still },
-  // "We enlarge the left card and the other examples fade away, and the castle thing remains"
-  { n: '9b', name: 'into the castle', run: () => { PS.mlab = 0; tw('oitName', 0, 0.4, { ease: linear }); return tw('zoom', 1, 1.5); } },
+  { n: '2', name: 'a flickering bug at work', run: still },
+  // "(this is two bullet points in the aside)": the aside opens for them, the way the video's other asides do
+  { n: '3', name: 'aside: a great excuse to make a video', run: () => { Object.assign(PS, { you: 0, meOut: 1, me: 0, meA: 1 }); tw('aside', 1, 1.1); return tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); } },
+  { n: '3b', name: 'the ideas behind order-independent transparency', run: () => tw('b1', 1, 1.0, { ease: linear }) },
+  { n: '3c', name: 'how to think about GPU memory', run: () => tw('b2', 1, 1.4, { ease: linear }) },
+  { n: '6', name: 'not only transparency', run: still },
+  // "(zoom into aside and make the memory thing the threads are reading writing to a bit more generic)"
+  { n: '6b', name: 'any algorithm whose threads communicate through memory', run: async () => { tw('meA', 0, 0.4); tw('bulA', 0, 0.4); await tw('into', 1, 1.7, { ease: linear }); return tw('gen', 1, 1.3, { ease: linear }); } },
+  // "(back to aside)", then "(mental model of hardware --> better programs as I speak arrow appears in the same aside)"
+  { n: '8', name: 'back to the aside: excited about this one', run: async () => { tw('gen', 0, 0.7, { ease: linear }); await tw('into', 0, 1.6, { ease: linear }); return tw('meA', 1, 0.4); } },
+  { n: '8b', name: 'mental model of hardware', run: () => tw('say1', 1, 0.9, { ease: linear }) },
+  { n: '8c', name: 'better programs', run: async () => { await tw('sayArrow', 1, 0.55, { ease: linear }); return tw('say2', 1, 0.7, { ease: linear }); } },
+  // "Before I show you the bug, let's see what the challenge and problem we're trying to solve is first": the aside
+  // closes and the view goes into the castle, which stops flickering (that was the opening's)
+  { n: '9', name: 'before the bug: the problem itself', run: () => { PS.mlab = 0; tw('meA', 0, 0.4); tw('sayA', 0, 0.4); tw('aside', 0, 1.3); return tw('zoom', 1, 1.6); } },
   // "The camera is orbiting around the castle. No flickering and no MLAB yet"
   { n: '20', name: 'what transparency means', run: still },
   { n: '21', name: 'a simple ask', run: still },
   // "The random order animation in that artifact": the pieces appear again, in a random order, and stay that way.
   // "played with 1.5x the speed and the orbit needs to freeze until they're done"
-  { n: '22', name: 'in a wrong order', run: async () => { PS.random = 1; PS.reveal = 0; tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
+  // "I would just add text in some places like: Wrong Order" (his press 26 is this beat): written over the castle
+  { n: '22', name: 'in a wrong order', run: async () => { PS.random = 1; PS.reveal = 0; caption(1); tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
   // "The sorted back to front animation"
-  { n: '23', name: 'sorted back to front', run: async () => { PS.random = 0; PS.reveal = 0; tw('orbit', 0, 0.4); await tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); return tw('orbit', 1, 0.9); } },
+  // "Sort from front to back (btw after sort don't start orbitting)": the camera stays where it is once the pieces are in
+  { n: '23', name: 'sorted back to front', run: () => { PS.random = 0; PS.reveal = 0; caption(2); tw('orbit', 0, 0.4); return tw('reveal', 1, PRES_LEGO.appear, { ease: linear }); } },
   // "Freeze, and go look from the other way around": the order stays the one for this view; the camera goes to the far side and waits there
-  { n: '24', name: 'the sort frozen', run: () => { PS.reveal = 1; PS.frozen = 1; PS.frozenYaw = CAM.yaw; tw('orbit', 0, 0.8); return tw('swing', 1, 3.0); } },
+  { n: '24', name: 'the sort frozen', run: () => { PS.reveal = 1; PS.frozen = 1; PS.frozenYaw = CAM.yaw; caption(3); tw('orbit', 0, 0.8); return tw('swing', 1, 3.0); } },
   // "Move the Lego pieces upwards ... and bring our 3 quads ..., evenly spaced, into the scene". "the lego fade out needs
   // to happen 2x faster, and the quads need to show up first one by one, and not look as if they're part of two
   // different scenes, and once they do a grid shows up fullscreen and we move away seeing the camera (which we were
   // viewing from a moment ago)". So: the pieces go; in the same view, through the camera, blue, yellow and pink come in,
   // the farthest first; the image's pixel grid comes over the whole stage; then the view moves away from the camera.
   { n: '25', name: 'a simpler scenario', run: async () => {
+    tw('capA', 0, 0.4);
     tw('lift', 1, PRES_LEGO.leave, { ease: linear }); tw('castleA', 0, 0.5, { delay: PRES_LEGO.leave - 0.5 }); await sleep(PRES_LEGO.leave - 0.35);
     // "coming from top to bottom (because legos faded away to the top)": each comes down into the picture from above it
     PS.quadsA = 1; PS.fallB = 0; PS.fallY = 0; PS.fallP = 0;
@@ -182,9 +191,15 @@ const BEATS = [
   } },
   // "the image plane also transitions, duplicates and morphs into that output image on the right"; "drawn one at a time from
   // back to front": the copy goes to the right, and then the three are drawn again and again, the farthest first
-  { n: '26', name: 'everything looks fine', run: async () => { await tw('morph', 1, 1.2); await sleep(0.5); loopStart('drawn'); PS.drawLoop = 1; } },
+  // Then, 26 Dec: "(navigatable) here blue render, then yellow blends on top, the pink blends on top, perfectly fine
+  // and the output image (highlight the output image) looks correct". So the three go from both views, the image's
+  // copy goes to the right, empty, and blue comes in; yellow and pink on their own presses; then the image is pointed at
+  { n: '26', name: 'blue renders', run: async () => { tw('qaP', 0, 0.4); tw('qaY', 0, 0.4); tw('qaB', 0, 0.4); tw('d0', 0, 0.4); tw('d1', 0, 0.4); tw('d2', 0, 0.4); await tw('morph', 1, 1.2); tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
+  { n: '26b', name: 'yellow blends on top', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
+  { n: '26c', name: 'pink blends on top', run: () => { tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
+  { n: '26d', name: 'the output image looks correct', run: () => tw('outHi', 1, 0.5) },
   // "The 3 quads go into each other and form a cross shape thing"
-  { n: '27', name: 'no one correct order', run: () => { tw('drawLoop', 0, 0.3); loopStart('rock'); tw('rock', 1, 0.6, { delay: 2.1 }); return tw('cross', 1, 2.0); } },
+  { n: '27', name: 'no one correct order', run: () => { tw('outHi', 0, 0.3); loopStart('rock'); tw('rock', 1, 0.6, { delay: 2.1 }); return tw('cross', 1, 2.0); } },
   // "The ray moves forward step by step as I name the colors"
   // "39 to 45 should come before 32 and the rays, just to show the audience that no matter the order of blending, this
   // will look wrong": the crossed objects go (27b); then blue, yellow, pink come in, a press each ("I need to navigate
@@ -196,8 +211,10 @@ const BEATS = [
   { n: '27f', name: 'or pink', run: async () => { tw('qaP', 0, 0.3); tw('qaY', 0, 0.3); tw('qaB', 0, 0.3); tw('d0', 0, 0.3); tw('d1', 0, 0.3); await tw('d2', 0, 0.3); PS.order2 = 1; tw('qaP', 1, 0.6); return tw('d2', 1, 0.6, { ease: linear }); } },
   { n: '27g', name: 'yellow', run: () => { tw('qaY', 1, 0.6); return tw('d1', 1, 0.6, { ease: linear }); } },
   { n: '27h', name: 'blue', run: () => { tw('qaB', 1, 0.6); return tw('d0', 1, 0.6, { ease: linear }); } },
+  // "you can see (highlight the output image again) whatever you draw last will appear as if it's on top of everything else"
+  { n: '27i', name: 'whatever is drawn last looks on top', run: () => tw('outHi', 1, 0.5) },
   // the rays: a pixel here, and a pixel here, each stepped from one object to the next
-  { n: '28', name: 'a pixel here: pink', run: () => { tw('rock', 0, 0.3); tw('rayL', 1, 0.4); return tw('stepL', 1, 0.6, { delay: 0.35 }); } },
+  { n: '28', name: 'the reason: a pixel here sees pink first', run: () => { tw('outHi', 0, 0.3); tw('rock', 0, 0.3); tw('rayL', 1, 0.4); return tw('stepL', 1, 0.6, { delay: 0.35 }); } },
   { n: '28b', name: 'then yellow', run: () => tw('stepL', 2, 0.6) },
   { n: '28c', name: 'then blue', run: () => tw('stepL', 3, 0.6) },
   { n: '28d', name: 'a pixel here: blue', run: () => { tw('rayR', 1, 0.4); return tw('stepR', 1, 0.6, { delay: 0.35 }); } },
@@ -233,13 +250,20 @@ const BEATS = [
   // two groups go one after the other on the one press. 33e is not used again.
   { n: '33d', name: 'in front of the others: at the beginning; behind everything else: at the end', run: async () => {
     tw('gL', 1, 0.5); await tw('iPL', 1, 1.4, { ease: linear, delay: 0.5 }); tw('gL', 0, 0.4); tw('gR', 1, 0.5); return tw('iPR', 1, 1.4, { ease: linear, delay: 0.45 }); } },
+  // "after it I need another beat to show and highlight 3 different pixels with different order. and say: now you end
+  // up with a different color order for every pixel". Three pixels are picked out in the lists, the rest stepping
+  // back, and in the camera view each has its ray, with what it meets numbered: the two the rays went through before,
+  // and a third (PIX3). The scene has only two orders of all three colours, so the third pixel's list has two.
+  { n: '33f', name: 'a different order for every pixel', run: () => { Object.assign(PS, { stepL: 3, stepR: 3, fly: 0, pre: 0 }); tw('gL', 0, 0.3); tw('gR', 0, 0.4); tw('rayL', 1, 0.5); tw('rayR', 1, 0.5); tw('ordL', 1, 0.7, { ease: linear }); tw('ordR', 1, 0.7, { ease: linear }); return tw('pick', 1, 0.7); } },
   // "blend and turn the array into final image": every pixel is itself again; then "it should just go together and the
   // final color appear at once ... in the same process becomes higher res"; and "52 should render as highest resolution
   // and the increased grid will fade away, I don't want it to look blocky I want it to look correct"; and not "step by
   // step increasing resolution, I want it to fade to highest resolution quickly"
-  { n: '34', name: 'blended into the final image', run: async () => { tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); await tw('fR', 0, 0.4); return tw('blend', 1, 2.0, { ease: linear }); } },
+  { n: '34', name: 'blended into the final image', run: async () => { tw('pick', 0, 0.4); tw('rayL', 0, 0.4); tw('rayR', 0, 0.4); tw('fL', 0, 0.4); tw('gL', 0, 0.4); tw('gR', 0, 0.4); await tw('fR', 0, 0.4); Object.assign(PS, { ordL: 0, ordR: 0 }); return tw('blend', 1, 2.0, { ease: linear }); } },
+  // "after this: get the final output image. write. this is what we want!": written over the image, on a press of its own
+  { n: '34b', name: 'this is what we want', run: () => tw('want', 1, 0.9, { ease: linear }) },
   // "a looped animation of things from 46 up to 52 but playing like a gif": what beats 30 to 34 did, by itself, again and again
-  { n: '35', name: 'again and again, like a gif', run: () => { loopStart('gif'); PS.gif = 1; } },
+  { n: '35', name: 'again and again, like a gif', run: () => { tw('want', 0, 0.3); loopStart('gif'); PS.gif = 1; } },
   // "something in this animation is a lie, I show all of the blue pixels inserting first, then all the yellow and then
   // all the pink" ("again navigatable blue->yellow->pink without the yellow specialization"): the loop's lists go and
   // come back empty, then blue goes in; yellow and pink on their own presses, each a plain insert
@@ -252,7 +276,8 @@ const BEATS = [
   { n: '35d', name: 'then all the pink', run: () => { tw('qaP', 1, 0.6); tw('iPs', 1, 1.8, { ease: linear }); tw('iPL', 1, 1.8, { ease: linear }); return tw('iPR', 1, 1.8, { ease: linear }); } },
   // "this is rarely what happens in the gpu": the three inserts once more, blue, yellow and pink going in mixed, all at
   // the same time (Claude's idea, taken by Erfan); it plays again and again until the next press
-  { n: '35e', name: 'rarely what happens: mixed, all at once', run: () => { loopStart('mix'); PS.mixLoop = 1; } },
+  // Then, 26 Dec: "remove the animation (currently 35e) playing on 35e": the press stays for his words and changes nothing
+  { n: '35e', name: 'rarely what happens on a GPU', run: still },
   // (beat 36, "but we have missed something important here", went on 24 Dec: the lie in the animation leads in now)
   // "55 needs a beat that shows nothing and is frozen, and then blue things appear": the loop's picture goes and comes
   // back as the camera view with the image's pixels under it and the GPU's threads on the right, nothing in them yet
@@ -264,7 +289,10 @@ const BEATS = [
     tw('thA', 1, 0.55); return tw('quadsA', 1, 0.55); } },
   // "I need to navigate each quads addition to gpu threads", "synced with animation" (the bench's 4D): "the blue quad
   // covers 28 pixels, so the gpu issues 28 threads for it", then yellow's 40, then pink's 28
-  { n: '36c', name: 'the blue quad: 28 threads', run: () => { loopStart('threads'); return tw('thB', 1, 2.4, { ease: linear }); } },
+  // "blue quad covers 28 pixels, so the GPU issues 28 threads for it: here covers -> issues need to be navigatable
+  // individually": first the pixels blue covers are tinted, then, on a press of its own, their threads are issued
+  { n: '36c', name: 'the blue quad covers 28 pixels', run: () => { loopStart('threads'); return tw('thB', 0.11, 0.5, { ease: linear }); } },
+  { n: '36c2', name: 'so the GPU issues 28 threads for it', run: () => tw('thB', 1, 2.2, { ease: linear }) },
   { n: '36d', name: 'yellow covers 40: 40 threads', run: () => tw('thY', 1, 2.6, { ease: linear }) },
   { n: '36e', name: '28 more for the pink one', run: () => tw('thP', 1, 2.4, { ease: linear }) },
   // "and all 96 of them could potentially run at the same time": the total, and all of them lit together once
@@ -272,10 +300,14 @@ const BEATS = [
   // "after 58, the camera gets centered vertically (minimal movement) the ray appears and the stuff gets highlighted and
   // annotated": the pixels under it go (as one thing), it comes straight down, and the pixel's ray, the points where it
   // meets the quads and its three threads show, each point tied to its thread; the quads step back a bit
-  { n: '37', name: 'one pixel location', run: () => { PS.stepR = 3; tw('outA', 0, 0.6); tw('low', 1, 0.9); tw('rayR', 1, 0.6, { delay: 0.5 }); tw('qaP', 0.42, 0.6, { delay: 0.5 }); tw('qaY', 0.42, 0.6, { delay: 0.5 }); tw('qaB', 0.42, 0.6, { delay: 0.5 }); return tw('thF', 1, 0.6, { delay: 0.9 }); } },
+  // Then, 26 Dec: "Let's focus on the three threads here (the dashed lines and the threads highlighted and the dots, but
+  // not the ray)", and "It's because they all want to write to the same list we have for a single pixel (then show the
+  // ray as I'm saying it)": the ray itself and its pixel's frame come on a press of their own (37a)
+  { n: '37', name: 'the three threads here', run: () => { PS.stepR = 3; PS.rayLine = 0; tw('outA', 0, 0.6); tw('low', 1, 0.9); tw('rayR', 1, 0.6, { delay: 0.5 }); tw('qaP', 0.42, 0.6, { delay: 0.5 }); tw('qaY', 0.42, 0.6, { delay: 0.5 }); tw('qaB', 0.42, 0.6, { delay: 0.5 }); return tw('thF', 1, 0.6, { delay: 0.9 }); } },
   // "then it gets smaller and to the left and the threads will become larger, like they do now. placed properly": every
   // other thread fades away, those three move into place and get their cards, over "GPU Memory ... like one of those
   // gpu memory things at the beginning and the list in it"
+  { n: '37a', name: 'the same list, for a single pixel: its ray', run: () => tw('rayLine', 1, 0.7) },
   { n: '37b', name: 'the three threads, and GPU memory', run: () => { tw('side', 1, 1.4); return tw('thC', 1, 2.8, { ease: linear }); } },
   // "Here the blue thread reads the list, inserts and writes it back": the first of the three is followed, a press a
   // line; a mini copy of the pixel's list comes into the thread, moves down a line for the insert, and is written back
@@ -289,7 +321,7 @@ const BEATS = [
   { n: '38b', name: 'all insert themselves first', run: () => tw('race', 2, 1.5, { ease: linear }) },
   { n: '38c', name: 'all store: one element left', run: () => tw('race', 3, 2.4, { ease: linear }) },
   // "This is a classic race condition...": nothing changes yet
-  { n: '39', name: 'a classic race condition', run: still },
+  // (beat 39, "This is a classic race condition ...", went on 26 Dec: "remove this, it's redundant". Its number is not used again.)
   // "Aside -> the sticky with cloud thought appears. 'This is nothing new', here you might say"; "I need the thought to
   // be 'this is nothing new' not the whole card": the stage goes into the card on the left and keeps running; the stick
   // figure stands on the right with those words in a thought cloud over its head
@@ -522,34 +554,17 @@ const BEATS = [
 // ---- drawing ----
 // What the last frame worked out, for the things that hang off the cards: where each card's memory is on the stage,
 // and what its threads are doing to it.
-const GEO = { memO: [0, 0, 0, 0], memS: [0, 0, 0, 0], oit: null, scan: null, chipA: null, chipB: null };
-const cardInner = (r, top, pad) => [r[0] + pad, r[1] + top, r[2] - 2 * pad, r[3] - top - pad];
-function cardShadow(ctx, r, a) {
-  if (a <= 0.003) return;
-  ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.65 * a})`; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
-}
-function cardVeil(ctx, r, a) {
-  if (a <= 0.003) return;
-  rr(ctx, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4, 18); ctx.fillStyle = hexA(C.bg, 0.62 * a); ctx.fill();
-}
 // The castle, as the beats have it now: for LEGO.render.
 function castleNow() {
   const mlab = PS.mlab > 0.5, yaw = CAM.yaw + Math.PI * PS.swing + 0.3 * Math.sin(TIME * 0.55) * PS.swing * (1 - PS.orbit);   // on the far side it sways, so it is never still
   return { mode: mlab ? 'racy' : PS.random > 0.5 ? 'random' : 'sorted', yaw, sortYaw: PS.frozen > 0.5 ? PS.frozenYaw : undefined, reveal: PS.reveal, lift: PS.lift, pixel: mlab ? PRES_LEGO.pixel : 1, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity };
 }
-// The left card with the castle in it: the cold open's picture, then a card, then (9b) the whole stage. False if there
-// is no castle to draw; the transparency picture is drawn instead then.
+// The castle: on the left in the opening, then (beat 9) the whole stage. It goes while the view is gone into the
+// threads (PS.into). False if there is no castle to draw; the transparency picture is drawn instead then.
+const openCastleA = () => PS.castleA * (1 - seg(PS.into, 0.1, 0.55));
 function drawCastleCard(ctx) {
   if (LEGO.state !== 'ready') return false;
-  const z = PS.zoom, r0 = lerpRect(lerpRect(LAY.oit[0], LAY.oit[1], PS.lay), LAY.oitFwd, PS.oitFwd), r = lerpRect(r0, [0, 0, W, H], z), fr = PS.lay * (1 - z), k = r0[2] / 820;
-  cardShadow(ctx, r, PS.oitFwd * (1 - z));
-  drawCard(ctx, r, fr);
-  const inner = lerpRect(cardInner(r0, 60 * k * PS.lay, 18 * PS.lay), [0, 0, W, H], z), behind = mixRgb(hexRgb(C.bg), hexRgb(C.paper), fr);
-  if (!drawLego(ctx, inner, { ...castleNow(), a: PS.castleA, behind })) return LEGO.state === 'ready' ? true : false;
-  GEO.memO = [r[0] + r[2] / 2 - 30, r[1] + r[3] - 13, 60, 0];   // what hangs off this card's memory hangs off the middle of its lower edge
-  GEO.oit = null;
-  writeText(ctx, 'order-independent transparency', r[0] + 28 * k, r[1] + 44 * k, PS.oitName, { px: 30 * k, weight: 600, family: SERIF, alpha: 1 - z });
-  cardVeil(ctx, r, PS.scanFwd * (1 - z));
+  if (!drawLego(ctx, lerpRect(LAY.oit, [0, 0, W, H], PS.zoom), { ...castleNow(), a: openCastleA(), behind: C.bg })) return LEGO.state === 'ready' ? true : false;
   return true;
 }
 function drawOitCard(ctx) {
@@ -561,99 +576,103 @@ function drawOitCard(ctx) {
   }
   drawOitCardOld(ctx);
 }
+// Where there is no WebGPU: the transparency picture with its numbers, in the castle's place.
 function drawOitCardOld(ctx) {
-  const r = lerpRect(lerpRect(LAY.oit[0], LAY.oit[1], PS.lay), LAY.oitFwd, PS.oitFwd), fr = PS.lay, k = r[2] / 820;
-  cardShadow(ctx, r, PS.oitFwd);
-  drawCard(ctx, r, fr);
-  const f = fitBox(OIT.w, OIT.h, cardInner(r, 60 * k * fr, 18 * fr));
-  ctx.save();
-  if (PS.mem > 0.003) { rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.clip(); }
-  ctx.translate(f.x, f.y); ctx.scale(f.s, f.s);
-  GEO.oit = drawOitLoop(ctx, TIME, PRES_OIT, OIT_ORDERS, { dim: PS.mem * (1 - PS.oitFwd) });
-  drawFlicker(ctx, LAY.flick, PS.flick, TIME, { rate: lerp(0.5, 0.1, 1 - PS.oitFwd), link: true });   // calm once the card steps back
+  const a = openCastleA(); if (a <= 0.003) return;
+  const f = fitBox(OIT.w, OIT.h, LAY.oit);
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(f.x, f.y); ctx.scale(f.s, f.s);
+  drawOitLoop(ctx, TIME, PRES_OIT, OIT_ORDERS, { dim: 0 });
   ctx.restore();
-  GEO.memO = boxRect(f, OIT_MEM);
-  drawMemOutline(ctx, GEO.memO, PS.mem, TIME);
-  writeText(ctx, 'order-independent transparency', r[0] + 28 * k, r[1] + 44 * k, PS.oitName, { px: 30 * k, weight: 600, family: SERIF });
-  cardVeil(ctx, r, PS.scanFwd);
 }
-function drawScanCard(ctx) {
-  const r = lerpRect(lerpRect(LAY.scan[0], LAY.scan[1], PS.lay), LAY.scanFwd, PS.scanFwd), k = r[2] / 820;
-  cardShadow(ctx, r, PS.scanFwd);
-  drawCard(ctx, r, 1);
-  const f = fitBox(SCAN.w, scanGeo(PRES_SCAN).h, cardInner(r, lerp(18, 60 * k, PS.lay), 18));
-  ctx.save();
-  if (PS.mem > 0.003) { rr(ctx, r[0], r[1], r[2], r[3], 16); ctx.clip(); }
-  ctx.translate(f.x, f.y); ctx.scale(f.s, f.s);
-  GEO.scan = drawScan(ctx, TIME, PRES_SCAN, { dim: PS.mem * (1 - PS.scanFwd) });
+// A few words over the castle (beats 22 to 24). Erfan, 26 Dec: "I would just add text in some places like: Wrong
+// Order / Sort from front to back / Sort from front to back every frame". The narration and the picture sort from
+// back to front, so that is what is written; to check with him.
+const CAPS = ['', 'Wrong order', 'Sort from back to front', 'Sort from back to front every frame'];
+function caption(i) { PS.cap = i; PS.capP = 0; tw('capA', 1, 0.3); return tw('capP', 1, 0.3 + CAPS[i].length * 0.03, { ease: linear }); }
+function drawCaption(ctx) {
+  const i = Math.round(PS.cap), a = clamp(PS.capA, 0, 1); if (!i || a <= 0.003) return;
+  const [x, y, px] = LAY.cap;
+  font(ctx, px, 600, SERIF); const w = ctx.measureText(CAPS[i]).width;
+  rr(ctx, x - w / 2 - 26, y - px * 0.92, w + 52, px * 1.36, 16); ctx.fillStyle = hexA(C.bg, 0.74 * a); ctx.fill();   // a ground of its own: the castle's flags pass behind it
+  writeText(ctx, CAPS[i], x, y, PS.capP, { px, weight: 600, family: SERIF, align: 'center', alpha: a });
+}
+
+// ---------- the opening's right side, and what stands beside its aside ----------
+// Erfan, 26 Dec: "remove chained scan from cold open, instead do the ordering thing on the right and don't make it
+// two cards." Read as: the Ordering card's picture (hub.js), the three threads over memory going through the lock one
+// after the other, with their numbers and arrows; here on the bare stage beside the castle. To check with him.
+// Gone into (6b): "zoom into aside and make the memory thing the threads are reading writing to a bit more generic",
+// for "any algorithm on the GPU in which multiple threads are communicating through memory". The same three threads
+// over the same memory, with nothing of the transparency left: the lock, the numbers and the pixel's list go; the
+// three lines become a load, a change and a store of some data (OPEN.lines); and a piece of data goes round: a thread
+// loads what the one before it stored, changes it (it takes that thread's colour), and stores it in a cell of its
+// own, where the next one loads it. Claude's own in this: the three lines' words, and that it is one piece going
+// round.
+const OPEN = {
+  lines: ['data = load(address)', 'data = change(data)', 'store(address, data)'],
+  bullets: ['The ideas behind order-independent transparency', 'How to think about GPU memory, to write safe, correct GPU programs'],   // his two points, shortened to fit ("this is two bullet points in the aside")
+  say: ['mental model of hardware', 'better programs'],   // "(mental model of hardware --> better programs as I speak arrow appears in the same aside)"
+  hop: 1.7, cells: [1, 4, 7],   // generic: how long one thread's turn is; the memory cell each of the three (as they stand: blue, pink, yellow) stores into
+};
+// The generic picture's turn at time t: whose it is (i: 0 blue, 1 pink, 2 yellow, as the cards stand) and how far (u).
+const openTurn = (t) => { const n = Math.floor(t / OPEN.hop); return { i: ((n % 3) + 3) % 3, u: t / OPEN.hop - n }; };
+function openRun(t, a) {
+  const { i, u } = openTurn(t), trace = [-1, -1, -1]; trace[TH_ORDER[i]] = u < 0.06 ? -1 : u < 0.36 ? 0 : u < 0.58 ? 1 : u < 0.93 ? 2 : -1;
+  return { prog: [0, 0, 0], snap: [[], [], []], mem: [], dim: [1, 1, 1], trace, lock: 0, icons: 0, a };
+}
+// The data itself, in the threads picture's own coordinates: a piece in each thread's cell, and the one on its way.
+function openData(ctx, t, a) {
+  if (a <= 0.003) return;
+  const K = TH.card, M = TH.mem, { i, u } = openTurn(t), prev = (i + 2) % 3;
+  const colOf = (k) => OIT.cols[TQ.cols[TH.band[TH_ORDER[k]]]], sq = (k) => [K.cx + (k - 1) * (K.w + K.gap), K.top + 58];
+  const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, cell = (k) => [mx0 + (OPEN.cells[k] + 0.5) * M.cw, my], w = M.cw - 18, h = M.ch - 22;
+  const piece = (p, fill, s = 1) => { rr(ctx, p[0] - (w * s) / 2, p[1] - (h * s) / 2, w * s, h * s, 9 * s); ctx.fillStyle = fill; ctx.fill(); };
+  const way = (A, B, v) => [lerp(A[0], B[0], v), lerp(A[1], B[1], v)], thin = (p) => lerp(0.5, 1, seg(p[1], K.top + K.h - 20, K.top + K.h + 30));   // over a card's lines a piece is half see-through, so the words stay readable
+  for (let k = 0; k < 3; k++) piece(cell(k), hexA(colOf(k), 0.9 * a), 1 + (k === i ? 0.14 * bump(u, 0.9, 0.1) : 0));   // what memory holds: each thread's piece in its cell; it lands there anew at the end of that thread's turn
+  if (u > 0.06 && u < 0.36) { const v = smooth((u - 0.06) / 0.3), p = way(cell(prev), sq(i), v); piece(p, hexA(colOf(prev), a * (v > 0.9 ? 1 : thin(p))), lerp(1, 0.6, v)); }   // the load: a copy of what the one before stored comes up
+  else if (u >= 0.36 && u < 0.58) { const v = (u - 0.36) / 0.22; piece(sq(i), mixHex(colOf(prev), colOf(i), smooth(v), a), 0.6 + 0.1 * bump(v, 0, 1)); }   // the change: it takes this thread's colour
+  else if (u >= 0.58 && u < 0.9) { const v = smooth((u - 0.58) / 0.32), p = way(sq(i), cell(i), v); piece(p, hexA(colOf(i), a * (v < 0.1 ? 1 : thin(p))), lerp(0.6, 1, v)); }   // the store: down into this thread's own cell
+}
+function drawOpenThreads(ctx, a) {
+  if (a <= 0.003) return;
+  const O = LAY.ord, K = TH.card, t = TIME, g = clamp(PS.gen, 0, 1), g0 = seg(g, 0, 0.5, linear), g1 = seg(g, 0.5, 1, linear);
+  const tx = O.x - O.k * HUB.ordBox[0], ty = O.top - O.k * HUB.ordBox[1];
+  let run;
+  if (g < 0.5) { const R = ordLoopRun(t); run = { ...R, a: R.a * (1 - g0), lock: 1 - smooth(g0), icons: 1 - g0, dim: R.dim.map((d) => lerp(d, 1, g0)) }; } else run = openRun(t, g1);
+  ctx.save(); ctx.translate(tx, ty); ctx.scale(O.k, O.k);
+  thDraw(ctx, { a, in: 1, pool: 1, frag: [1, 1, 1], all: 1, focus: 1, cards: 1, run, low: 1, side: 1, time: t, rule: false, listA: 1 - g0, lines2: OPEN.lines, linesX: g1 });
+  openData(ctx, t, a * g1);
   ctx.restore();
-  GEO.memS = boxRect(f, scanMem(PRES_SCAN));
-  drawMemOutline(ctx, GEO.memS, PS.mem, TIME);
-  writeText(ctx, 'global prefix sum', r[0] + 28 * k, r[1] + 44 * k, PS.scanName, { px: 30 * k, weight: 600, family: SERIF });
-  cardVeil(ctx, r, PS.oitFwd);
-}
-// The people: the two co-workers, each under their card with it on their mind, and me between them, saying the same
-// thing to both. a dims them while a card is forward.
-function drawCast(ctx, a) {
-  const y = LAY.feet, s = LAY.figS, ca = PS.cast * a;
-  if (ca > 0.003) LAY.cw.forEach((x, i) => {
-    const head = figHead(x, y, s, i === 1);
-    drawFigure(ctx, x, y, s, { a: ca, ink: '#A8A195', p: clamp(PS.cw * 1.3 - i * 0.3, 0, 1), flip: i === 1 });
-    drawTrail(ctx, [head[0], head[1] - 18], [x, LAY.oit[1][1] + LAY.oit[1][3] + 4], clamp(PS.trail * 1.25 - i * 0.25, 0, 1), ca);
-    drawBubble(ctx, LAY.bub[i][0], LAY.bub[i][1], LAY.bubW, LAY.bubH, i ? -1 : 1, PS.bub, ca, loopT('talk'));
-    drawHuh(ctx, x + (i ? 1 : -1) * 128, head[1] + 56, PS.huh * ca, loopT('huh'), 60);
-  });
-  if (PS.meOut <= 0) drawFigure(ctx, LAY.me, y, s, { a: PS.meA * a, p: PS.me });
-}
-// Beat 3b: the two arrays are the same thing, and it has a name.
-function drawMemLabel(ctx, a) {
-  const p = PS.memLabel; if (p <= 0.003 || a <= 0.003) return;
-  const [lx, ly] = LAY.label, la = clamp(p * 3, 0, 1) * a;
-  const w = writeText(ctx, 'GPU memory', lx, ly, clamp(p * 1.25, 0, 1), { px: 46, weight: 600, family: SERIF, color: C.accent, align: 'center', alpha: a });
-  const yL = ly - 15, x0 = lx - w / 2 - 22, x1 = lx + w / 2 + 22;
-  const A = [GEO.memO[0] + GEO.memO[2] - 30, GEO.memO[1] + GEO.memO[3] + 13], B = [GEO.memS[0] + GEO.memS[2] / 2, GEO.memS[1] + GEO.memS[3] + 13];
-  ctx.strokeStyle = hexA(C.accent, 0.9 * la); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(A[0], A[1]); ctx.arcTo(A[0], yL, x0, yL, 24); ctx.lineTo(x0, yL);
-  ctx.moveTo(B[0], B[1]); ctx.arcTo(B[0], yL, x1, yL, 24); ctx.lineTo(x1, yL);
-  ctx.stroke();
-}
-// Beat 8b: the hardware, a strip of memory cells on a module. From 8c its cells blink with the cards' arrays.
-function drawChip(ctx) {
-  const p = PS.chip; if (p <= 0.003) return;
-  const [x, y0, w, h] = LAY.chip, y = y0 + 60 * (1 - p), n = 16, cw = 50, ch = 58, cx0 = x + (w - n * cw) / 2 + cw / 2, cy = y + h / 2 + 16, live = PS.links > 0.6;
-  ctx.save(); ctx.globalAlpha *= p;
-  ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
-  for (let i = 0; i < 40; i++) { const px = x + 34 + i * ((w - 68) / 39); ctx.moveTo(px, y + h); ctx.lineTo(px, y + h + 16); }
-  ctx.stroke();
-  rr(ctx, x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.stroke();
-  font(ctx, 20, 500, MONO); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.muted; ctx.fillText('GPU memory', cx0 - cw / 2, y + 40);
-  for (let i = 0; i < n; i++) {
-    let lit = 0, rd = 0;
-    if (live && GEO.oit && i >= 2 && i <= 5) { lit = GEO.oit.wr[i - 2]; rd = GEO.oit.rd[i - 2]; }
-    if (live && !GEO.oit && i >= 2 && i <= 5) { const n = Math.floor(TIME * 11) * 4 + i, h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1; lit = h > 0.62 ? 1 : 0; rd = h < 0.3 ? 1 : 0; }   // the castle's pixels: read and written all the time
-    if (live && GEO.scan && i === 12) { lit = GEO.scan.wr; rd = GEO.scan.rd; }
-    drawCell(ctx, cx0 + i * cw, cy, cw, ch, { lit });
-    if (rd > 0.003) { ctx.fillStyle = hexA(C.fg, 0.2 * rd); ctx.fillRect(cx0 + i * cw - cw / 2, cy - ch / 2, cw, ch); }
+  // the numbers 1, 2, 3 over the threads and the arrows between them, as on the Ordering card
+  if (g0 < 0.997) {
+    const { u, a: la } = hubTurns(t), xs = [0, 1, 2].map((n) => tx + O.k * (K.cx + (n - 1) * (K.w + K.gap)));
+    thOrderMarks(ctx, xs, O.by, O.r, [0, 1, 2].map((n) => seg(u(n), 0, 0.05) * (1 - seg(u(n), 0.95, 1)) * la), [0, 1].map((n) => seg(Math.max(u(n) - 0.9, u(n + 1) * 0.4) / 0.14, 0, 1, linear) * la), [1, 1, 1, 1, 1], a * (1 - g0));
   }
-  ctx.restore();
-  GEO.chipA = [cx0 + 3.5 * cw, cy - ch / 2 - 7]; GEO.chipB = [cx0 + 12 * cw, cy - ch / 2 - 7];
 }
-// Beat 8c: each card's array is a piece of that memory.
-function drawLinks(ctx) {
-  const p = PS.links; if (p <= 0.003 || !GEO.chipA) return;
-  const curve = (A, B) => {
-    const n = 48, upto = Math.max(1, Math.round(n * p)); ctx.beginPath();
-    for (let i = 0; i <= upto; i++) {
-      const u = i / n, m = 1 - u, px = (m * m * m + 3 * m * m * u) * A[0] + (3 * m * u * u + u * u * u) * B[0];
-      const py = m * m * m * A[1] + 3 * m * m * u * (A[1] + 120) + 3 * m * u * u * (B[1] - 120) + u * u * u * B[1];
-      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-    }
-    ctx.stroke();
-  };
-  ctx.strokeStyle = hexA(C.accent, 0.9); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  curve([GEO.memO[0] + GEO.memO[2] / 2, GEO.memO[1] + GEO.memO[3] + 13], GEO.chipA);
-  curve([GEO.memS[0] + GEO.memS[2] / 2, GEO.memS[1] + GEO.memS[3] + 13], GEO.chipB);
+// Beside the opening's aside: the two bullet points (3b, 3c), and later, where they stood, "mental model of hardware",
+// an arrow, "better programs" (8b, 8c). His arrow points across ("-->"); the column beside the card is narrow, so
+// here it points down, with the two phrases large enough to read.
+function drawOpeningWords(ctx, a) {
+  if (a <= 0.003) return;
+  const [bx, by, px, lh, bw] = LAY.bullets, ba = clamp(PS.bulA, 0, 1) * a;
+  if (ba > 0.003) {
+    let y = by;
+    [PS.b1, PS.b2].forEach((p, n) => {
+      font(ctx, px, 500, SANS); const lines = wrapText(ctx, OPEN.bullets[n], bw - 44), total = lines.join(' ').length; let done = 0;
+      if (p > 0.003) { ctx.beginPath(); ctx.arc(bx + 10, y, 7, 0, TAU); ctx.fillStyle = hexA(C.accent, ba * seg(p, 0, 0.12)); ctx.fill(); }
+      lines.forEach((line, k) => { writeText(ctx, line, bx + 44, y + k * lh + px * 0.35, clamp((p * total - done) / line.length, 0, 1), { px, family: SANS, color: C.fg, alpha: ba }); done += line.length + 1; });
+      y += lines.length * lh + 30;
+    });
+  }
+  const [sx, sy, spx, down] = LAY.say, sa = clamp(PS.sayA, 0, 1) * a, ar = clamp(PS.sayArrow, 0, 1);
+  if (sa <= 0.003) return;
+  writeText(ctx, OPEN.say[0], sx, sy, PS.say1, { px: spx, weight: 600, family: SERIF, align: 'center', alpha: sa });
+  if (ar > 0.003) {
+    const y0 = sy + 40, y1 = lerp(y0, sy + down - 78, smooth(ar)), hd = 16 * seg(ar, 0.5, 1);
+    ctx.save(); ctx.strokeStyle = hexA(C.accent, sa); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); if (hd > 0.5) { ctx.moveTo(sx - hd, y1 - hd); ctx.lineTo(sx, y1); ctx.lineTo(sx + hd, y1 - hd); } ctx.stroke(); ctx.restore();
+  }
+  writeText(ctx, OPEN.say[1], sx, sy + down, PS.say2, { px: spx, weight: 600, family: SERIF, align: 'center', alpha: sa });
 }
 // The three quads, as the beats have them now: for tqDraw.
 // Beat 35: what beats 30 to 34 did, by itself and quicker, again and again. A turn starts and ends on the final image:
@@ -859,13 +878,14 @@ function threadsRun() {
   const d = 1 - 0.62 * PS.thFirst;   // the blue one alone, a press a line
   return { prog: [PS.thStep, 0, 0], snap: [[], [], []], mem: landed(PS.thStep) ? [0] : [], memA: PS.memFade, dim: [1, d, d], a: PS.runA };
 }
+const PIX3 = [5, 6];   // the third pixel picked out at 33f: one that sees pink and yellow only
 function quadsNow() {
   // once all three are drawn, that plays again and again until the quads start to cross: they go, then blue, yellow, pink
   // come in, and a wait. They go and come in the camera view as well, not only in the image (Erfan, 24 Dec)
   const u = loopT('drawn') % 5.6, again = [0, 1, 2].map((n) => (u < 0.7 ? 1 - seg(u, 0, 0.4) : seg(u, 0.9 + n, 1.5 + n, linear))), L = PS.drawLoop;
   const rock = PS.rock * 0.12 * (0.5 - 0.5 * Math.cos((loopT('rock') - 2.1) * 1.4));   // crossed, they go a little out and in again
-  const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL }, { on: PS.rayR, step: PS.stepR }], exact: false,
-    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], focusP: [PS.gL, PS.gR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR], fly: PS.fly, pre: PS.pre, idx: 'both',   // the lists' slots are numbered 0, 1, 2: Erfan's pick of the bench's four designs (B)
+  const S = { a: PS.quadsA, morph: PS.morph, drawn: [PS.d0, PS.d1, PS.d2].map((d, n) => lerp(d, again[n], L)), cross: PS.cross - rock, rays: [{ on: PS.rayL, step: PS.stepL, line: PS.rayLine }, { on: PS.rayR, step: PS.stepR, line: PS.rayLine }, { on: PS.pick, step: 3 }], pix: [...TQ.pix, PIX3], pick: PS.pick, outHi: PS.outHi, exact: false,
+    view: PS.view, grid: PS.grid, fall: [PS.fallP, PS.fallY, PS.fallB], wide: PS.wide, work: PS.thIn, order: PS.order2 > 0.5 ? [0, 1, 2] : [2, 1, 0], blend: PS.blend, quadA: [PS.qaP, PS.qaY, PS.qaB].map((v, i) => lerp(v, again[2 - i], L)), pic: PS.pic, lists: PS.lists, ins: { blue: PS.iB, yellowShow: PS.iYs, yellowL: PS.iYL, yellowR: PS.iYR, pinkShow: PS.iPs, pinkL: PS.iPL, pinkR: PS.iPR }, focus: [PS.fL, PS.fR], focusP: [PS.gL, PS.gR], outA: PS.outA, low: PS.low, side: PS.side, ord: [PS.ordL, PS.ordR, PS.pick], fly: PS.fly, pre: PS.pre, idx: 'both',   // the lists' slots are numbered 0, 1, 2: Erfan's pick of the bench's four designs (B)
     ...(PS.gif > 0.5 ? listsGif(loopT('gif')) : {}) };
   // the mixed insert, again and again: the full lists go, come back empty, and fill with every entry at its own time
   if (PS.mixLoop > 0.5) {   // the first turn starts from the full lists of the press before; the later ones from a fill that is still going
@@ -882,26 +902,16 @@ function quadsNow() {
 // The stage before any aside: the two cards, the people, and what hangs between them. From 9b the rest steps back and
 // the castle takes the whole stage; from 25 the three quads take its place.
 function drawBase(ctx) {
-  const fwd = clamp(PS.oitFwd + PS.scanFwd, 0, 1), front = PS.scanFwd > PS.oitFwd ? 'scan' : PS.oitFwd > 0.003 ? 'oit' : '', rest = 1 - PS.zoom;
-  if (rest > 0.003) {
-    if (front !== 'oit' && PS.zoom <= 0) drawOitCard(ctx);
-    ctx.save(); ctx.globalAlpha *= rest;
-    if (front !== 'scan') drawScanCard(ctx);
-    drawCast(ctx, 1 - 0.62 * fwd);
-    drawMemLabel(ctx, (1 - fwd) * PS.cast);
-    drawChip(ctx); drawLinks(ctx);
-    const [wx, wy, wl] = LAY.words;
-    writeText(ctx, 'performance', wx, wy, PS.w1, { px: 50, weight: 600, family: SERIF, align: 'center' });
-    writeText(ctx, 'correctness', wx, wy + wl, PS.w2, { px: 50, weight: 600, family: SERIF, align: 'center' });
-    if (front === 'scan') drawScanCard(ctx);
-    ctx.restore();
-  }
-  if (front === 'oit' || PS.zoom > 0) drawOitCard(ctx);
+  const rest = 1 - PS.zoom;
+  drawOitCard(ctx);                               // the castle: on the left in the opening, then (beat 9) the whole stage
+  drawCaption(ctx);                               // a few words over it (22 to 24)
+  if (rest > 0.003) drawOpenThreads(ctx, rest);   // the opening's right side: the threads over memory
   // inside the asides (beats 40b and 45) the camera view turns into the flickering castle, where there is a castle to
   // draw. It stands still, in its opening view: "the camera shouldn't move or orbit". The
   // camera view goes, the threads get smaller and move right to make room, and the castle comes in, large enough to see
   const cas = PS.asCastle > 0.003 && LEGO.state === 'ready' ? PS.asCastle : 0, Q = quadsNow();
   tqDraw(ctx, { ...Q, a: Q.a * (1 - seg(cas, 0, 0.45)) * PS.camA });   // camA: after the second aside the camera view does not come back
+  if (PS.want > 0.003) { const o = TQ.wide.out; writeText(ctx, 'This is what we want!', o[0] + o[2] / 2, o[1] - 50, PS.want, { px: 50, weight: 600, family: SERIF, color: C.accent, align: 'center' }); }   // 34b
   if (cas > 0.6) drawLego(ctx, LAY.asCastle, { mode: 'racy', reveal: 1, lift: 0, pixel: PRES_LEGO.pixel, k: PRES_LEGO.k, spin: PRES_LEGO.spin, opacity: PRES_LEGO.opacity, a: seg(cas, 0.6, 1), behind: C.bg });
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
   // beat 70b (first built for beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU"): the picture
@@ -933,24 +943,33 @@ function drawBase(ctx) {
   drawAtomics(ctx);   // the two animations under "Atomics to communicate data"
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
-// keeps running; my figure steps out of it and walks over to the right.
+// keeps running, and my figure stands on the right. The opening's aside (PS.you 0) has its own card and place for the
+// figure, and can be gone into (PS.into, beat 6b: "zoom into aside"): the card grows past the stage until the
+// threads' picture in it takes the stage. While the stage is drawn larger than it is, it is drawn straight onto the
+// canvas, so that it stays sharp; smaller, it is drawn to a layer first and that is put into the card.
 function drawPresent(ctx) {
-  const e = clamp(PS.aside, 0, 1);
+  const e = clamp(PS.aside, 0, 1), opening = PS.you < 0.5, inn = opening ? smooth(clamp(PS.into, 0, 1)) : 0;
   let map = [0, 0, W, H];
   if (e <= 0.001) drawBase(ctx);
   else {
-    const L = stageLayer(), o = L.getContext('2d');
-    o.setTransform(K, 0, 0, K, 0, 0); o.fillStyle = C.bg; o.fillRect(0, 0, W, H);
-    drawBase(o);
-    map = lerpRect([0, 0, W, H], PS.you > 0.5 ? LAY.aside2 : LAY.aside, e); const rad = 22 * e;
-    ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.6 * e})`; ctx.shadowBlur = 40 * e; ctx.shadowOffsetY = 12 * e; rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.fillStyle = C.bg; ctx.fill(); ctx.restore();
-    ctx.save(); rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.clip(); ctx.drawImage(L, 0, 0, L.width, L.height, map[0], map[1], map[2], map[3]); ctx.restore();
-    rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, e); ctx.stroke();
+    map = lerpRect(lerpRect([0, 0, W, H], opening ? LAY.aside3 : LAY.aside2, e), LAY.into, inn);
+    const rad = 22 * e, s = map[2] / W, edge = e * (1 - seg(inn, 0.25, 0.7));   // edge: the card's own edge and shadow, which go as the view goes into it (the stage's ground is the page's)
+    ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.6 * edge})`; ctx.shadowBlur = 40 * e; ctx.shadowOffsetY = 12 * e; rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.fillStyle = C.bg; ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.clip();
+    if (s > 1) { ctx.translate(map[0], map[1]); ctx.scale(s, s); drawBase(ctx); }
+    else {
+      const L = stageLayer(), o = L.getContext('2d');
+      o.setTransform(K, 0, 0, K, 0, 0); o.fillStyle = C.bg; o.fillRect(0, 0, W, H);
+      drawBase(o);
+      ctx.drawImage(L, 0, 0, L.width, L.height, map[0], map[1], map[2], map[3]);
+    }
+    ctx.restore();
+    if (edge > 0.003) { rr(ctx, map[0], map[1], map[2], map[3], rad); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, edge); ctx.stroke(); }
+    if (opening) drawOpeningWords(ctx, e * (1 - seg(inn, 0, 0.35)));
   }
   if (PS.meOut > 0) {
-    const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = PS.you > 0.5 ? LAY.you : LAY.meOut;
-    const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
-    drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
+    const [fx, fy, fs] = opening ? LAY.you3 : LAY.you;
+    drawFigure(ctx, fx, fy, fs, { a: PS.meA * (1 - seg(inn, 0, 0.35)), p: PS.me });
     // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), "it deserves its own video" (beat 73), in a cloud over its head
     if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5, own = PS.why > 2.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, own ? ['It deserves', 'its own video'] : what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, own ? 34 : what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }

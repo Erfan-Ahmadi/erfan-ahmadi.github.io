@@ -1030,3 +1030,65 @@ then (back to aside) :
 I'm particularly excited about this one, because it's one of those cases where knowing more about the hardware pays off directly in the programs you write
 (mental model of hardware --> better programs as I speak arrow appears in the same aside)
 ```
+
+```text
+then skip most things
+and 
+
+(for everything I write suggest better ways to approach and write in the script.md)
+
+Before I show you the bug, let's see what the challenge and problem we're trying to solve is first.
+
+When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here.
+
+then the rest look ok. I would just add text in some places like:
+26: Wrong Order
+27: Sort from front to back (btw after sort don't start orbitting)
+28: Sort from front to back every frame
+
+then:
+
+Let me show you a simpler scenario
+(navigatable) here blue render, then yellow blends on top, the pink blends on top, perfectly fine and the output image (highlight the output image) looks correct, it's actually as if pink is on top of everything else.
+
+If you blend them as they come in, they'll look wrong no matter the order they come in: 27cblue, 27dyellow, 27epink, or 27fpink, 27gyellow, 27hblue. ▶ 28
+you can  see (highlight the output image again) whatever you draw last will appear as if it's on top of everything else.
+
+the reason is simple, a pixel here... then continue like before
+
+in 30 (screenshot attached here) keep the dots on the camera and their numbers
+```
+
+(With that message: a screenshot of beat 30, the camera view with its two rays on the left and the per-pixel lists on the right, two of them picked out.)
+
+```text
+> for some pixels it inserts in the beginning, where it's sitting in front of the others, and for others it inserts itself at the end, where it's sitting behind everything else.
+this is fine but after it I need another beat to show and highlight 3 different pixels with different order. and say:
+> now you end up with a different color order for every pixel
+
+after this:
+>  get the final output image.
+write. this is what we want!
+
+remove the animation (currently 35e) playing on 35eThis is rarely what happens in the GPU
+
+>  blue quad covers 28 pixels, so the GPU issues 28 threads for it
+here covers -> issues need to be navigatable individually
+
+there should be a pause so the viewers can see it play at least once and then say >  I have to admit, something in this animation is a lie:
+```
+
+```text
+small edits and narration:
+> Let's focus on the three threads here (the dashed lines and the threads highlighted and the dots, but not the ray).
+> It's because they all want to write to the same list we have for a single pixel (then show the ray as I'm saying it)
+```
+
+```text
+changing some notes:
+> But there is nothing that stops these threads from reading the empty list, ▶ 38binserting themselves to the first position, 38cand storing the result, and what you get left with is a list with a single element inside.
+but all these threads want to do that at the same time. they could read the same empty list, insert themselves to the first position and try to write back the result, leaving us with a list of only a single element inside
+
+remove this, it's redundant:
+> This is a classic race condition, when data shared between multiple threads is not protected and the accesses aren't ordered.
+```

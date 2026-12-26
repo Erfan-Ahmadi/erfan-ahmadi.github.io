@@ -194,28 +194,33 @@ function tqDrawNow(ctx, q) {
     if (q.morph >= 1 && (q.lists || 0) > 0.003) tqLists(c, G, q);
     const lab = (q.label ?? 1) * seg(q.morph, 0.85, 1), arrays = q.arrays ?? (q.lists || 0) * (1 - seg(q.blend || 0, 0.26, 0.48)), [lx, ly] = [TQ.out[0] + 2, TQ.out[1] - 20];
     if (lab > 0.003) { wText(c, 'output image', lx, ly, { px: 26, color: C.fg2, a: lab * (1 - seg(arrays, 0, 0.45)) }); wText(c, 'color arrays', lx, ly, { px: 26, color: C.fg2, a: lab * seg(arrays, 0.55, 1) }); }   // one goes before the other comes
+    // "(highlight the output image)": pointed at the way things are in this video, with a red dashed line round it
+    const hi = clamp(q.outHi || 0, 0, 1); if (hi > 0.003 && q.morph >= 1) { const [ox, oy, ow, oh] = TQ.out, m = 16; c.save(); c.setLineDash([16, 11]); c.lineDashOffset = -TIME * 20; c.lineCap = 'round'; c.lineWidth = 4; c.strokeStyle = hexA(TH.ring, hi); rr(c, ox - m, oy - m - 30, ow + 2 * m, oh + 2 * m + 30, 14); c.stroke(); c.restore(); }   // its small writing is inside the line too
   };
   if (outA >= 1) drawOut(ctx);
   else if (outA > 0.003) { const sheet = tqSheet(ctx); drawOut(sheet); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= outA; ctx.drawImage(sheet.canvas, 0, 0); ctx.restore(); }
   // two pixels, a ray through each, stepped from one thing it meets to the next
-  TQ.pix.forEach((at, n) => {
-    const { on, step } = q.rays[n]; if (on <= 0.003) return;
+  (q.pix || TQ.pix).forEach((at, n) => {
+    const { on, step, line = 1 } = q.rays[n] || { on: 0, step: 0 }; if (on <= 0.003) return;   // line: how much of the ray itself and its pixel's frame is there (0: only what it meets, beat 37)
     const px = tqPixel(at), ray = tqRay(G, px.mid), stops = [1, ...ray.hits.map((hit) => hit.s)], i = Math.min(Math.floor(step), stops.length - 2), s = lerp(stops[i], stops[i + 1], clamp(step - i, 0, 1));
     const p1 = P(...ray.at(1)), ps = P(...ray.at(s));
-    ctx.strokeStyle = hexA(C.fg, 0.35 * on); ctx.lineWidth = 2 * ls; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
-    if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on); ctx.lineWidth = 10 * ls; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on); ctx.lineWidth = 3 * ls; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
-    // what the ray meets: a dot each. They can be numbered, nearest first (ord), and can leave for their places in
-    // their pixel's list in the image beside (fly), each turning into a list entry on the way
-    const ord = (q.ord || [0, 0])[n], fly = clamp(q.fly || 0, 0, 1), [ox0, oy0, ow, oh] = TQ.out, [gx, gy] = TQ.grid, cw = ow / gx, ch = oh / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, lx0 = (cw - (3 * sw + 2 * gap)) / 2;
+    ctx.strokeStyle = hexA(C.fg, 0.35 * on * line); ctx.lineWidth = 2 * ls; ctx.beginPath(); ctx.moveTo(eye[0], eye[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    if (s > 1) { ctx.strokeStyle = hexA(C.fg, 0.16 * on * line); ctx.lineWidth = 10 * ls; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.strokeStyle = hexA(C.fg, 0.95 * on * line); ctx.lineWidth = 3 * ls; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); }
+    // what the ray meets: a dot each. They can be numbered, nearest first (ord). A copy of each can leave for its
+    // place in its pixel's list in the image beside (fly), turning into a list entry on the way; the dots themselves
+    // stay on the ray, with their numbers ("in 30 keep the dots on the camera and their numbers")
+    const ord = (q.ord || [])[n] || 0, fly = clamp(q.fly || 0, 0, 1), [ox0, oy0, ow, oh] = TQ.out, [gx, gy] = TQ.grid, cw = ow / gx, ch = oh / gy, sw = cw * 0.25, sh = ch * 0.62, gap = cw * 0.035, lx0 = (cw - (3 * sw + 2 * gap)) / 2;
     ray.hits.forEach((hit, j) => {
-      const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01 || fly >= 1) return;
+      const pop = backOut(clamp((step - (j + 0.88)) / 0.12, 0, 1)); if (pop <= 0.01) return;
       const h = P(...ray.at(hit.s)), col = OIT.cols[TQ.cols[hit.i]], num = seg(ord, j * 0.3, j * 0.3 + 0.3), t = fly > 0 ? smooth(clamp((fly - j * 0.1) / 0.8, 0, 1)) : 0, r = (12 + 3 * num) * pop * ls;
-      const E = [ox0 + at[0] * cw + lx0 + j * (sw + gap) + sw / 2, oy0 + (at[1] + 0.5) * ch], p = t > 0 ? quad(h, [(h[0] + E[0]) / 2, Math.min(h[1], E[1]) - 90], E, t) : h, w2 = lerp(2 * r, sw - 5, t), h2 = lerp(2 * r, sh - 5, t);
-      rr(ctx, p[0] - w2 / 2, p[1] - h2 / 2, w2, h2, lerp(r, 4, t)); ctx.fillStyle = hexA(col, t > 0 ? 1 : on); ctx.fill();
-      if (t < 0.5) { ctx.lineWidth = 2.5 * ls; ctx.strokeStyle = hexA(C.fg, (t > 0 ? 1 : on) * (1 - 2 * t)); ctx.stroke(); }
-      if (num * (1 - 2 * t) > 0.03) wText(ctx, String(j), p[0], p[1] + 1, { px: 19 * ls, weight: 700, color: C.bg, a: num * (1 - 2 * t) * (t > 0 ? 1 : on), align: 'center' });
+      rr(ctx, h[0] - r, h[1] - r, 2 * r, 2 * r, r); ctx.fillStyle = hexA(col, on); ctx.fill(); ctx.lineWidth = 2.5 * ls; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke();
+      if (num > 0.03) wText(ctx, String(j), h[0], h[1] + 1, { px: 19 * ls, weight: 700, color: C.bg, a: num * on, align: 'center' });
+      if (t > 0 && fly < 1 && n < 2) {   // its copy, on the way
+        const E = [ox0 + at[0] * cw + lx0 + j * (sw + gap) + sw / 2, oy0 + (at[1] + 0.5) * ch], p = quad(h, [(h[0] + E[0]) / 2, Math.min(h[1], E[1]) - 90], E, t), w2 = lerp(2 * r, sw - 5, t), h2 = lerp(2 * r, sh - 5, t);
+        rr(ctx, p[0] - w2 / 2, p[1] - h2 / 2, w2, h2, lerp(r, 4, t)); ctx.fillStyle = hexA(col, Math.min(1, t * 5)); ctx.fill();
+      }
     });
-    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 * ls : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on); ctx.stroke(); }   // not on an image that is going
+    for (const frame of q.morph > 0 ? [plane, F] : [plane]) { tqPath(ctx, px.cell.map(([u, v]) => tqMap(frame, u, v))); ctx.lineWidth = frame === plane ? 3 * ls : 4; ctx.lineJoin = 'round'; if (frame !== plane && outA < 1) continue; ctx.strokeStyle = hexA(C.fg, on * line); ctx.stroke(); }   // not on an image that is going
   });
   ctx.restore();
 }
@@ -236,7 +241,8 @@ function tqLists(ctx, G, q) {
     const px = x + c * cw, py = y + r * ch, mid = [(c + 0.5) / gx, (r + 0.5) / gy], hits = tqRay(G, mid).hits.map((hit) => hit.i), left = mid[0] < 0.5;
     const both = hits.includes(1) && hits.includes(2);   // yellow comes to a list that blue is in already: it goes before it, or after it
     const hasP = hits.includes(0);                        // pink comes to a list that yellow is in already: it goes before everything, or after everything
-    const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1), gL * (hasP && left ? 0 : 1), gR * (hasP && !left ? 0 : 1)), al = q.lists * (1 - 0.8 * dim);
+    const picked = (q.pix || TQ.pix).some(([pc, pr]) => pc === c && pr === r);   // one of the pixels a ray goes through
+    const dim = Math.max(fL * (both && left ? 0 : 1), fR * (both && !left ? 0 : 1), gL * (hasP && left ? 0 : 1), gR * (hasP && !left ? 0 : 1), (q.pick || 0) * (picked ? 0 : 1)), al = q.lists * (1 - 0.8 * dim);   // pick: only those pixels' lists stand out (beat 33f)
     const lit = Math.min(1, (both ? (left ? fL : fR) : 0) + (hasP ? (left ? gL : gR) : 0));
     const ahead = TQ.pix.some(([pc, pr]) => pc === c && pr === r) ? clamp(q.pre || 0, 0, 1) : 0;   // how much of the list that came from this pixel's ray is there (the two ray pixels; it is cleared before the objects go in)
     // mixed (I.mixOn): every entry of every list goes in at a time of its own, whatever its object, I.mix of the way through

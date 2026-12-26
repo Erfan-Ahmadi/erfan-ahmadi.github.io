@@ -12,44 +12,38 @@ The drafts, word for word, are in script-drafts.md.
 
 ## Cold open: before the first word
 
-**1.** [Plays by itself, before the first word, with no explanation. Left: the castle, the camera orbiting around it. The flickering and MLAB are only here, in the cold open. The castle carries on until we zoom into it. Right, on a card: the chained scan, as a network. Two blocks scan in parallel, then the next block waits and adds the previous results in a pass underneath.]
+**1.** [Plays by itself, before the first word, with no explanation. Remove the chained scan from the cold open: instead do the ordering thing on the right, and don't make it two cards. Built: left, the castle, flickering (the flickering and MLAB are only here, in the opening). Right, the picture of the Ordering card that comes later in the video: the three threads over GPU memory, going through the lock one after the other, each adding itself to one pixel's list, with 1, 2, 3 over them and an arrow from each to the next. Neither is in a card. To check: Claude read "the ordering thing" as that picture.]
 > (no narration)
 
-## Part 1: the same conversation, twice
+## Part 1: a flicker at work
 
-**2.–2c.** [Animation: to fill in.]
-> Recently at work, I was helping [2b] two people on my team with [2c] two problems that had nothing to do with each other. Or so it seemed.
+(Erfan, 26 Dec: "I decided the chained scan is redundant here, never comes back"; "remove the people or the conversations I had and things like that". The first version of this part, two co-workers and two problems, is in script-drafts.md. Its beats 2b, 2c, 4, 4b, 5, 6c, 8d to 8h and 9b are gone, and their numbers are not used again.)
 
-**3.–3c.** [Animation: to fill in.]
-> Because I ended up having almost the same conversation with both of them. It came down to how their algorithms were using [3b] GPU memory, and to [3c] something about that memory that caught both of them off guard.
+**2.** [Animation: to fill in. Built: nothing changes: the opening's picture goes on.]
+> Recently at work, we ran into an issue where our translucent objects were constantly flickering. And the reason was surprising: it had to do with how the algorithm interacts with GPU memory,
 
-**4.–4b.** [Animation: to fill in.]
-> One was about order-independent transparency, [4b] and a weird flickering bug he had run into.
+**3.–3c.** [This is two bullet points in the aside. Built: at 3 the aside opens, as the video's other asides do: the stage goes into a card on the left, where it keeps playing, and the sticky comes in on the right. At 3b and 3c the two bullet points are written beside the card: "The ideas behind order-independent transparency" and "How to think about GPU memory, to write safe, correct GPU programs".]
+> so I thought this is a great excuse to make a video: [3b] not only about the ideas behind order-independent transparency, [3c] but also about how, as a programmer, you should think about GPU memory to write safe, correct GPU programs.
 
-**5.** [Animation: to fill in.]
-> The other was about getting consistent, correct results with a global prefix sum on the GPU.
+**6.–6b.** [Zoom into the aside, and make the memory thing the threads are reading and writing to a bit more generic. Built: 6 changes nothing. At 6b the view goes into the card, onto the threads and memory, which take the stage; the castle, the sticky and the bullet points go. Then the lock, the numbers and the pixel's list go, the three lines on each thread become "data = load(address)", "data = change(data)", "store(address, data)", and a piece of data goes round: a thread loads what the one before it stored, changes it, and stores it in a cell of its own, where the next one loads it. Claude's own in this, to check: those three lines, and the piece going round.]
+> What you'll learn here doesn't only apply to order-independent transparency, though. [6b] It applies to any algorithm on the GPU in which multiple threads are communicating through memory.
 
-**6.** [Aside.]
-> And it isn't just these two. The conversations I had with them apply to any algorithm where many threads read and write the same memory.
+**8.–8c.** [Back to the aside. "Mental model of hardware --> better programs": the arrow appears as I speak, in the same aside. Built: at 8 the view comes back out to the aside as it was, the castle and the threads through the lock in the card and the sticky beside it; the bullet points do not come back. At 8b "mental model of hardware" is written where they stood; at 8c an arrow is drawn from it to "better programs". The arrow points down, not across: the room beside the card is narrow, and this way both phrases are large. To check.]
+> I'm particularly excited about this one, [8b] because it's one of those cases where knowing more about the hardware [8c] pays off directly in the programs you write.
 
-**6b.** [Erfan: naming examples and showing their animations here, to see it applies to more. To fill in later.]
-> (to be written: the examples, by name.)
+Two whole versions of beats 2 to 8c ("for everything I write suggest better ways to approach and write in the script.md"). Yours stays above; take lines from these or leave them.
 
-**6c.** [Animation: to fill in.]
-> What they all have in common: a lot of threads, running at the same time, talking to each other through GPU memory.
+Suggested, version A (the same points in the same order, tighter: the reason gets a short sentence of its own, and the two bullet points are announced as two): [2] Recently at work, our translucent objects started flickering, and they wouldn't stop. The reason surprised me: it came down to how the algorithm talks to GPU memory. [3] So this is a great excuse for a video about two things: [3b] the ideas behind order-independent transparency, [3c] and how to think about GPU memory, so that the GPU programs you write are safe and correct. [6] That second part is bigger than transparency. [6b] It applies to any algorithm on the GPU where multiple threads communicate through memory. [8] And that's why I'm excited about this one: [8b] it's one of those cases where knowing more about the hardware [8c] pays off directly in the programs you write.
 
-**8.–8e.** [Animation: to fill in.]
-> I'm particularly excited about this one, because it's one of those cases where knowing more about [8b] the hardware [8c] pays off directly in the programs you write: in [8d] how fast they run, and in [8e] whether they are correct at all.
-
-**8f.–8h.** [Animation: to fill in.]
-> My goal in this video is to give you a better mental model of GPU memory: one that lets your own threads communicate through memory without breaking the way ours did. [8g] On the way, we'll see why doing everything in the right order still isn't enough, [8h] and later I'll show you a few patterns with atomic operations that look safe, but could break if not careful.
+Suggested, version B (opens on the puzzle, to make the viewer want the answer; it says more than yours in one place, marked): [2] Recently at work, our translucent objects started flickering. We found the obvious cause and fixed it. They kept flickering. (New here: that the obvious fix was not enough. It is your own later line, "we fixed that and still had the flickering", used as the hook; it gives that turn away early.) What was left came down to how the algorithm interacts with GPU memory, [3] so I thought this is a great excuse to make a video: [3b] about the ideas behind order-independent transparency, [3c] and about how to think about GPU memory to write safe, correct GPU programs. [6] What you'll learn isn't only about transparency. [6b] It applies to any algorithm on the GPU where multiple threads communicate through memory. [8] I'm particularly excited about this one, [8b] because it's one of those cases where knowing more about the hardware [8c] pays off directly in the programs you write.
 
 ## Part 2: order-independent transparency
 
-**9.–9b.** [We enlarge the left card and the other examples fade away, and the castle thing remains, when I say we're choosing order-independent transparency.]
-> I'm not going to teach you these algorithms in detail; that's not the goal here. [9b] But we do need an example to work with, so let's take the more visual one: order-independent transparency. It's easier to build an intuition with this.
+**9.** [Then skip most things. Built: the aside closes and the view goes into the castle, which stops flickering here: no flickering and no MLAB from now on, that was the opening's.]
+> Before I show you the bug, let's see what the challenge and problem we're trying to solve is first.
+Suggested: Before I show you the bug, let's look at the problem we were trying to solve in the first place. ("the challenge and problem" said once, and "first" moved to where it is heard)
 
-(Beats 10 to 18b were the first draft of this part. They are in script-drafts.md, and their numbers are not used again.)
+(Beat 9's first words, "I'm not going to teach you these algorithms in detail ...", and beat 9b went with the second algorithm. Beats 10 to 18b were the first draft of this part. All of them are in script-drafts.md, and their numbers are not used again.)
 
 **20.** [The camera is orbiting around the castle. No flickering and no MLAB yet: that was only in the cold open.]
 > When we say transparency, we simply mean we want to render stuff that you can partly see what's behind them, like these colored glass pieces of legos here.
@@ -58,20 +52,21 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **21.** [Animation: to fill in.]
 > It looks like a simple ask, but it's usually challenging to get right.
 
-**22.** [The random order animation in that artifact. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done.]
+**22.** [The random order animation in that artifact. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done. Add text: "Wrong order". Built: written at the top of the stage, on a ground of its own, so that the castle's flags pass behind it.]
 > For example, traditionally in computer graphics, if you drew these Lego pieces in the wrong order, you'd get a weird look, where you can't tell the inside of something from its outside.
 
-**23.** [The sorted back to front animation. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done.]
+**23.** [The sorted back to front animation. Played at 1.5x the speed, then 2x faster again, and the orbit freezes until the pieces are done. Add text: "Sort from front to back". After the sort, don't start orbiting. Built: the camera stays where it is once the pieces are in. The words on the stage are "Sort from back to front", as your narration and the picture have it; to check.]
 > That's why one way to fix this was to sort them from back to front, depending on how far something is from the camera.
 
-**24.** [Freeze, and go look from the other way around.]
+**24.** [Freeze, and go look from the other way around. Add text: "Sort from front to back every frame". Built: written as "Sort from back to front every frame"; to check.]
 > And if you didn't sort every frame, you'd get these weird looks again. But that's not the only problem with sorting objects.
 
 **25.** [Move the Lego pieces upwards in a cool animation, the Lego pieces individually moved up, 2x faster than it was. Bring our 3 quads (pink, yellow, blue), evenly spaced, into the scene: they show up first, one by one, coming from top to bottom (because the Legos faded away to the top), and not as if they're part of two different scenes. Once they do, a grid shows up fullscreen, and we move away, seeing the camera (which we were viewing from a moment ago).]
 > Let me show you a simpler scenario.
 
-**26.** [Eventually towards something similar to way 2C on the bench, worked on more: a camera instead of the eye; the image plane and everything else is cluttered. Start with the quads evenly spaced, and drawn one at a time from back to front with respect to the camera. Maybe the final image on the right, similar to 2B, synced with the camera view, but higher-res, not pixelated. Maybe the image plane also transitions, duplicates and morphs into that output image on the right. When they appear they are highlighted, and they should also fade in and appear in the camera view.]
-> Here everything looks fine,
+**26.–26d.** [Navigable: here blue renders, then yellow blends on top, then pink blends on top; and highlight the output image. (Before: eventually towards something similar to way 2C on the bench, worked on more: a camera instead of the eye; the image plane and everything else is cluttered. Start with the quads evenly spaced, and drawn one at a time from back to front with respect to the camera. Maybe the final image on the right, similar to 2B, synced with the camera view, but higher-res, not pixelated. Maybe the image plane also transitions, duplicates and morphs into that output image on the right. When they appear they are highlighted, and they should also fade in and appear in the camera view.) Built: at 26 the three objects go from both views and the image plane's copy goes to the right as the output image, empty; then blue comes in, in the camera view and in the image. Yellow and pink come on their own presses. At 26d a red dashed line goes round the output image, the way things are pointed at in this video.]
+> Here blue renders, [26b] then yellow blends on top, [26c] then pink blends on top, perfectly fine, [26d] and the output image looks correct: it's actually as if pink is on top of everything else.
+Suggested: Blue is drawn first, [26b] then yellow blends on top of it, [26c] then pink on top of both. So far, so good: [26d] the output image looks correct. Pink looks as if it's in front of everything else, and it is. (plainer verbs. "and it is" says why the image is correct: that is new, yours to keep or drop)
 
 **27.** [The 3 quads go into each other and form a cross shape thing.]
 > but as soon as your objects start intersecting, or going inside each other, there is no one correct order.
@@ -79,13 +74,17 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **27b.–27h.** [These come before the rays, just to show the audience that no matter the order of blending, this will look wrong. I navigate as they come in: each object fades in on its own press, synced in both views, the screen and the 3D view. Above the image on the right, written small: "output image". Built: 27b clears the objects away first.]
 > If you blend them as they come in, they'll look wrong no matter the order they come in: [27c] blue, [27d] yellow, [27e] pink, or [27f] pink, [27g] yellow, [27h] blue.
 
+**27i.** [Highlight the output image again. Built: the red dashed line goes round the output image again.]
+> You can see whatever you draw last will appear as if it's on top of everything else.
+Suggested: Whatever you draw last looks as if it's in front of everything else. (shorter, and "in front" for depth, "on top" being what blending did at 26)
+
 **28.–28f.** [The ray moves forward step by step as I name the colors, similar to 2C, but the steps controlled by me.]
-> A pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink.
+> The reason is simple: a pixel here sees pink first, [28b] then yellow, [28c] then blue. [28d] But a pixel here sees blue first, [28e] then yellow, [28f] then pink.
 
 **29.** [Continue the rays here, and show the order.]
 > So what do we do when every pixel needs to blend the colors in a different order?
 
-**30.** [Then move them to their place in the array, once the array shows up. When the image transforms into the array thing, the small writing above it says "color arrays". A subtle 0, 1, 2 is written in these color lists: in the slots, and on the entries too (design B on the bench). In 29 to 30 the camera setup becomes empty after the colors move to the per-pixel array: it should remain, and be consistent with what's there on the color array. Built: the screen grows and the 3D view makes way, an empty list comes into every pixel, and the rays' numbered dots go into their two pixels' lists. The three objects and the two rays stay in the camera view: the lists hold all three colors, for those two pixels.]
+**30.** [Then move them to their place in the array, once the array shows up. When the image transforms into the array thing, the small writing above it says "color arrays". A subtle 0, 1, 2 is written in these color lists: in the slots, and on the entries too (design B on the bench). In 29 to 30 the camera setup becomes empty after the colors move to the per-pixel array: it should remain, and be consistent with what's there on the color array. In 30, keep the dots on the camera and their numbers. Built: the screen grows and the 3D view makes way, an empty list comes into every pixel, and a copy of each of the rays' numbered dots goes into its pixel's list. The dots themselves stay on the rays, with their numbers, and so do the three objects and the two rays: the lists hold all three colors, for those two pixels.]
 > The solution is simple: instead of blending objects as they come in, for each pixel we keep a list, and we make sure that list is sorted in the order we need to blend, and not in the order they get drawn. Let me show you what I mean.
 
 (Beats 29b to 29h became 27b to 27h; their old numbers are not used again.)
@@ -99,33 +98,41 @@ Suggested: By transparency, we simply mean rendering things that let you partly 
 **33.–33d.** [The pink one should also say something, and show something similar to specializing for yellow: highlight the pixels I'm talking about and grey out the rest. 32e is a bit unnecessary, remove it. Built: Claude read "32e" as 33e, pink's second group (there is no 32e). It is no press any more: at 33d the pixels where pink is in front are picked out and it goes to the beginning, and then, on the same press, those where it is behind everything, and it goes to the end. On the pink quad in the camera view the same two parts are picked out in turn.]
 > Similarly for pink: [33d] for some pixels it inserts in the beginning, where it's sitting in front of the others, and for others it inserts itself at the end, where it's sitting behind everything else.
 
+**33f.** [After it I need another beat, to show and highlight 3 different pixels with different order. Built: three pixels are picked out in the color arrays and the rest step back; in the camera view each of the three has its ray, and what the ray meets is numbered. Two are the pixels the rays went through before (pink, yellow, blue; and blue, yellow, pink). The crossed scene has only those two orders of all three colors, so the third pixel is one that sees two: pink, then yellow. To check.]
+> Now you end up with a different color order for every pixel.
+Suggested: And so every pixel ends up with its own order of colors. (the pixel comes first, where the stress falls)
+
 (Beats 33b and 33c were pink's two scenarios, which are yellow's now; 33e was pink's second group. Their numbers are not used again.)
 
 **34.** [Blend, and turn the array into the final image. It should just go together, and the final color appear at once, rather than incremental merging. It should render as highest resolution: not step by step increasing resolution, it fades to the highest resolution quickly, and the grid fades away. I don't want it to look blocky, I want it to look correct.]
 > Once we have the sorted list, there is nothing left to merge it together and blend in order to get the final output image.
 Suggested: Once we have the sorted list, there is nothing left but to merge it together and blend in order, to get the final output image. (I read "nothing left to" as "nothing left but to")
 
-**35.** [A looped animation of things from 46 up to 52 (beats 30 to 34), but playing like a gif or something. It shouldn't do the pink left and right specialization: pink is added like the others.]
-> This is the idea behind most order-independent transparency algorithms. I have to admit, something in this animation is a lie:
+**34b.** [Write: "This is what we want!" Built: written over the output image, on a press of its own. To check: said as well, or only written?]
+> (no narration)
 
-**35b.–35e.** [Again navigable: blue, then yellow, then pink, without the yellow specialization. At "rarely what happens", the three inserts play once more with blue, yellow and pink going in mixed, all at the same time (Claude's idea, which I took). The loop goes to its next iteration much faster: it doesn't need to wait for the pixels to settle in the array locations. Built: at 35b the loop's lists first go and come back empty; the mixed insert plays again and again until the next press.]
+**35.** [A looped animation of things from 46 up to 52 (beats 30 to 34), but playing like a gif or something. It shouldn't do the pink left and right specialization: pink is added like the others. There should be a pause, so the viewers can see it play at least once, before the line about the lie. Built: the pause is yours to hold; one turn of the loop takes 10 seconds.]
+> This is the idea behind most order-independent transparency algorithms. (PAUSE: let the animation play once.) I have to admit, something in this animation is a lie:
+
+**35b.–35e.** [Again navigable: blue, then yellow, then pink, without the yellow specialization. Remove the animation playing on 35e. (It was the three inserts once more, with blue, yellow and pink going in mixed, all at the same time.) Built: at 35b the loop's lists first go and come back empty; 35e changes nothing.]
 > I show all of the blue pixels inserting first, [35c] then all the yellow, [35d] and then all the pink. [35e] This is rarely what happens in the GPU.
 Suggested: It shows all of the blue pixels going in first, [35c] then all of the yellow, [35d] and then all of the pink. [35e] That is rarely what happens on a GPU.
 
-**36b.–36f.** [Synced with animation. 36b is a beat that shows nothing and is frozen; then blue things appear. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working, and we shouldn't even have a color array thing here: it's showing the rasterizer's output, so no array inside the pixels and no "color arrays" title. I also need the camera view as well. Built: at 36b the loop's picture goes and comes back as the camera view, the pixels and the GPU's threads, empty and still.]
-> The GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time.
+**36b.–36f.** [Synced with animation. 36b is a beat that shows nothing and is frozen; then blue things appear. I need to navigate each quad's addition to GPU threads: show them how they will all map to GPU threads running at the same time (I like 4D). It won't be the output image anymore, because the threads are working, and we shouldn't even have a color array thing here: it's showing the rasterizer's output, so no array inside the pixels and no "color arrays" title. I also need the camera view as well. In "the blue quad covers 28 pixels, so the GPU issues 28 threads for it", covers and issues need to be navigable individually. Built: at 36b the loop's picture goes and comes back as the camera view, the pixels and the GPU's threads, empty and still. At 36c the pixels the blue quad covers are tinted; at 36c2 its 28 threads are issued. Yellow and pink still take one press each; to check.]
+> The GPU issues threads for every pixel each quad covers. [36c] The blue quad covers 28 pixels, [36c2] so the GPU issues 28 threads for it, [36d] yellow covers 40, so it issues 40 threads for it, [36e] and 28 more for the pink one, [36f] and all 96 of them could potentially run at the same time.
 
-**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. After the count, the camera gets centered vertically (minimal movement), the ray appears, and the stuff gets highlighted and annotated: I want to see the pixel in the camera view, the intersection of the ray and the quads, and other stuff fades away a bit. The pixels just take up space here, so they fade away altogether. At 37b the camera gets smaller and goes to the left, and the threads become larger, placed properly; it runs slower: every other thread fades away, and those three move in place. Instead of lists[x][y] we write GPU Memory, or show something larger like one of those GPU memory things at the beginning, with the list in it. The lines from the ray to the threads curve a bit, have an arrow head, and are dashed; none goes along the ray, which it has nothing to do with. In all the threads visualizations yellow is at the far right, not in the middle: the threads aren't necessarily in the order of front to back at this pixel location, and yellow will insert in the middle.]
-> Let's focus on the three threads that map to a single pixel. [37b] These three threads want to insert their color to the same array, because they map to the same pixel.
+**37.–37b.** [Then I will make them focus on a single pixel location, and show something like 4B: focus on a few of the threads. After the count, the camera gets centered vertically (minimal movement), the ray appears, and the stuff gets highlighted and annotated: I want to see the pixel in the camera view, the intersection of the ray and the quads, and other stuff fades away a bit. The pixels just take up space here, so they fade away altogether. At 37b the camera gets smaller and goes to the left, and the threads become larger, placed properly; it runs slower: every other thread fades away, and those three move in place. Instead of lists[x][y] we write GPU Memory, or show something larger like one of those GPU memory things at the beginning, with the list in it. The lines from the ray to the threads curve a bit, have an arrow head, and are dashed; none goes along the ray, which it has nothing to do with. In all the threads visualizations yellow is at the far right, not in the middle: the threads aren't necessarily in the order of front to back at this pixel location, and yellow will insert in the middle. Then, 26 Dec: at the first line, the dashed lines, the threads highlighted and the dots, but not the ray; then show the ray as I'm saying the second line. Built: at 37 the three threads are picked out, with the dashed lines to them and the dots where the ray meets the quads. The ray itself and its pixel's frame come at 37a. 37b is the press that was there: the camera view gets small and the three threads become cards over GPU memory; Claude put it at "the same list", to check.]
+> Let's focus on the three threads here. [37a] It's because they all want to write to [37b] the same list we have for a single pixel.
+Suggested: Let's focus on these three threads. [37a] They belong together: all three want to write to [37b] the same list, the one we keep for a single pixel. ("It's because" had nothing before it to explain)
 
 **37c.–37e.** [Focus on the first GPU thread. These threads will run once and finish, not like a gif. We need to show how they insert into the array. The pseudo code shows it's per location: `list = load(x, y)`, `insert(list, me)`, `store(x, y, list)`. At "reads its array" we show the pixel array getting a mini copy inside the thread. At "inserts itself" it goes to the next line, and the copy moves down and shows the insertion. At "stores it back" the copy is written back.]
 > Here the blue thread reads the list, [37d] inserts, [37e] and writes it back.
 
 **38.–38c.** [Animations playing for these. Built: at 38 memory is emptied again first; at 38c the three store one over the other.]
-> But there is nothing that stops these threads from reading the empty list, [38b] inserting themselves to the first position, [38c] and storing the result, and what you get left with is a list with a single element inside.
+> But all these threads want to do that at the same time. They could read the same empty list, [38b] insert themselves to the first position, [38c] and try to write back the result, leaving us with a list of only a single element inside.
+Suggested: But all three want to do that at the same time. They could all read the same empty list, [38b] each insert itself in the first position, [38c] and each try to write its result back, leaving us with a list that holds a single element. ("each" makes it three separate inserts and three writes)
 
-**39.** [Animation: to fill in.]
-> This is a classic race condition, when data shared between multiple threads is not protected and the accesses aren't ordered.
+(Beat 39, "This is a classic race condition ...", went on 26 Dec: "remove this, it's redundant". Its number is not used again.)
 
 **40.–40b.** [Aside: the sticky with a cloud thought appears. The thought is "this is nothing new", not the whole card. The sticky is drawn 2.5 times as fast. At 40b the sticky cloud reads "this is a classic race condition", and the camera setup on the left turns into the castle, flickering inside the aside. Instead of walking through the code step by step, light the connection to memory in random order and make the list inside the GPU memory flicker: 1, 2, sometimes 3 objects. The list is always ordered in that flickering, but which items are in there is random; make it look genuine. The code also gets traced and highlighted for each thread, in a random fashion. Built: as in the first aside, the picture goes into a card. The flicker is a real race played fast: a thread's store puts what it read, with itself, over what is there.]
 > "This is nothing new", you might say here. [40b] "This is the exact reason the flickering appears: this is exactly why you're getting flickering, the race condition. And it's nothing new: we have the same thing with CPU threads and the memory there."
@@ -237,10 +244,10 @@ Note: Erfan's text of 26 Dec, as he changed it that day (first: "I would wake up
 
 The video's outline, from Erfan's outlines. Reorder, cut or add lines here; nothing below is read into the notes.
 
-1. **Cold open.** The castle, the camera orbiting it, flickering (MLAB), and the chained scan; no words. The castle carries on in its card until 9b. (beat 1)
-2. **Intro.** The same conversation with two people; it applies to other algorithms; the common theme; the goals. (beats 2 to 8h)
-3. **Transparency: the traditional way.** (beats 9b, 20 to 24)
-   - The left card enlarges, the other examples fade, the castle remains. The camera orbits it. No flickering and no MLAB yet: that was only in the cold open.
+1. **Cold open.** The castle, flickering (MLAB), and beside it the threads through the lock over GPU memory; no words, no cards. (beat 1)
+2. **Intro.** At work, our translucent objects kept flickering, and the reason had to do with how the algorithm interacts with GPU memory. A great excuse for a video about two things (two bullet points in the aside): the ideas behind order-independent transparency, and how to think about GPU memory to write safe, correct GPU programs. It applies to any algorithm on the GPU whose threads communicate through memory (into the aside: the memory made generic). Knowing more about the hardware pays off in the programs you write (mental model of hardware, an arrow, better programs). (beats 2 to 8c)
+3. **Transparency: the traditional way.** (beats 9, 20 to 24)
+   - Before the bug, the problem we were trying to solve. The view goes into the castle. No flickering and no MLAB from here on: that was only in the opening.
    - What we mean by transparency. A simple ask, challenging to get right.
    - Drawn in a wrong order: you can't tell inside from outside. (the random order animation)
    - So: sort back to front, by distance from the camera. (the sorted back to front animation; only back to front is said, no underblending)
@@ -252,7 +259,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - All of that again and again, like a gif: this is the idea behind most order-independent transparency algorithms. (beat 35)
    - Something in this animation is a lie: all of blue first, then all the yellow, then all the pink, which is rarely what happens in the GPU: there they go in mixed, all at the same time. (beats 35b to 35e)
    - The GPU issues threads for every pixel each quad covers. The blue quad covers 28 pixels, so 28 threads; yellow covers 40, so 40; 28 more for the pink one; and all 96 could potentially run at the same time. Then the three threads that map to a single pixel: the blue one reads the list, inserts, and writes it back. (beats 36 to 37e)
-   - Nothing stops the three from reading the empty list, inserting themselves first, and storing: a list with a single element is left. A classic race condition. (beats 38 to 39)
+   - But all of them want to do that at the same time: they could read the same empty list, insert themselves first, and try to write back the result: a list with a single element is left. (beats 38 to 38c)
    - Aside: "this is nothing new", and it is the exact reason for the flickering. But we fixed that and still had the flickering. (beats 40 to 41)
    - How we fixed it: a lock around this process, so that only one thread accesses the array at a time. (beat 42)
    - In theory the lock should have fixed the flickering: blue would read, insert, write, then pink, then yellow. (beats 43 to 44i)
