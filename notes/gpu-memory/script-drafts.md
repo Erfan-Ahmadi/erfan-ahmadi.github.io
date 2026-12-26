@@ -698,3 +698,7 @@ let's go with mint
 ```text
 let's make sure even there is subtle color difference between empty list background and memory and cache background
 ```
+
+```text
+hmmm the bg difference is a glow I don't like it and the numbers seem more blurry, just make a dark shade of grey or something
+```

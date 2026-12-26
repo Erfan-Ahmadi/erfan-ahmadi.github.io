@@ -3108,19 +3108,22 @@ function clCard(ctx, cx, top, s, b, a) {
 // and dark on an entry (as the lists in the image's pixels do), so a list with nothing in it still reads as a list:
 // three numbered slots in its frame. Where there is no list at all there are only the cache's or memory's own cells,
 // fainter and with nothing in them (clGrid).
-// A slot of a list has a ground of its own, a little of the accent in it, so that even an empty list does not have the
-// ground of the cache's or memory's cells round it ("let's make sure even there is subtle color difference between
-// empty list background and memory and cache background", Erfan, 26 Dec). lit: more of the accent.
-const clSlotFill = (lit, a) => mixHex(C.bg, C.accent, 0.1 + 0.2 * lit, a);
+// A slot of a list has a ground of its own, so that even an empty list does not have the ground of the cache's or
+// memory's cells round it ("let's make sure even there is subtle color difference between empty list background and
+// memory and cache background", Erfan, 26 Dec). It is a plain dark grey, lighter than those cells: a tint of the
+// accent read as a glow and made the numbers look blurry ("just make a dark shade of grey or something"). lit: while
+// the list is being read or written, some of the accent comes into it for that moment.
+const CL_SLOT = '#2B2A27';
+const clSlotFill = (lit, a) => mixHex(CL_SLOT, C.accent, 0.2 * lit, a);
 function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
   const c = r[2] / 3, px = c * 0.5, cy = r[1] + r[3] / 2;
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
-    wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' });
+    wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, color: C.muted, a: 0.85 * a, align: 'center' });   // plain to read on the grey
   }
   entries.forEach((e, i) => {
-    const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(C.bg, clCol(e), ea, a); ctx.fill();
+    const w = c * 0.72, h = r[3] * 0.66; rr(ctx, r[0] + (i + 0.5) * c - w / 2, cy - h / 2, w, h, Math.min(12, r[3] * 0.16)); ctx.fillStyle = mixHex(CL_SLOT, clCol(e), ea, a); ctx.fill();
     wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, weight: 600, color: C.bg, a: 0.5 * a * ea, align: 'center' });
   });
   ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
@@ -4093,7 +4096,7 @@ function thDraw(ctx, q) {
       // it goes down into the row, and as it gets there it pushes whatever stands in its place one slot along
       const fly = smooth(seg(p, 1.46, 1.68, linear)), drop = seg(p, 1.68, 1.96, linear), push = backOut(clamp((drop - 0.42) / 0.58, 0, 1));   // the push starts when the two touch
       const entry = (e, cxy, w2, h2, n = null) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); if (X && n != null) wText(ctx, String(n), cxy[0], cxy[1] + 1, { px: cell * 0.5, family: MONO, weight: 600, color: C.bg, a: 0.5 * a, align: 'center' }); };   // n: the slot it is at rest in (the lists of the caches picture carry their slots' numbers)
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = X ? clSlotFill(0, a) : hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); if (X) wText(ctx, String(i), rect[0] + (i + 0.5) * cell, mid + 1, { px: cell * 0.5, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' }); }
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = X ? clSlotFill(0, a) : hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); if (X) wText(ctx, String(i), rect[0] + (i + 0.5) * cell, mid + 1, { px: cell * 0.5, family: MONO, color: C.muted, a: 0.85 * a, align: 'center' }); }
       if (X && away > 0.003) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a * away); rr(ctx, rect[0] - 4, rect[1] - 4, rect[2] + 8, rect[3] + 8, 7); ctx.stroke(); }   // in the example it is the list, frame and all, until it is small by the thread's line
       snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66, push <= 0.001 ? n : push >= 0.999 ? after.indexOf(e) : null));   // what it read: pushed along where the new one comes in before it
       if (fly > 0.003) {
