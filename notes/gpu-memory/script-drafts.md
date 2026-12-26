@@ -847,3 +847,19 @@ I editted above in place
 I don't like how it starts, it's not a fix. I prefere something like. "Even if your blue thread wrote to memory faster, that's not enough" but give me better ideas on how to approach this second problem.
 also I need dashed circle highlights on places where i'm refering to.like pinks empty list in cache or when both blue cache and memory is the same...
 ```
+
+## Faster turns in the loops; the example's steps (26 Dec)
+
+```text
+In some visualization the whole read insert write should be done way quicker for example in 64, in like a single go. but it feels too slow at times, reading, the data moving there, the code tracing inserting and writing back... 
+
+where they feel slow: the animation loops where it's playing it back to back. give me 4 different versions of a faster write for these static loopy animations
+
+ (51 has a weird request first to memory before it moves to cache, I need that removed)
+51g skips a step where pink writes. navigation doesn't feel like the blue one, same for yellow
+63b the blue write immediately affects memory instead of moving slowly to it
+```
+
+```text
+63b should start with the blue list already in cache
+```

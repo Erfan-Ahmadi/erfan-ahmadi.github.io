@@ -15,7 +15,7 @@
 // Each tile is only that moment, at the video's own pace, the picture filling the tile: the dots come on at once, and
 // pink's read from memory follows (press 51e4 and 51f). "Use the enlarged way in the video" puts it into the video.
 const PD = { kinds: ['dots', 'trail'], lead: 0.25, hold: 1.6, view: [222, 106, 1476] };   // view: what a tile shows (left, top, width): the caches picture and nothing round it
-PD.T = PD.lead + 5 + PD.hold;   // 5: what presses 51e4 and 51f take in the video (EX.dur[4] + EX.dur[5]; EX itself comes later in the page)
+PD.T = PD.lead + 4.8 + PD.hold;   // 4.8: what presses 51e4 and 51f take in the video (EX.dur[4] + EX.dur[5]; EX itself comes later in the page)
 function drawPend(ctx, t, kind) {
   const e = Math.min(6, exAt(EX.at[4] + Math.max(0, t - PD.lead))), k = W / PD.view[2];
   ctx.save(); ctx.scale(k, k); ctx.translate(-PD.view[0] - (TH.card.cx - W / 2), -PD.view[1]);

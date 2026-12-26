@@ -246,6 +246,9 @@ scenes['w-accent'].actions.push(
 defWaysScene('w-pend', 'Write not in memory');
 // on that tab: put the enlarged tile's way into the video (until the page is loaded again), to see it there at press 51e4
 scenes['w-pend'].actions.push({ id: 'use', label: 'Use the enlarged way in the video', run: (st) => { if (st.way !== 'all') EX.pend = PD.kinds[+st.way]; } });
+defWaysScene('w-fast', 'Faster turn');
+// on that tab: put the enlarged tile's way into the video's standing loops (until the page is loaded again)
+scenes['w-fast'].actions.push({ id: 'use', label: 'Use the enlarged way in the video', run: (st) => { if (st.way !== 'all') HUB.fast = FT.kinds[+st.way]; } });
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame

@@ -31,7 +31,11 @@ const HUB = {
   titleY: 100, lineY: 158, pic: [28, 200, 644, 552],  // in a card: the title's and the line's baselines, the picture's room
   names: ['Ordering', 'Coherency'], lines: ['Memory operations in a defined order', 'Every read gets the latest write'],   // the second is Erfan's; the first he picked from Claude's alternatives to his own "memory operations in correct order" (it is "to later include atomic operations as well and acquire release and how they define memory operations")
   ordBox: [574, 180, 1286, 676],                      // what the three cards over the old memory block take of the stage
-  turn: 3.4, T: 0.3 + 3 * 3.4 + 2.0,                  // a thread's turn in the pictures' loop, and the loop
+  // The pictures' loops: a thread's turn in each style, in seconds. 'slow' is the full walk, as in the example (the
+  // list comes to the thread's line, it adds itself, it stores), which felt too slow played back to back ("the whole
+  // read insert write should be done way quicker for example in 64, in like a single go"). The four quick ones are
+  // side by side on the bench (ways-fast.js); fast is the one the video uses.
+  turns: { slow: 3.4, ff: 1.5, sweep: 1.2, dart: 1.2, pulse: 1.3 }, fast: 'dart',
 };
 // what the caches picture takes of the stage
 function hubCachesBox() { const G = clPlanGeo(TH.card.cx, TH.tier.top, TH.tier.s, TH.tier.over, TH.tier.lane); return [G.mem[0], G.sm[0][1], G.mem[2], G.mem[1] + G.mem[3] + 16 - G.sm[0][1]]; }
@@ -52,48 +56,70 @@ function hubPicture(hb) {
   const b = smooth(clamp(PS.big, 0, 1)), box = hubCachesBox(), kb = HUB.big[0], k = lerp(1, kb, b), st = { k, tx: lerp(0, W / 2 - kb * (box[0] + box[2] / 2), b), ty: lerp(0, HUB.big[1] - kb * box[1], b) };
   return hb ? { k: lerp(st.k, hb.co.k, hb.mv), tx: lerp(st.tx, hb.co.tx, hb.mv), ty: lerp(st.ty, hb.co.ty, hb.mv) } : st;
 }
-// The pictures' loop: the three threads take their turns, from the left (blue, pink, yellow). u(i): how far the i-th
-// to go is in its turn; a: the lists are there (they come at the loop's start and go shortly before its end).
-function hubTurns(t) {
-  const tt = ((t % HUB.T) + HUB.T) % HUB.T;
-  return { u: (i) => clamp((tt - 0.3 - i * HUB.turn) / HUB.turn, 0, 1), a: seg(tt, 0, 0.3) * (1 - seg(tt, HUB.T - 0.7, HUB.T - 0.25)) };
+// The pictures' loop in a style: the three threads take their turns, from the left (blue, pink, yellow). T: how long
+// one loop is; u(i): how far the i-th to go is in its turn; a: the lists are there (they come at the loop's start and
+// go shortly before its end).
+const hubLoopLen = (style = HUB.fast) => 0.3 + 3 * HUB.turns[style] + (style === 'slow' ? 2.0 : 1.5);
+function hubTurns(t, style = HUB.fast) {
+  const T = hubLoopLen(style), turn = HUB.turns[style], tt = ((t % T) + T) % T;
+  return { T, u: (i) => clamp((tt - 0.3 - i * turn) / turn, 0, 1), a: seg(tt, 0, 0.3) * (1 - seg(tt, T - 0.6, T - 0.2)) };
 }
 // How present each thread's card is: the one whose turn it is stands out, and it stays theirs until the next one's
 // turn begins, and the last one's until the loop starts over. So the cards never all light up for a moment between
 // two turns (Erfan saw that at beat 45: "a slight bug when all of the threads are enabled for a split second").
-function hubDims(t) {
-  const { u } = hubTurns(t), s = [0, 1, 2].map((i) => smooth(seg(u(i), 0, 0.05))), on = [s[0] * (1 - s[1]), s[1] * (1 - s[2]), s[2]];
-  if (t >= HUB.T) on[2] = Math.max(on[2], 1 - s[0]);   // the loop has started over: the last one's, until the first one's begins
+function hubDims(t, style = HUB.fast) {
+  const { u, T } = hubTurns(t, style), s = [0, 1, 2].map((i) => smooth(seg(u(i), 0, 0.06))), on = [s[0] * (1 - s[1]), s[1] * (1 - s[2]), s[2]];
+  if (t >= T) on[2] = Math.max(on[2], 1 - s[0]);   // the loop has started over: the last one's, until the first one's begins
   const some = Math.min(1, on[0] + on[1] + on[2]), dim = [1, 1, 1]; TH_ORDER.forEach((b, i) => { dim[b] = 1 - 0.55 * (some - on[i]); });
   return dim;
 }
-// Ordering: through the lock one at a time, each reading what the ones before it stored (lockRun). Their numbers and
-// the arrows between them are hubBehind's.
-function ordLoopRun(t) {
-  const { u, a } = hubTurns(t);
-  return { ...lockRun([0, 1, 2].map((i) => 3 * seg(u(i), 0.06, 0.9, linear)), { memA: a, icons: 1, a }), dim: hubDims(t) };
+// One moment of the loop, in a style: what the cards show (prog: the full walk's copy of the list by the lines; trace
+// and allOn: the lines lit; the lock), what flies (dart, pulse), the list as it stands, and the flash where a store
+// lands. In every style the list is the new one at that moment, wherever it is kept.
+//   slow   the full walk: the list comes to the load line, the thread adds itself, the copy goes back
+//   ff     the same walk, more than twice as fast
+//   sweep  no copy travels: the three lines light one after the other, and the new entry is in the list
+//   dart   the three lines light together, and the thread's colour goes from its square straight into the list
+//   pulse  a pulse comes up from the list (the read) and goes back down (the write)
+function hubLoop(t, style = HUB.fast) {
+  const { u, a } = hubTurns(t, style), prog = [0, 0, 0], snap = [[], [], []], inside = [0, 0, 0], released = [0, 0, 0], trace = [-1, -1, -1], lockLine = [null, null, null], allOn = [0, 0, 0], dart = [], pulse = [];
+  let list = [], flash = 0;
+  TH_ORDER.forEach((b, i) => {
+    const v = u(i), now = [...list, b].sort((x, y) => x - y); let land = 1;
+    snap[b] = list;
+    if (style === 'slow' || style === 'ff') {
+      const [r0, r1, r2, r3] = style === 'slow' ? [0.16, 0.36, 0.6, 0.8] : [0.08, 0.34, 0.6, 0.84];
+      prog[b] = seg(v, r0, r1, linear) + seg(v, r1, r2, linear) + seg(v, r2, r3, linear); land = r2 + (r3 - r2) * 0.9;
+      trace[b] = prog[b] > 0.003 && prog[b] < 3 ? clamp(Math.ceil(prog[b]) - 1, 0, 2) : v > 0.07 && v <= r0 ? 0 : -1;
+    } else if (style === 'sweep') {
+      land = 0.74; if (v >= 0.14 && v < land) trace[b] = Math.min(2, Math.floor((v - 0.14) / 0.2));
+    } else if (style === 'dart') {
+      land = 0.62; allOn[b] = seg(v, 0.08, 0.16) * (1 - seg(v, 0.68, 0.8)); if (v > 0.2 && v < land) dart.push({ b, u: seg(v, 0.2, land, linear), slot: now.indexOf(b) });
+    } else {   // pulse
+      land = 0.78; if (v > 0.1 && v < 0.36) pulse.push({ b, u: seg(v, 0.1, 0.36, linear), down: false }); if (v > 0.52 && v < land) pulse.push({ b, u: seg(v, 0.52, land, linear), down: true });
+      if (v >= 0.3 && v < 0.82) trace[b] = v < 0.44 ? 0 : v < 0.52 ? 1 : 2;
+    }
+    inside[b] = seg(v, 0, 0.06) * (1 - seg(v, 0.9, 0.97)); released[b] = seg(v, 0.9, 0.97) * a;
+    if (v > 0 && v < 0.97) { if (v < 0.07) lockLine[b] = 'b'; else if (v >= Math.max(land + 0.05, 0.84)) lockLine[b] = 'e'; }
+    if (v >= land) list = now;
+    flash = Math.max(flash, seg(v, land - 0.01, land) * (1 - seg(v, land, Math.min(1, land + 0.22))));
+  });
+  return { prog, snap, inside, released, trace, lockLine, allOn, dart, pulse, list, flash, a, dim: hubDims(t, style) };
+}
+// Ordering: through the lock one at a time, each adding itself to what the ones before it stored, in memory (there
+// are no caches in this picture). Their numbers and the arrows between them are hubBehind's.
+function ordLoopRun(t, style = HUB.fast) {
+  const L = hubLoop(t, style);
+  return { prog: L.prog, snap: L.snap, mem: L.list, memA: L.a, dim: L.dim, inside: L.inside, released: L.released, lockLine: L.lockLine, trace: L.trace, allOn: L.allOn, dart: L.dart, pulse: L.pulse, flash: L.flash, lock: 1, icons: 1, a: L.a };
 }
 // Coherency: "the threads inside working coherently". The same turns in the caches picture, where each cache holds
-// the list. A thread reads the list out of its own cache, adds itself, and stores; at that moment the list is the
-// new one in its cache, in memory and in the other cache, all at once ("I liked the version where all of them at the
-// same time take on the new value"; a version in which the write went on to memory and from there into the other
-// cache, one after the other, came between). So the next thread's read gets the latest write, and the list ends with
-// all three.
-function cohLoopRun(t, fade = 1) {
-  const { u, a } = hubTurns(t), prog = [0, 0, 0], snap = [[], [], []], inside = [0, 0, 0], released = [0, 0, 0], trace = [-1, -1, -1], lockLine = [null, null, null], req = []; let list = [], flash = 0;
-  TH_ORDER.forEach((b, i) => {
-    const v = u(i);
-    snap[b] = list;
-    prog[b] = seg(v, 0.16, 0.36, linear) + seg(v, 0.36, 0.6, linear) + seg(v, 0.6, 0.8, linear);
-    inside[b] = seg(v, 0, 0.05) * (1 - seg(v, 0.92, 0.97)); released[b] = seg(v, 0.92, 0.97) * a;
-    if (v > 0 && v < 0.97) { if (v < 0.09) lockLine[b] = 'b'; else if (v >= 0.8) lockLine[b] = 'e'; }
-    const asking = v >= 0.09 && v < 0.16; if (asking) req.push({ b, u: seg(v, 0.09, 0.16, linear), mem: false });   // its read asks its cache, and the list is there
-    trace[b] = asking ? 0 : prog[b] > 0.003 && prog[b] < 3 ? clamp(Math.ceil(prog[b]) - 1, 0, 2) : -1;
-    if (prog[b] >= 2.9) list = [...list, b].sort((x, y) => x - y);   // its store: the list is the new one everywhere
-    flash = Math.max(flash, seg(v, 0.77, 0.78) * (1 - seg(v, 0.78, 0.96)));
-  });
-  return { prog, snap, mem: [], dim: hubDims(t), inside, released, lockLine, trace, lock: 1, icons: 1, a,
-    ex: { mem: list, memLit: flash * fade, l1: [list, list], l1A: [1, 1], l1Lit: [flash * fade, flash * fade], hit: [true, true, true], req, wb: [], a: a * fade } };
+// the list. When a thread's store lands, the list is the new one in its cache, in memory and in the other cache, all
+// at once ("I liked the version where all of them at the same time take on the new value"). So the next thread gets
+// the latest write, and the list ends with all three.
+function cohLoopRun(t, fade = 1, style = HUB.fast) {
+  const L = hubLoop(t, style);
+  return { prog: L.prog, snap: L.snap, mem: [], dim: L.dim, inside: L.inside, released: L.released, lockLine: L.lockLine, trace: L.trace, allOn: L.allOn, dart: L.dart, pulse: L.pulse, lock: 1, icons: 1, a: L.a,
+    ex: { mem: L.list, memLit: L.flash * fade, l1: [L.list, L.list], l1A: [1, 1], l1Lit: [L.flash * fade, L.flash * fade], hit: [true, true, true], req: [], wb: [], a: L.a * fade } };
 }
 // A green check in a ring, drawn: the ring first, then the tick (p: 0 to 1).
 function hubCheck(ctx, cx, cy, r, p, a = 1) {

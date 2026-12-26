@@ -202,9 +202,9 @@ function thDraw(ctx, q) {
         // "show numbers": the order the threads run in, a badge in the card's corner (run.nums: how much each is there)
         const na = R.nums ? R.nums[b] : 0; if (na > 0.003) wBadge(ctx, cx - K.w / 2 + 46, top + 46, 23, TQ.cols[TH.band[b]], TH_ORDER.indexOf(b) + 1, Math.min(1, 2 * na), backOut(na));
         TH.lines.forEach((line, i) => {
-          const on = i === at, ly = lineY(i);
-          if (on && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, lerp(0.3, 0.62, hot) * runA); ctx.fill(); }
-          wText(ctx, line, tx, ly, { px: 22, family: MONO, color: on && runA > 0.5 ? C.fg : C.muted });
+          const ly = lineY(i), on = Math.max(i === at ? 1 : 0, R.allOn ? R.allOn[b] : 0);   // allOn: all three lines at once (a quick turn in the standing loops)
+          if (on > 0.003 && runA > 0.003) { rr(ctx, cx - K.w / 2 + 12 + 12 * L, ly - pitch * 0.38, K.w - 24 - 12 * L, pitch * 0.76, 8); ctx.fillStyle = hexA(col, lerp(0.3, 0.62, hot) * runA * on); ctx.fill(); }
+          wText(ctx, line, tx, ly, { px: 22, family: MONO, color: on > 0.5 && runA > 0.5 ? C.fg : C.muted });
         });
         // the lock: two lines in another colour around the three, and a bar down their side, heavier while this thread is inside it
         if (L > 0.003) {
@@ -327,6 +327,21 @@ function thDraw(ctx, q) {
         const over = mid - rect[3] * 0.98, x = lerp(cx, rect[0] + (after.indexOf(b) + 0.5) * cell, fly), y = drop > 0 ? lerp(over, mid, smooth(drop)) : lerp(chip, over, fly);
         entry(b, [x, y], lerp(30, cell * 0.72, fly), lerp(30, rect[3] * 0.66, fly), drop >= 1 ? after.indexOf(b) : null);
       }
+    });
+    // the standing loops' quick turns (hub.js): a thread's colour going from its square straight into its place in
+    // the list (R.dart: the thread, how far, the slot), and a pulse between a thread and the list (R.pulse: up is its
+    // read, down its write). The list is the one in the thread's cache, or, where there are no caches, the one in memory
+    const inPlan = !!(at && R.ex), listBox = (b) => (inPlan ? at.l1[G.of[b]] : [ax - 1.5 * M.cw, my - M.ch / 2, 3 * M.cw, M.ch]);
+    (R.dart || []).forEach(({ b, u, slot }) => {
+      if (u <= 0 || u >= 1) return;
+      const from = cardPt(b, cardX(b), chipY), r = listBox(b), c = r[2] / 3, to = [r[0] + (slot + 0.5) * c, r[1] + r[3] / 2], v = u * u * (3 - 2 * u);
+      const w2 = lerp(34 * cs, c * 0.72, v), h2 = lerp(34 * cs, r[3] * 0.66, v);
+      rr(ctx, lerp(from[0], to[0], v) - w2 / 2, lerp(from[1], to[1], v) - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(b), Math.min(1, u * 8) * runA); ctx.fill();
+    });
+    (R.pulse || []).forEach(({ b, u, down }) => {
+      if (u <= 0 || u >= 1) return;
+      const r = listBox(b), A = [inPlan ? r[0] + r[2] / 2 : ax + (TH.slot[b] - 1) * 60, r[1] - 10], B = cardPt(b, cardX(b), lineY(2) + 30), p0 = down ? B : A, p1 = down ? A : B, v = smooth(u);
+      for (let n = 0; n < 4; n++) { const w = clamp(v - n * 0.08, 0, 1); ctx.beginPath(); ctx.arc(lerp(p0[0], p1[0], w), lerp(p0[1], p1[1], w), (11 - 2.2 * n) * cs, 0, TAU); ctx.fillStyle = hexA(bandCol(b), (1 - n * 0.24) * Math.min(1, 6 * u, 6 * (1 - u)) * runA); ctx.fill(); }
     });
     // "when I say focus on something try to decolor other things as well" (q.veil): everything drawn so far loses its
     // colour and steps back, and what is focused on is drawn again over it, lit: an L1 cache (q.foc[0], q.foc[1]),
