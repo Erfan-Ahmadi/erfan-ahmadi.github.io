@@ -10,11 +10,11 @@
 // 75b, "available": a copy of it goes out into memory beside it. 75c, "visible": a crowd of stick figures, each with
 // a line of sight to that memory. The two words are written the way the SPIR-V card's MakePointerAvailable and
 // MakePointerVisible were (beat 68b): they are that card's two words.
-// To fill in: the thumbnail (the build puts assets/prev-thumb.jpg or .png in, if there is one; until then a frame
-// stands for it), and the comments (OUT.comments: { who, text }, his to pick; until then the cards are blank, a
+// The thumbnail is assets/prev-thumb.jpg (his last video's, from YouTube; the build puts it into the page; without
+// the file a frame stands for it). To fill in: the comments (OUT.comments: { who, text }, his to pick; until then the cards are blank, a
 // circle and three bars. No comment is made up here).
 const OUT = {
-  thumb: [600, 262, 720, 405], card: [400, 116],
+  thumb: [600, 262, 720, 405], card: [400, 116], ground: '#1A1A1A',   // ground: the thumbnail's own dark, round it where it is a square
   // where the cards come in, in this order: left and right of the thumbnail in turn, then above and below (left, top, tilt in degrees)
   slots: [[130, 252, -1.2], [1390, 246, 1.0], [96, 408, 0.8], [1424, 404, -0.9], [140, 564, -0.6], [1380, 562, 1.3], [330, 100, 0.9], [1190, 96, -1.1], [760, 86, 0.4], [330, 726, -0.8], [1190, 722, 0.7], [760, 742, -0.5]],
   comments: [],
@@ -29,14 +29,16 @@ function outImage() {
   }
   return OUT_IMG;
 }
-// The thumbnail in r, its corners rounded by rad: the picture, cut to fill r; or the frame that stands for it.
-function outThumb(ctx, r, rad, a) {
+// The thumbnail in r, its corners rounded by rad: the picture, or the frame that stands for it. whole: 0, the picture
+// is cut to fill r; 1, all of it is in r, on its own dark ground (as a thread it is a square, and stays the whole
+// thumbnail).
+function outThumb(ctx, r, rad, a, whole = 0) {
   if (a <= 0.003) return;
   const im = outImage(), [x, y, w, h] = r;
   ctx.save(); ctx.globalAlpha *= a;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; rr(ctx, x, y, w, h, rad); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
   ctx.save(); rr(ctx, x, y, w, h, rad); ctx.clip();
-  if (im) { const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
+  if (im) { const k = lerp(Math.max(w / im.naturalWidth, h / im.naturalHeight), Math.min(w / im.naturalWidth, h / im.naturalHeight), whole), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.fillStyle = OUT.ground; ctx.fillRect(x, y, w, h); ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
   else {   // no picture yet: a play mark, and what goes here
     ctx.fillStyle = C.panel; ctx.fillRect(x, y, w, h);
     const s = Math.min(w, h) * 0.16, cx = x + w / 2, cy = y + h / 2 - (w > h * 1.3 ? 14 : 0);
@@ -71,6 +73,7 @@ function outWord(ctx, text, cx, y, p) {
   rr(ctx, cx - w / 2 - 14, y - 30, w + 28, 60, 10); ctx.fillStyle = hexA(C.accent, 0.16 * seg(p, 0, 0.3)); ctx.fill();
   writeText(ctx, text, cx, y + 14, p, { px: 40, weight: 700, family: MONO, color: C.accent, align: 'center' });
 }
+outImage();   // loaded as the page starts, so that it is there long before the end
 const OUT_CROWD = (() => { const rnd = mulberry(11), { x0, x1, rows, n, s } = OUT.crowd, out = []; rows.forEach((y, r) => { for (let i = 0; i < n; i++) out.push({ x: x0 + ((i + (r % 2 ? 0.5 : 0.1)) * (x1 - x0)) / n + (rnd() - 0.5) * 26, y: y + (rnd() - 0.5) * 14, s: s * (0.92 + 0.16 * rnd()), flip: rnd() < 0.5, at: rnd() }); }); return out; })();
 function drawOutro(ctx) {
   const o = clamp(PS.outro, 0, 1); if (o <= 0.003) return;
@@ -87,7 +90,7 @@ function drawOutro(ctx) {
     const cell = [mx - ms / 2, my - ms / 2, ms, ms], ma = seg(av, 0.15, 0.45);
     rr(ctx, cell[0], cell[1], ms, ms, 14); ctx.fillStyle = hexA(C.panel, ma); ctx.fill(); drawMemOutline(ctx, cell, ma, TIME);
     const u = seg(av, 0.35, 0.8), s = lerp(ts, ms - 44, u);   // the copy, on its way over and then in the cell
-    if (u > 0.003) outThumb(ctx, [lerp(tx, mx, u) - s / 2, ty - s / 2 - 70 * Math.sin(Math.PI * u), s, s], s * 0.2, seg(u, 0, 0.15));
+    if (u > 0.003) outThumb(ctx, [lerp(tx, mx, u) - s / 2, ty - s / 2 - 70 * Math.sin(Math.PI * u), s, s], s * 0.2, seg(u, 0, 0.15), 1);
     outWord(ctx, 'available', (tx + mx) / 2, OUT.words, seg(av, 0.3, 1, linear));
   }
   // "visible": the crowd, each with a line of sight to it
@@ -103,6 +106,6 @@ function drawOutro(ctx) {
   }
   // the thumbnail: large in the middle, then small, a thread
   const r = lerpRect(OUT.thumb, [tx - ts / 2, ty - ts / 2, ts, ts], th), ta = clamp(PS.thumb, 0, 1);
-  ctx.save(); ctx.translate(0, 26 * (1 - smooth(ta))); outThumb(ctx, r, lerp(16, ts * 0.2, th), ta); ctx.restore();
+  ctx.save(); ctx.translate(0, 26 * (1 - smooth(ta))); outThumb(ctx, r, lerp(16, ts * 0.2, th), ta, th); ctx.restore();
   ctx.restore();
 }

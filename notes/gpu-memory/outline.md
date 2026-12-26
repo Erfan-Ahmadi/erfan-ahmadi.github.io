@@ -122,7 +122,7 @@ Things the video has already promised or shown. Each needs a place after L, or a
 10. **The write that is not in memory yet:** answered 26 Dec: dots, close to the cache, on the upright line, more of them. Open: five, and that size, or the variant that goes on round the corner?
 11. **51e as four presses** (both lists, the one in blue's cache, the one in memory, then on): is that how he wants to point at them?
 12. **After 51k, to check:** the press 65b ("The other half is coherency"), which his edit has no marker for; and which opening the second problem gets (three suggested ones in the script).
-15. **The end (74 on):** the thumbnail of the last video (this session cannot reach YouTube) and the comments to show, his to pick, with or without names. Does "Thank you all, and see you in the next video" want a press and a picture of its own?
+15. **The end (74 on):** the comments to show, his to pick, with or without names (the thumbnail is in). Does "Thank you all, and see you in the next video" want a press and a picture of its own?
 14. **The details (70, 71):** does "through PCIe" stay (on desktop cards mapped memory is host coherent already; see the fact note in the script)? Is the press 70c, where the CPU writes, right, though his text has no words for it? And at 71: which of the ideas, if any (his example is in).
 13. **The quick turn in the standing loops:** which of the four on bench tab 22 (dart, sweep, pulse, fast forward)? And words for 51i2, yellow's write, which has none.
 
