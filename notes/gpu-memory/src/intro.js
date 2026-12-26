@@ -346,7 +346,9 @@ const BEATS = [
   // this should've fixed our flickering, because access to the list is limited to only 1 thread at a time"
   // "43 after the pixel interlocks are there I want the numbers and arrows to show up as well": once the icons are
   // there, a large 1, 2, 3 over the three cards and an arrow from each to the next, as on the Ordering card later
-  { n: '43', name: 'in theory, fixed: one thread at a time, in this order', run: () => { tw('lockIcons', 1, 0.8); return tw('ordN', 1, 1.6, { ease: linear, delay: 0.7 }); } },
+  // Then, 26 Dec: "the animation for above with the number should appear the same time as the locks": the numbers and
+  // arrows come with the icons, not after them
+  { n: '43', name: 'in theory, fixed: one thread at a time, in this order', run: () => { tw('lockIcons', 1, 0.8); return tw('ordN', 1, 1.2, { ease: linear }); } },
   // "blue would read ... (continue what we did before but make step navigatable)": through the lock, a press a step.
   // With yellow's card at the far right they go from the left: blue, pink, then yellow, into the middle
   { n: '44', name: 'blue would read', run: () => tw('lk0', 1, 1.4, { ease: linear }) },
@@ -362,9 +364,15 @@ const BEATS = [
   // a lock and the memory is still flickering and the camera setup once again turns into the flickering castle"
   // 26 Dec: the thought is "But why does it still fail?", and the next two sentences ("This is where things start to
   // get interesting ... Earlier I admitted an animation was lying to you") are said here, "on the page with flickering"
-  { n: '45', name: 'but we still get the flickering: but why does it still fail?', run: () => {
-    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1, lockFlick: 1 }); loopStart('race');
-    tw('aside', 1, 1.1); tw('asCastle', 1, 1.3, { ease: linear, delay: 0.3 }); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
+  // Then, the same day: "I want to show the flickering and in a next navigation move that to an aside. it's first 'We
+  // still get the flickering' (show the stuff) 'But Why?' *the aside, then a pause and then 'This is where things start
+  // to get interesting, and more GPU specific'". So 45 shows it on the whole stage: the camera view turns into the
+  // flickering castle and the list flickers in memory under the lock, the code traced in order; and 45b puts that
+  // into the aside's card, with the sticky's thought
+  { n: '45', name: 'but we still get the flickering', run: () => { PS.lockFlick = 1; loopStart('race'); return tw('asCastle', 1, 1.3, { ease: linear }); } },
+  { n: '45b', name: 'aside: but why? This is where things get interesting', run: () => {
+    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1 });
+    tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
   // "Well, this picture isn't the whole truth either" is said with 46. First (25 Dec) everything but the threads and
   // memory went here and those moved to the middle; then (26 Dec): "when the caches appear and everything I still
   // want the camera thing on the left just like 44. after 45", and "the animation is weird when zooming in on the

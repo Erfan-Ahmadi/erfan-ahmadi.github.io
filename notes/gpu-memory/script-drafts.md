@@ -1092,3 +1092,23 @@ but all these threads want to do that at the same time. they could read the same
 remove this, it's redundant:
 > This is a classic race condition, when data shared between multiple threads is not protected and the accesses aren't ordered.
 ```
+
+```text
+> This is nothing new", you might say here. 40b"This is the exact reason the flickering appears: this is exactly why you're getting flickering, the race condition. And it's nothing new: we have the same thing with CPU threads and the memory there." ▶ 41
+
+edit:
+you might say here, "this is nothing new" "this is a classic race condition you're having there. We have the same thing in CPU
+
+> Yes you're right, but that's not the full story here. We fixed that and still had the flickering bug. lemme show you.
+
+> we added a lock around this process so only one thread access this list at at a time.
+
+> In theory this should've fixed our flickering, because access to the list is limited to only 1 thread at a time
+the animation for above with the number should appear the same time as the locks
+
+> But we still get the flickering. This is where things start to get interesting, and more GPU specific. Earlier I admitted an animation was lying to you.
+for animations, I want to show the flickering and in a next navigation move that to an aside. it's first "We still get the flickering" (show the stuff) "But Why?" *the aside, then a pause and then "This is where things start to get interesting, and more GPU specific"
+
+remove "Earlier I admitted an animation was lying to you." instead write:
+Because this picture here isn't the whole truth. where ...
+```
