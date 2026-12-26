@@ -42,24 +42,30 @@ const OPS = {
 };
 const opsH = (n) => 2 * OPS.pad[1] + OPS.tag + (n - 1) * OPS.pitch + OPS.px;
 const opsLineY = (i) => OPS.top + OPS.pad[1] + OPS.tag + i * OPS.pitch + OPS.px / 2;
-// One card, its left edge at x: its name, its lines. a: how far it is in; lit(op): how far that memory operation is
-// marked: its word goes over into the accent, on a patch of it.
-function opsCard(ctx, x, side, a, lit) {
+// One card: its name, its lines. r: where the card is ([x, y, w, h]); x0: its left edge at its full size, which is
+// where its lines stand (they are cut off at the card's edge while it is still growing out of a thread's card); a:
+// how far the card is in; ca: its lines; lit(op): how far that memory operation is marked: its word goes over into
+// the accent, on a patch of it.
+function opsCard(ctx, r, x0, side, a, ca, lit) {
   if (a <= 0.003) return;
-  const { px, pad, w } = OPS, h = opsH(side.lines.length), y = OPS.top, col = CODE.col();
+  const { px, pad } = OPS, col = CODE.col(), [x, y, w, h] = r;
   ctx.save(); ctx.globalAlpha *= clamp(a, 0, 1);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14; rr(ctx, x, y, w, h, 18); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
   rr(ctx, x, y, w, h, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
-  wText(ctx, side.tag, x + pad[0], y + pad[1] + 6, { px: 20, family: MONO, color: C.muted, weight: 600 });
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  side.lines.forEach((line, i) => {
-    const ty = opsLineY(i), m = line.op ? clamp(lit(line.op), 0, 1) : 0; let tx = x + pad[0];
-    for (const [text, kind] of line.t) {
-      const mem = kind === 'mem'; font(ctx, px, mem && m > 0.5 ? 700 : 500, MONO); const wd = ctx.measureText(text).width;
-      if (mem && m > 0.003) { rr(ctx, tx - 7, ty - px * 0.64, wd + 14, px * 1.28, 8); ctx.fillStyle = hexA(C.accent, 0.16 * m); ctx.fill(); }
-      ctx.fillStyle = mem ? mixHex(C.fg, C.accent, m) : col[kind]; ctx.fillText(text, tx, ty); tx += wd;
-    }
-  });
+  if (ca > 0.003) {
+    ctx.save(); rr(ctx, x, y, w, h, 18); ctx.clip(); ctx.globalAlpha *= clamp(ca, 0, 1);
+    wText(ctx, side.tag, x0 + pad[0], OPS.top + pad[1] + 6, { px: 20, family: MONO, color: C.muted, weight: 600 });
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    side.lines.forEach((line, i) => {
+      const ty = opsLineY(i), m = line.op ? clamp(lit(line.op), 0, 1) : 0; let tx = x0 + pad[0];
+      for (const [text, kind] of line.t) {
+        const mem = kind === 'mem'; font(ctx, px, mem && m > 0.5 ? 700 : 500, MONO); const wd = ctx.measureText(text).width;
+        if (mem && m > 0.003) { rr(ctx, tx - 7, ty - px * 0.64, wd + 14, px * 1.28, 8); ctx.fillStyle = hexA(C.accent, 0.16 * m); ctx.fill(); }
+        ctx.fillStyle = mem ? mixHex(C.fg, C.accent, m) : col[kind]; ctx.fillText(text, tx, ty); tx += wd;
+      }
+    });
+    ctx.restore();
+  }
   ctx.restore();
 }
 // A memory operation's number: on the accent, which is the colour of memory in this video.
@@ -70,20 +76,36 @@ function opsBadge(ctx, x, y, n, a = 1, k = 1, glow = 0) {
   ctx.beginPath(); ctx.arc(0, 0, OPS.r, 0, TAU); ctx.fillStyle = hexA(C.accent, a); ctx.fill(); ctx.restore();
   wText(ctx, String(n), x, y + 1.5, { px: OPS.r * 1.24 * k, family: MONO, color: C.bg, a, align: 'center', weight: 700 });
 }
-// The two cards, by the beats' numbers: PS.src (the shader's card is in, in the middle of the stage), PS.srcN (its
+// The two cards, by the beats' numbers: PS.src (the source's card is in, in the middle of the stage), PS.srcN (its
 // memory operations are numbered, from the top), PS.asm (it has moved left and the other card is in), PS.asmN (the
 // numbers cross over to that card, one by one in the order it runs them; a line stays behind each, so the lines cross
-// where two operations have changed places).
+// where two operations have changed places), PS.opsA (both cards, which go when the 3D animations come).
+// PS.srcMorph: "(one thread zooms in and morphs and changes code to this new thing)": the source's card does not
+// come up out of nothing. It grows out of the middle thread's card of the Ordering picture, which is going at that
+// moment: first only its edge, on that card's own, so that the thread's old code is still read through it; then it
+// fills and grows, and the new code comes up in it. That thread's square goes along, small, into the card's corner:
+// this is one thread's code.
 function drawOps(ctx) {
-  const p = clamp(PS.src, 0, 1); if (p <= 0.003) return;
+  const p = clamp(PS.src, 0, 1), oa = clamp(PS.opsA, 0, 1); if (p <= 0.003 || oa <= 0.003) return;
   const { w, gap, r } = OPS, pa = clamp(PS.asm, 0, 1), m = smooth(pa), xl = lerp(W / 2 - w / 2, W / 2 - gap / 2 - w, m), xr = W / 2 + gap / 2 + 110 * (1 - m);
   const nS = clamp(PS.srcN, 0, 1), nA = clamp(PS.asmN, 0, 1), ran = OPS.asm.lines.filter((l) => l.op).map((l) => l.op), ops = OPS.src.lines.map((l) => l.op);
   const numbered = (op) => seg(nS, (op - 1) * 0.17, (op - 1) * 0.17 + 0.14, linear), went = (op) => { const j = ran.indexOf(op); return seg(nA, j * 0.16, j * 0.16 + 0.32, linear); };
   const from = (op) => [xl + w + 16 + r, opsLineY(OPS.src.lines.findIndex((l) => l.op === op))], to = (op) => [xr - 16 - r, opsLineY(OPS.asm.lines.findIndex((l) => l.op === op))];
   const curve = (A, B, t) => { const d = (B[0] - A[0]) / 2, q = 1 - t; return [q * q * q * A[0] + 3 * q * q * t * (A[0] + d) + 3 * q * t * t * (B[0] - d) + t * t * t * B[0], q * q * q * A[1] + 3 * q * q * t * A[1] + 3 * q * t * t * B[1] + t * t * t * B[1]]; };
-  ctx.save(); ctx.translate(0, 22 * (1 - smooth(p)));
-  opsCard(ctx, xl, OPS.src, p, (op) => numbered(op));
-  opsCard(ctx, xr, OPS.asm, pa, (op) => seg(went(op), 0.92, 1));
+  const full = [xl, OPS.top, w, opsH(OPS.src.lines.length)], hb = PS.srcMorph > 0.5 ? hubNow() : null;
+  let rect = full, cardA = p, ca = 1, rise = 22 * (1 - smooth(p)), chip = null;
+  if (hb) {
+    const o = hb.ord, K = TH.card, g = smooth(seg(p, 0.1, 0.85, linear));
+    rect = lerpRect([o.tx + o.k * (K.cx - K.w / 2), o.ty + o.k * K.top, o.k * K.w, o.k * (K.h + 68)], full, g); cardA = seg(p, 0.02, 0.1); ca = seg(p, 0.46, 0.86); rise = 0;
+    chip = lerpRect([o.tx + o.k * K.cx, o.ty + o.k * (K.top + 58), o.k * 64, 0], [rect[0] + rect[2] - 54, rect[1] + 50, 30, 0], g);
+  }
+  ctx.save(); ctx.globalAlpha *= oa; ctx.translate(0, rise);
+  if (hb) {   // first the edge alone, then the card's own ground under it
+    rr(ctx, rect[0], rect[1], rect[2], rect[3], 18); ctx.lineWidth = 1.5; ctx.strokeStyle = hexA(C.line2, cardA); ctx.stroke();
+    opsCard(ctx, rect, xl, OPS.src, seg(p, 0.22, 0.5), ca, (op) => numbered(op));
+    const [cx, cy, cs] = chip; rr(ctx, cx - cs / 2, cy - cs / 2, cs, cs, cs * 0.22); ctx.fillStyle = hexA(OIT.cols[TQ.cols[TH.band[2]]], seg(p, 0.1, 0.4)); ctx.fill();
+  } else opsCard(ctx, rect, xl, OPS.src, cardA, ca, (op) => numbered(op));
+  opsCard(ctx, [xr, OPS.top, w, opsH(OPS.asm.lines.length)], xr, OPS.asm, pa, 1, (op) => seg(went(op), 0.92, 1));
   ctx.lineCap = 'round';
   ops.forEach((op) => {   // the lines behind the numbers that have crossed, or are crossing
     const u = went(op); if (u <= 0) return;

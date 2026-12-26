@@ -106,6 +106,14 @@ const PS_DEFAULTS = () => ({
   // srcN (the shader's card, and its memory operations numbered), asm and asmN (the card with what runs, and the
   // numbers crossed over to it in its order) (order.js)
   zo: 0, ordA: 1, src: 0, srcN: 0, asm: 0, asmN: 0,
+  // srcMorph (the source's card grows out of a thread's card), opsA (the two code cards, which go for the 3D
+  // animations), lineB ("Atomics to communicate data" in place of the Ordering line), g3a and g3b (the two
+  // animations: a BVH walked through a ring buffer, the hashed radiance cache)
+  srcMorph: 0, opsA: 1, lineB: 0, g3a: 0, g3b: 0,
+  // the end (outro.js): outro (everything else gone), thumb (the last video's thumbnail), cm (its comments coming
+  // in: 1 the first six, 2 all twelve) and cmA (them, there), thr (the thumbnail small, as a thread), avail (a copy
+  // of it out in memory), vis (the crowd that can see it)
+  outro: 0, thumb: 0, cm: 0, cmA: 1, thr: 0, avail: 0, vis: 0,
   // the aside of beat 40: you (the figure stands at its own place), think (its thought, in a cloud over its head), asCastle
   // (the camera view turned into the flickering castle)
   you: 0, think: 0, asCastle: 0,
@@ -440,36 +448,64 @@ const BEATS = [
   // comes in from the left with PCIe between them (units.js), and each has its view of the same data. 70c: the CPU
   // writes; the GPU's view is the old one. 70d: the write is flushed over. 70e: Vulkan's command for it (code.js).
   // His text has no words for the CPU's write: 70c is where the picture needs it.
-  { n: '70', name: 'coherency is not just about the caches inside the GPU: into it again', run: async () => {
-    tw('hubCastle', 0, 0.45); tw('chk0', 0, 0.4); tw('chk1', 0, 0.4); await tw('hub', 0, 1.3); PS.part = 0; } },
+  // The moves in and out of the two cards go at an even pace (a linear tween: the cards' layout eases each part of
+  // them itself). Eased a second time, most of such a move went by in about half a second: "70e to 71 seems to quick
+  // again, something is weird and different, doesn't look like other transitions timing".
+  { n: '70', name: 'coherency is not only about the caches inside the GPU: into it again', run: async () => {
+    tw('hubCastle', 0, 0.45); tw('chk0', 0, 0.4); tw('chk1', 0, 0.4); await tw('hub', 0, 1.6, { ease: linear }); PS.part = 0; } },
   // "transition to 70b is too fast": it was 1.6 s for all of it, eased, so most of it went by within a second. Now it
   // goes at an even pace, a step after the other: the picture gets small in its box (to 1.7 s), the box's own cores and
   // memory take over while the CPU comes (to 2.6 s), PCIe grows (to 2.8 s), and then the two views come (to 3.6 s)
-  { n: '70b', name: 'it also matters when the CPU and the GPU communicate data through PCIe', run: () => { tw('views', 1, 0.9, { delay: 2.7 }); return tw('unit', 1, 2.8, { ease: linear }); } },
-  { n: '70c', name: 'the CPU writes: the GPU\u2019s view is still the old one', run: () => tw('vw', 1, 0.9, { ease: linear }) },
-  { n: '70d', name: 'the CPU flushes its data to the GPU', run: () => tw('vw', 2, 1.5, { ease: linear }) },
+  { n: '70b', name: 'one level up: the CPU and the GPU pass data to each other over PCIe', run: () => { tw('views', 1, 0.9, { delay: 2.7 }); return tw('unit', 1, 2.8, { ease: linear }); } },
+  { n: '70c', name: 'the CPU writes something, and the GPU does not get to see it yet', run: () => tw('vw', 1, 0.9, { ease: linear }) },
+  { n: '70d', name: 'not until the CPU flushes it across', run: () => tw('vw', 2, 1.5, { ease: linear }) },
   { n: '70e', name: 'that is why APIs like Vulkan have explicit flush commands', run: () => tw('code3', 1, 0.7) },
-  // "and ordering (zoom into ordering) is not just about using a lock or serializing threads touching the same pixel."
-  // 71: out of coherency the way it went in (the CPU goes, the picture is the Coherency card on the right again, the
-  // Ordering card is back), and on into the Ordering card: it grows to take the stage, under its title and line, and
-  // the Coherency card goes off to the right (hub.js). 71b, 71c: "sometimes when looking at your code you assume the
-  // order your memory operations happen is the order in which you wrote them in the code. that's not always true...":
-  // the threads give way to "some shader pseudo code ... numbered based on the memory operation", and then "on the
-  // right we bring the gcn code or some assembly and the numbers and the orders of those memory operation being
-  // changed and swapped" (order.js), with his example: five memory operations, which run as 2, 4, 1, 3, 5.
-  // "transition to 71 is too fast as well, don't know what's going on something feels buggy": it was 2.3 s in which
-  // the CPU went off to the left through the Ordering card coming in from there, the GPU's box opened into the caches
-  // picture while that was on its way to its card, and the Coherency card left again the moment it was whole. Now it
-  // is two plain moves with a rest between them. Out: the whole view, the CPU and the GPU as they stand, gets small
-  // into the Coherency card on the right and gives way there to that card's own picture, while the Ordering card
-  // comes in from the left (PS.unOut; as at 65). The two cards stand for a moment. In: the Ordering card grows to
-  // take the stage, and the Coherency card goes off to the right.
-  { n: '71', name: 'ordering is not just about a lock: out to the two cards, and into the Ordering card', run: async () => {
-    tw('code3', 0, 0.35); PS.unOut = 1; await tw('hub', 1, 1.5); Object.assign(PS, { unit: 0, views: 0, vw: 0, unOut: 0 });
-    await sleep(0.45); return tw('zo', 1, 1.4); } },
-  { n: '71b', name: 'you assume your memory operations happen in the order you wrote them', run: async () => {
-    tw('ordA', 0, 0.5); await tw('src', 1, 0.7, { delay: 0.25 }); return tw('srcN', 1, 1.5, { ease: linear }); } },
-  { n: '71c', name: 'that is not always true: what runs, in its order (2, 4, 1, 3, 5)', run: async () => { await tw('asm', 1, 0.9); return tw('asmN', 1, 2.2, { ease: linear }); } },
+  // "71 to 71b felt sudden then i realized you didn't let me navigate going back to full picture and then zooming in
+  // ordering myself": two presses. 71: back to the full picture as it was left at 69. The whole view, the CPU and the
+  // GPU as they stand, gets small into the Coherency card and gives way there to that card's own picture (PS.unOut),
+  // the Ordering card comes back, and between the two the castle stands again, steady, with the checks by the titles.
+  // 71b: into the Ordering card: the castle and the checks go, the card grows to take the stage under its title and
+  // line, and the Coherency card goes off to the right (hub.js).
+  { n: '71', name: 'back to the full picture: the two cards, the castle between them', run: async () => {
+    tw('code3', 0, 0.35); Object.assign(PS, { unOut: 1, part: 1 });
+    tw('hubCastle', 1, 0.8, { delay: 1.2 }); tw('chk0', 1, 0.5, { ease: linear, delay: 1.3 }); tw('chk1', 1, 0.5, { ease: linear, delay: 1.5 });
+    await tw('hub', 1, 1.9, { ease: linear }); Object.assign(PS, { unit: 0, views: 0, vw: 0, unOut: 0 }); } },
+  { n: '71b', name: 'ordering is not only about a lock or taking turns: into the Ordering card', run: () => { tw('hubCastle', 0, 0.45); tw('chk0', 0, 0.4); tw('chk1', 0, 0.4); return tw('zo', 1, 1.7, { ease: linear }); } },
+  // "sometimes it's about the order in which memory operations happen within a single thread (one thread zooms in and
+  // morphs and changes code to this new thing)": the middle thread's card grows while the rest of the picture goes,
+  // and its code gives way to his example (order.js). "We tend to think the memory operations happen in the order we
+  // wrote them" (71d: they are numbered), "but that's not always the case, your compiler might generate things
+  // differently" (71e: what runs, and the numbers crossing over in its order: 2, 4, 1, 3, 5)
+  { n: '71c', name: 'within a single thread: one thread comes forward, and its code is the example', run: () => { PS.srcMorph = 1; tw('ordA', 0, 0.75); return tw('src', 1, 1.6, { ease: linear }); } },
+  { n: '71d', name: 'we tend to think memory operations happen in the order we wrote them', run: () => tw('srcN', 1, 1.5, { ease: linear }) },
+  { n: '71e', name: 'not always: the compiler might generate things differently (2, 4, 1, 3, 5)', run: async () => { await tw('asm', 1, 0.9); return tw('asmN', 1, 2.2, { ease: linear }); } },
+  // "this behaviour is of particular interest in scenarios when we use atomic to communicate data (write somewhere
+  // 'atomics to communicate data', like when traversing a BVH via a ring buffer or spatially hashing and caching the
+  // radiance for path tracing (both should come in and we could see them next to each other with Ordering and atomics
+  // to communicate data is written above them)": the words take the place of the line under "Ordering"; then the code
+  // goes and the two animations come in side by side, a press each (atomics.js, g3.js)
+  { n: '72', name: 'of particular interest when we use atomics to communicate data', run: () => tw('lineB', 1, 1.3, { ease: linear }) },
+  { n: '72b', name: 'like when traversing a BVH via a ring buffer', run: () => { tw('opsA', 0, 0.45); g3Restart('bvh'); return tw('g3a', 1, 0.9, { delay: 0.35 }); } },
+  { n: '72c', name: 'or spatially hashing and caching the radiance for path tracing', run: () => { g3Restart('radiance'); return tw('g3b', 1, 0.9); } },
+  // "(now aside) I feel like it deserves it's own video so I'll go into it in a later video": the stage goes into a
+  // card, where both animations keep running, and the sticky thinks so
+  { n: '73', name: 'aside: it deserves its own video', run: () => {
+    Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 3 });
+    tw('aside', 1, 1.1); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
+  // The end (outro.js). "Before I end this video. I want to say I was surprised by all the lovely comments made on my
+  // last video ... I need my prev video thumbnail and snippets of comments appearing while I'm speaking at the start":
+  // the aside closes, everything goes, the thumbnail comes up, and comment cards come in round it one after the other,
+  // six at each of the two presses. "but the main satisfaction came from unpacking something complex while sharing my
+  // story and making it available so it's out there and visible to you all (visualization of my youtube thumbnail as
+  // a thread and a lot of sticky figures next to it while I say available and visible)": the comments go and the
+  // thumbnail becomes a thread (75); a copy of it goes out into memory at "available" (75b); the crowd comes at
+  // "visible" (75c)
+  { n: '74', name: 'before I end: the lovely comments on my last video', run: async () => {
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('aside', 0, 0.8); await tw('outro', 1, 0.8, { delay: 0.2 }); tw('thumb', 1, 0.8); return tw('cm', 1, 4.2, { ease: linear, delay: 0.5 }); } },
+  { n: '74b', name: 'it truly meant a lot: every morning I would check my comments', run: () => tw('cm', 2, 4.2, { ease: linear }) },
+  { n: '75', name: 'the main satisfaction: unpacking something complex while sharing my story', run: () => { tw('cmA', 0, 0.5); return tw('thr', 1, 1.3, { delay: 0.2 }); } },
+  { n: '75b', name: 'making it available', run: () => tw('avail', 1, 1.4, { ease: linear }) },
+  { n: '75c', name: 'so it is out there and visible to you all', run: () => tw('vis', 1, 2.2, { ease: linear }) },
 ];
 
 // ---- drawing ----
@@ -873,6 +909,7 @@ function drawBase(ctx) {
   codeCard(ctx, W / 2, mid + (h1 + gap) / 2, 'SPIR-V', CODE.spirv, PS.code2, PS.vmm);
   codeCard(ctx, W / 2, 862, 'Vulkan', CODE.vk, PS.code3, 0, 0, CODE.wVk);   // under the CPU and the GPU: the flush, as an API has it
   drawOps(ctx);   // ordering in detail: the code as written, and as it runs
+  drawAtomics(ctx);   // the two animations under "Atomics to communicate data"
 }
 // One frame of the presentation. An aside puts the whole stage, keeping its shape, into a card on the left, where it
 // keeps running; my figure steps out of it and walks over to the right.
@@ -893,7 +930,8 @@ function drawPresent(ctx) {
     const k = map[2] / W, q = PS.meOut, from = [map[0] + LAY.me * k, map[1] + LAY.feet * k, LAY.figS * k], to = PS.you > 0.5 ? LAY.you : LAY.meOut;
     const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
     drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
-    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), in a cloud over its head
-    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
+    // in the asides it thinks: "this is nothing new" (beat 40), "but why does it still fail?" (beat 45), "so how do we get coherency?" (beat 66), "it deserves its own video" (beat 73), in a cloud over its head
+    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5, own = PS.why > 2.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, own ? ['It deserves', 'its own video'] : what ? ['So how do we', 'get coherency?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, own ? 34 : what ? 33 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
+  drawOutro(ctx);   // the end: over everything, once the rest has gone
 }

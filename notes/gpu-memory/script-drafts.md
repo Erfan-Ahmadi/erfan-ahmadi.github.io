@@ -940,3 +940,23 @@ transition to 70b is too fast
 ```text
 transition to 71 is too fast as well, don't know what's going on something feels buggy
 ```
+
+```text
+> Now, coherency isn't only about the caches inside the GPU. [70b] The same thing happens one level up, when the CPU and the GPU pass data to each other over PCIe. [70c] The CPU writes something, and the GPU doesn't get to see it yet. [70d] Not until the CPU flushes it across. [70e] That's why APIs like Vulkan have explicit flush commands for incoherent memory allocations.
+
+And ordering isn't only about a lock or making threads take turns.
+sometimes it's about the order in which memory operations happen within a single thread (one thread zooms in and morphs and changes code to this new thing). We tend to think the memory operations happen in the order we wrote them, but that's not always the case, your compiler might generate things dfiferently. this behaviour is of particular interest in scenarios when we use atomic to communicate data (write somewhere " atomics to communicatee data", like when traversing a BVH via a ring buffer or spatially hashing and caching the radiance for path tracing (both should come in and we could see them next to eachother with Ordering and atomics to communicate data is written above them). (now aside) I feel like it deserves it's own video so I'll go into it in a later video later. (generate 3d animations for both, you can you the radiance cache thing from here https://claude.ai/artifact/2ZM3j2SN4eP1iWPGRTqeWA#radiance, but I don't like the ring buffer thing here. also please fact check me I don't know these algorithms in detail)
+
+animation edit: 71 to 71b felt suddent then i realized you didn't let me navigate going back to full picture and then zooming in ordering myself
+```
+
+```text
+now:
+"Before I end this video. I want to say I was surprised by all the lovely comments made on my last video. It truly meant a lot and I have to admit, I would wake up every morning and check my comments, because it felt so good." but the main satisfaction came from unpacking something complex while sharing my story and making it available so it's out there and visible to you all (visualization of my youtube thumbnail as a thread and a lot of sticky figures next to it while I say available and visible) also I need my prev video thumbnail and snippets of comments appearing while I'm speaking at the start https://www.youtube.com/watch?v=mHIJVclRZ18
+
+Thanks you all, and see you in the next video.
+```
+
+```text
+70e to 71 seems to quick again, something is weird and different, doesn't look like other transitions timing
+```

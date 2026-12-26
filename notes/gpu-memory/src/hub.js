@@ -34,6 +34,7 @@ const HUB = {
   apart: [[40, 255, 0.68], [1404, 255, 0.68]],        // stepped apart (left, top, scale), the castle between them
   castle: [520, 150, 880, 740], opacity: 11, orbit: [0.9, 1.6],   // the castle between them: its pieces' opacity in percent ("use less opacity value so transparency is more visible"); when the camera sets off after the flickering stops, and how long it takes to get up to speed
   titleY: 100, lineY: 158, pic: [28, 200, 644, 552],  // in a card: the title's and the line's baselines, the picture's room
+  atomics: 'Atomics to communicate data',             // what is written under "Ordering" in place of its line at 72 ("write somewhere 'atomics to communicate data'")
   names: ['Ordering', 'Coherency'], lines: ['Memory operations in a defined order', 'Every read gets the latest write'],   // the second is Erfan's; the first he picked from Claude's alternatives to his own "memory operations in correct order" (it is "to later include atomic operations as well and acquire release and how they define memory operations")
   ordBox: [574, 180, 1286, 676],                      // what the three cards over the old memory block take of the stage
   ordBig: { k: 0.9, top: 300, by: 248, r: 38 },       // the Ordering picture alone in the middle of the stage (71): this large and with its top here, its numbers' height and size
@@ -146,12 +147,13 @@ function hubCheck(ctx, cx, cy, r, p, a = 1) {
 }
 // A card's title with its check (chk: how far the check is drawn; the title makes room for it), and its line under
 // it. (cx, ty, ly): the middle, and the two baselines; k: the title's size (1 in a card at its own size).
-function hubHeader(ctx, i, cx, ty, ly, k, { title = 1, line = 1, chk = 0, a = 1, linePx = 30 * k } = {}) {
+function hubHeader(ctx, i, cx, ty, ly, k, { title = 1, line = 1, chk = 0, a = 1, linePx = 30 * k, swap = 0, other = '' } = {}) {   // swap: its line gives way to `other`, which is written in
   const px = 58 * k, r = 25 * k, room = (2 * r + 18 * k) * smooth(seg(chk, 0, 0.3));
   ctx.save(); ctx.globalAlpha *= a;
   const w = writeText(ctx, HUB.names[i], cx + room / 2, ty, title, { px, weight: 600, family: SERIF, align: 'center' });
   hubCheck(ctx, cx + room / 2 - w / 2 - 18 * k - r, ty - px * 0.3, r, chk);
-  writeText(ctx, HUB.lines[i], cx, ly, line, { px: linePx, family: SANS, color: C.fg2, align: 'center' });
+  writeText(ctx, HUB.lines[i], cx, ly, line, { px: linePx, family: SANS, color: C.fg2, align: 'center', alpha: 1 - seg(swap, 0, 0.25) });
+  if (swap > 0.2) writeText(ctx, other, cx, ly, seg(swap, 0.2, 1, linear), { px: linePx, family: SANS, color: C.fg, align: 'center' });
   ctx.restore();
 }
 // Behind the caches picture: the two cards' panels, and the Ordering card's picture with its arrows.
@@ -195,7 +197,7 @@ function hubFront(ctx, hb) {
   }
   if (!hb) return;
   const [x, y, s] = hb.cards[0], Z = (a, b) => lerp(a, b, hb.z);   // alone on the stage (71), "Ordering" and its line stand where "Coherency" and its line stood at 64
-  hubHeader(ctx, 0, Z(x + hb.slide + (s * HUB.card[0]) / 2, W / 2), Z(y + s * HUB.titleY, HUB.head[0]), Z(y + s * HUB.lineY, HUB.head[2]), Z(s, HUB.head[1] / 58), { chk: PS.chk0, a: hb.in0, linePx: Z(30 * s, HUB.head[3]) });
+  hubHeader(ctx, 0, Z(x + hb.slide + (s * HUB.card[0]) / 2, W / 2), Z(y + s * HUB.titleY, HUB.head[0]), Z(y + s * HUB.lineY, HUB.head[2]), Z(s, HUB.head[1] / 58), { chk: PS.chk0, a: hb.in0, linePx: Z(30 * s, HUB.head[3]), swap: clamp(PS.lineB, 0, 1), other: HUB.atomics });
   // The castle between the cards, as the page's MLAB without an interlock draws it (it flickers on a GPU that runs
   // its fragments together); from the moment the second check is drawn it is steady, and then the camera goes round
   // it. The page has no interlock to draw the real fix with, so the steady castle is ordinary blending, sorted for
