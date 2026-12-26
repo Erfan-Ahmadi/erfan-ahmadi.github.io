@@ -243,6 +243,7 @@ defWaysScene('w-accent', 'Accent colour');
 scenes['w-accent'].actions.push(
   { id: 'use', label: 'Use this colour on the whole page', run: (st) => { if (st.way !== 'all') setAccent(ACCENTS[+st.way][1]); } },
   { id: 'own', label: 'Back to the page\u2019s own (mint)', run: () => setAccent(ACCENT0) });
+defWaysScene('w-pend', 'Write not in memory');
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame

@@ -702,3 +702,25 @@ let's make sure even there is subtle color difference between empty list backgro
 ```text
 hmmm the bg difference is a glow I don't like it and the numbers seem more blurry, just make a dark shade of grey or something
 ```
+
+## A better flow into the caches, and the example that feels off (26 Dec)
+
+```text
+Ok  I think I have a better flow in mind:
+But why turns into "But why does it still fail?"
+
+> This is where things start to get interesting, and more GPU specific. Earlier I admitted an animation was lying to you.
+is said on the page with flickering.
+
+> Well, this picture isn't the whole truth either
+this is said with 46 (also the animation is weird when zooming in on the thread thing, it first zooms in fully and then moves a bit to left. it should be smooth and one motion
+
+I like up to 50
+
+[Now I need a better way to say what's below, maybe I need to show where things are going wrong in a better way, I don't know what's wrong but feels off and not that understandable. like when the write isn't making it all the way back to gpu memory]
+ Blue reads the list, [51b] the list is brought into the cache, [51c] it inserts the color blue in the list, [51d] and writes it back to the cache. [51e] But before the write has a chance to make it all the way back to memory (I may need to show something regarding this), the next thread runs, [51f] reads the empty list, [51g] inserts pink and finishes. [51h] when yellow  run, for some reason it shares the same cache as pink, so it reads the list, [51i] inserts yellow, [51j] and what you end up with is a list with only yellow and pink.
+```
+
+```text
+btw when the caches appear and everythinig I still want the camera thing on the left just like 44. after 45
+```

@@ -115,11 +115,11 @@ function clCopies(ctx, at, cp, a, list = []) {
 // cache and memory goes along a line in that lane. cx: its middle; top: its top edge; s: the cards' scale.
 // cards: the middle of each thread's card by band (blue, yellow, pink); of: the SM each is on, which is also its L1
 // cache: blue alone on the first, pink and yellow together on the second; lane: the height that line is at.
-function clPlanGeo(cx, top, s) {
+function clPlanGeo(cx, top, s, over = 30) {   // over: how far memory reaches out past the SMs on each side
   const cw = TH.card.w * s, chh = (TH.card.h + 68) * s, pad = 16, gap = 28, lane = 84, w1 = cw + 2 * pad, w2 = 2 * cw + 3 * pad, x1 = cx - (w1 + gap + w2) / 2, x2 = x1 + w1 + gap;
   const hh = pad + chh + 14 + CL.bar + pad, yb = top + pad + chh + 14, y3 = top + hh + lane;
   return { s, cardTop: top + pad, cards: [x1 + pad + cw / 2, x2 + 2 * pad + 1.5 * cw, x2 + pad + cw / 2], of: [0, 1, 1], sm: [[x1, top, w1, hh], [x2, top, w2, hh]], lane: top + hh + lane / 2,
-    l1: [[x1 + pad, yb, w1 - 2 * pad, CL.bar], [x2 + pad, yb, w2 - 2 * pad, CL.bar]], mem: [x1 - 30, y3, w1 + gap + w2 + 60, 27 + CL.rows * CL.ch + 32] };
+    l1: [[x1 + pad, yb, w1 - 2 * pad, CL.bar], [x2 + pad, yb, w2 - 2 * pad, CL.bar]], mem: [x1 - over, y3, w1 + gap + w2 + 2 * over, 27 + CL.rows * CL.ch + 32] };
 }
 function clPlanFrames(ctx, G, a) { G.sm.forEach((r) => clFrame(ctx, r, a)); }
 // the caches and memory (S: the list in memory and in each L1 cache, as clHasOf reads it), and the line between
@@ -157,7 +157,7 @@ function clPlanCopies(ctx, G, at, cp, a, list = [], ea = 1) {
 // The four layouts. Each draws itself and returns where the list is at each level, for the copies that travel between them.
 const CL_LAYOUTS = {
   plan(ctx, a, S) {
-    const G = clPlanGeo(W / 2, TH.tier.top, TH.tier.s);
+    const G = clPlanGeo(W / 2, TH.tier.top, TH.tier.s, TH.tier.over);
     clPlanFrames(ctx, G, a); [0, 2, 1].forEach((b) => clCard(ctx, G.cards[b], G.cardTop, G.s, b, a));
     return { G, ...clPlanCaches(ctx, G, a, { mem: S.list, l1: S.l1 }) };
   },

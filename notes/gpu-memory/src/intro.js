@@ -263,7 +263,7 @@ const BEATS = [
   // "We basically added a lock around this process ... the pseudo code adds a different color thing around the code
   // beginPixelLock() and endPixelLock()": the aside closes, the race stops, memory is empty, and the two lines come in
   { n: '42', name: 'a lock around it', run: async () => {
-    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); await tw('runA', 0, 0.35);
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('asCastle', 0, 1.0, { ease: linear }); tw('aside', 0, 1.0); await tw('runA', 0, 0.35);   // the card opening and the threads growing back: one motion, the same length
     Object.assign(PS, { raceLoop: 0, raceOn: 0, race: 0, lockOn: 1, lk0: 0, lk1: 0, lk2: 0, runA: 1 });
     return tw('lock', 1, 1.0, { delay: 0.4 }); } },
   // (beats 42b to 42d, the three going through the lock a press each, went on 24 Dec: "why am I seeing repeat of what
@@ -284,14 +284,19 @@ const BEATS = [
   { n: '44i', name: 'write', run: () => tw('lk2', 3, 1.7, { ease: linear }) },
   // "but we still get the flickering. (aside, the sticky is thinking 'But why?!') and the threads this time are having
   // a lock and the memory is still flickering and the camera setup once again turns into the flickering castle"
-  { n: '45', name: 'but we still get the flickering: but why?!', run: () => {
+  // 26 Dec: the thought is "But why does it still fail?", and the next two sentences ("This is where things start to
+  // get interesting ... Earlier I admitted an animation was lying to you") are said here, "on the page with flickering"
+  { n: '45', name: 'but we still get the flickering: but why does it still fail?', run: () => {
     Object.assign(PS, { you: 1, meOut: 1, me: 0, meA: 1, think: 0, think2: 0, why: 1, lockFlick: 1 }); loopStart('race');
     tw('aside', 1, 1.1); tw('asCastle', 1, 1.3, { ease: linear, delay: 0.3 }); tw('me', 1, 0.44, { ease: linear, delay: 0.5 }); return tw('think', 1, 1.5, { ease: linear, delay: 0.65 }); } },
-  // "after 'but why?' (everything except the threads and memory it connects to fades away) This is [where] things start
-  // to get interesting and gpu specific": the aside closes; the castle, the camera view and the figure go; the race
-  // stops and the list is no longer picked out; the threads and memory move to the middle of the stage
-  { n: '46', name: 'only the threads and memory: interesting, and GPU specific', run: async () => {
-    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('camA', 0, 0.35); tw('ruleA', 0, 0.35); tw('asCastle', 0, 0.8, { ease: linear }); tw('aside', 0, 1.0); tw('listA', 0, 0.5); tw('thMid', 1, 1.2, { delay: 0.15 });
+  // "Well, this picture isn't the whole truth either" is said with 46. First (25 Dec) everything but the threads and
+  // memory went here and those moved to the middle; then (26 Dec): "when the caches appear and everything I still
+  // want the camera thing on the left just like 44. after 45", and "the animation is weird when zooming in on the
+  // thread thing, it first zooms in fully and then moves a bit to left. it should be smooth and one motion". So the
+  // aside closes onto the picture of 44, in one motion: the card opens and the threads grow back together. The race
+  // stops, and the list is no longer picked out in memory until 49
+  { n: '46', name: 'this picture is not the whole truth either', run: async () => {
+    tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('asCastle', 0, 1.1, { ease: linear }); tw('aside', 0, 1.1); tw('listA', 0, 0.5);
     await tw('runA', 0, 0.35); Object.assign(PS, { lockFlick: 0, lk0: 0, lk1: 0, lk2: 0, runA: 1 }); } },
   // 25 Dec, his own version of this part: "Earlier I admitted an animation was lying to you, well. this picture isn't
   // the whole truth either. when a bunch of threads and only ONE GPU memory is what they all talk to." The frames of
@@ -369,7 +374,7 @@ const BEATS = [
   // single unit of GPU with the gpu memory in it, the cpu and pcie come from the left side)": the cards and the words
   // go, the picture gets its colours back and shrinks into the GPU's box (units.js)
   { n: '61', name: 'not only threads and caches inside the GPU', run: () => {
-    tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7);
+    tw('code1', 0, 0.45); tw('code2', 0, 0.45); tw('incoh', 0, 0.45, { ease: linear }); tw('back', 0, 0.6); tw('veil', 0, 0.7); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5);   // the camera view, which stood by the picture until now, goes
     return tw('unit', 1, 3.0, { ease: linear, delay: 0.45 }); } },
   // "it's about the cpu's view of something and gpu view of something ... stay in agreement"; "in 61b use the D
   // version where the view is inside them" (of the four on bench tab 19)
@@ -600,18 +605,24 @@ function lockRun(steps, o = {}) {
 // end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
 // Blue's write stays in its cache until the last step: it was first drawn creeping towards memory from the moment
 // the next thread ran, and Erfan did not want that ("I don't like the slow movement to the gpu of the blue list").
-const EX = { dur: [1.3, 2.3, 1.5, 1.7, 1.4, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
+const EX = { pend: 'neq', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
 EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
 const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
-function exampleRun(e, fade = 1) {
+// pend: how the write that is not in memory yet is shown from the moment blue has stored (Erfan, 26 Dec: "I don't know
+// what's wrong but feels off and not that understandable. like when the write isn't making it all the way back to
+// gpu memory ... I may need to show something regarding this"). Four ways, side by side on the bench (ways-pend.js):
+// 'neq' (the video's: the cache and memory are picked out, a "not equal" between them, which stays on the line),
+// 'gate' (the write sets off and waits in the lane, behind a bar), 'tags' (memory's list is marked stale), 'spin' (a
+// spinner on the way out of the cache).
+function exampleRun(e, fade = 1, pend = EX.pend) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.05, down = 0.45) => seg(e, at - up, at) * (1 - seg(e, at, at + down));
   // how far each is on its card (0 to 3: read, inserted, stored). Pink and yellow each insert and store in one press
   const prog = [st(1) + st(2) + st(3), seg(st(7), 0.3, 1, linear) + 2 * st(8), seg(st(5), 0.22, 1, linear) + 2 * st(6)];
   const snap = [[], [2], []], hit = [false, true, false];   // what each read (yellow: pink's list, out of the cache they share), and whether its cache had the list
-  const inside = [seg(e, 0, 0.15) * (1 - seg(e, 3.88, 4)), seg(e, 7, 7.12) * (1 - seg(e, 8.94, 9)), seg(e, 4.15, 4.45) * (1 - seg(e, 6.94, 7))], any = Math.max(...inside);
+  const inside = [seg(e, 0, 0.15) * (1 - seg(e, 3.88, 4)), seg(e, 7, 7.12) * (1 - seg(e, 8.94, 9)), seg(e, 4.62, 4.9) * (1 - seg(e, 6.94, 7))], any = Math.max(...inside);   // pink takes the lock in the later part of its press: first what blue's store left behind is looked at
   const released = [seg(e, 3.88, 4), seg(e, 8.94, 9), seg(e, 6.94, 7)].map((v) => v * fade);
   const lineOf = (p) => (p > 0.003 && p < 3 ? clamp(Math.ceil(p) - 1, 0, 2) : -1), asking = [e > 0.1 && e <= 1, e > 7.06 && e < 7.31, e > 5 && e < 5.23];   // at its first line already while its read asks its way down
-  const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p))), lockLine = [null, null, e > 4.15 && e <= 5 ? 'b' : null];   // "the next thread runs": pink is at the lock's first line
+  const trace = prog.map((p, b) => (asking[b] ? 0 : lineOf(p))), lockLine = [null, null, e > 4.62 && e <= 5 ? 'b' : null];   // "the next thread runs": pink is at the lock's first line
   // a read asks its way down: blue's and pink's by their caches, which do not have the list, on to memory; yellow's finds it in the cache
   const req = [{ b: 0, u: seg(st(0), 0.2, 0.95, linear), mem: true }, { b: 2, u: seg(st(5), 0, 0.21, linear), mem: true }, { b: 1, u: seg(st(7), 0.06, 0.29, linear), mem: false }].filter((r) => r.u > 0 && r.u < 1);
   // what each cache holds: nothing, then the list as its thread read it, then what was stored into it
@@ -621,13 +632,18 @@ function exampleRun(e, fade = 1) {
   // when two l1 caches make [it] to memory, I want them to be navigatable individually"): blue's out of its cache,
   // then the other cache's, over it
   const wb = [];
-  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12) });
+  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12), park: pend === 'gate' });   // park: it goes on from where it was waiting
   if (e > 10.05 && e < 10.75) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 10.05, 10.75, linear)), a: seg(e, 10.05, 10.12) });
   const mem = e < 9.75 ? [] : e < 10.75 ? [0] : [1, 2];
   const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.75, 0.04, 0.9), fl(10.75, 0.04, 0.9));
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
+  // the write that is not in memory yet: there from blue's store until its write sets off (or lands, or, for the mark on memory, until the last write lands)
+  const pEnd = { neq: 9.72, gate: 9.05, spin: 9.05, tags: 10.72 }[pend] || 0;
+  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, pEnd - 0.05, pEnd)) * fade, park: smooth(seg(e, 4.05, 4.5, linear)) } : null;
+  const focus = pend === 'neq' ? { veil: seg(e, 4.05, 4.25) * (1 - seg(e, 4.42, 4.62)) * fade } : null;   // for a moment only those two lists keep their colour
+  const sm = [0, bump(e, 7.0, 0.95) * fade];   // "it shares the same cache as pink": the box the two are in lights up
   return { prog, snap, mem: [], dim: inside.map((v) => 1 - 0.55 * (any - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
-    ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, a: fade } };
+    ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, pend: pd, focus, sm, a: fade } };
 }
 // The other side of the coin (beats 56 to 56c; Erfan, 26 Dec): "it's not always about writes making it in time.
 // sometimes the gpu memory has a completely valid and updated value. but instead of reading that, the thread reads
@@ -734,9 +750,9 @@ function drawBase(ctx) {
   const [tx, ty, tk] = LAY.asThreads, ts = lerp(1, tk, smooth(cas));
   // beat 61: "the whole gpu setup shrinks and becomes a single unit of GPU": the picture gets small, towards where the
   // GPU's box is, and goes as what is in that box comes
-  const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu;
+  const un = clamp(PS.unit, 0, 1), us = smooth(seg(un, 0, 0.6, linear)), ug = UN.gpu, cx0 = lerp(TH.card.cx, W / 2, smooth(PS.thMid));   // cx0: where the threads' picture has its middle
   ctx.save();
-  if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(W / 2, ug[0] + ug[2] / 2, us), lerp(530, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-W / 2, -530); }
+  if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(cx0, ug[0] + ug[2] / 2, us), lerp(UN.mid, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
   thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM] });
@@ -745,7 +761,7 @@ function drawBase(ctx) {
   drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));
   // the fix, as code: the picture steps back behind the cards
   if (PS.back > 0.003) { ctx.fillStyle = hexA(C.bg, 0.62 * PS.back); ctx.fillRect(0, 0, W, H); }
-  if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', W / 2, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });
+  if (PS.incoh > 0.003) writeText(ctx, 'Incoherent reads and writes', cx0, 112, PS.incoh, { px: 46, weight: 600, family: SERIF, align: 'center' });
   const up = smooth(clamp(PS.code2, 0, 1)), gap = 70, h1 = codeH(CODE.hlsl.length), h2 = codeH(CODE.spirv.length), mid = 548;
   codeCard(ctx, W / 2, lerp(mid, mid - (h2 + gap) / 2, up), 'HLSL', CODE.hlsl, PS.code1, PS.coh);
   codeCard(ctx, W / 2, mid + (h1 + gap) / 2, 'SPIR-V', CODE.spirv, PS.code2, PS.vmm);
@@ -770,6 +786,6 @@ function drawPresent(ctx) {
     const fx = lerp(from[0], to[0], q), fy = lerp(from[1], to[1], q), fs = lerp(from[2], to[2], q);
     drawFigure(ctx, fx, fy, fs, { a: PS.meA, p: PS.me });
     // in the asides it thinks: "this is nothing new" (beat 40), "but why?!" (beat 45), "what can I do about it?" (beat 54), in a cloud over its head
-    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, what ? ['What can I', 'do about it?'] : why ? ['But why?!'] : ['This is', 'nothing new'], PS.think, what ? 38 : why ? 46 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
+    if (PS.think > 0.003) { const why = PS.why > 0.5, what = PS.why > 1.5; drawThought(ctx, figHead(fx, fy, fs), LAY.thought, what ? ['What can I', 'do about it?'] : why ? ['But why does', 'it still fail?'] : ['This is', 'nothing new'], PS.think, what ? 38 : why ? 36 : 38, why || PS.think2 <= 0 ? null : { lines: ['This is a', 'classic race', 'condition'], px: 35, t: PS.think2 }); }
   }
 }
