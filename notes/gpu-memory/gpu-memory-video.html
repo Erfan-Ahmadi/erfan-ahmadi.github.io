@@ -3190,8 +3190,8 @@ function clCopies(ctx, at, cp, a, list = []) {
 // cache and memory goes along a line in that lane. cx: its middle; top: its top edge; s: the cards' scale.
 // cards: the middle of each thread's card by band (blue, yellow, pink); of: the SM each is on, which is also its L1
 // cache: blue alone on the first, pink and yellow together on the second; lane: the height that line is at.
-function clPlanGeo(cx, top, s, over = 30) {   // over: how far memory reaches out past the SMs on each side
-  const cw = TH.card.w * s, chh = (TH.card.h + 68) * s, pad = 16, gap = 28, lane = 84, w1 = cw + 2 * pad, w2 = 2 * cw + 3 * pad, x1 = cx - (w1 + gap + w2) / 2, x2 = x1 + w1 + gap;
+function clPlanGeo(cx, top, s, over = 30, lane = 84) {   // over: how far memory reaches out past the SMs on each side; lane: the gap between the SMs and memory
+  const cw = TH.card.w * s, chh = (TH.card.h + 68) * s, pad = 16, gap = 28, w1 = cw + 2 * pad, w2 = 2 * cw + 3 * pad, x1 = cx - (w1 + gap + w2) / 2, x2 = x1 + w1 + gap;
   const hh = pad + chh + 14 + CL.bar + pad, yb = top + pad + chh + 14, y3 = top + hh + lane;
   return { s, cardTop: top + pad, cards: [x1 + pad + cw / 2, x2 + 2 * pad + 1.5 * cw, x2 + pad + cw / 2], of: [0, 1, 1], sm: [[x1, top, w1, hh], [x2, top, w2, hh]], lane: top + hh + lane / 2,
     l1: [[x1 + pad, yb, w1 - 2 * pad, CL.bar], [x2 + pad, yb, w2 - 2 * pad, CL.bar]], mem: [x1 - over, y3, w1 + gap + w2 + 2 * over, 27 + CL.rows * CL.ch + 32] };
@@ -3232,7 +3232,7 @@ function clPlanCopies(ctx, G, at, cp, a, list = [], ea = 1) {
 // The four layouts. Each draws itself and returns where the list is at each level, for the copies that travel between them.
 const CL_LAYOUTS = {
   plan(ctx, a, S) {
-    const G = clPlanGeo(W / 2, TH.tier.top, TH.tier.s, TH.tier.over);
+    const G = clPlanGeo(W / 2, TH.tier.top, TH.tier.s, TH.tier.over, TH.tier.lane);
     clPlanFrames(ctx, G, a); [0, 2, 1].forEach((b) => clCard(ctx, G.cards[b], G.cardTop, G.s, b, a));
     return { G, ...clPlanCaches(ctx, G, a, { mem: S.list, l1: S.l1 }) };
   },
@@ -3300,7 +3300,7 @@ defWay('w-cache', 'cores in their SM, the code above', CL.T, (ctx, t) => drawCac
 // pcie come from the left side". A unit is a box with its name and a row of cores in it; the GPU also has GPU
 // memory in it, a row of cells. Nothing here says RAM or VRAM: for what comes next it is
 // "simply address spaces and not where things are resident".
-const UN = { gpu: [1020, 330, 600, 390], cpu: [300, 385, 380, 280], y: 525, s: 0.4, mid: 512 };   // s: what the caches picture shrinks to, to sit in the GPU's box; mid: the height of that picture's middle
+const UN = { gpu: [1020, 330, 600, 390], cpu: [300, 385, 380, 280], y: 525, s: 0.4, mid: 534 };   // s: what the caches picture shrinks to, to sit in the GPU's box; mid: the height of that picture's middle
 function unBox(ctx, r, name, a, fill = C.paper) {
   if (a <= 0.003) return;
   rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.fillStyle = hexA(fill, a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * a); ctx.stroke();
@@ -3540,18 +3540,18 @@ ACCENTS.forEach(([name, col], i) => defWay('w-accent', `${name}  ${col}${col.toL
 // don't know what's wrong but feels off and not that understandable. like when the write isn't making it all the way
 // back to gpu memory]" and, at "before the write has a chance to make it all the way back to memory": "(I may need to
 // show something regarding this)". He did not want the write creeping slowly towards memory.
-// Of the first four ways he said: "I like the spinning and the dot thing, we're getting closer. let's do more
-// visualizations and remove the other 2, also I don't want to wait to see that, just do the part about the animation
-// we're iterating on." So the "not equal" between the two lists and the "stale" tag on memory's went; the spinner
-// and the write that waits behind a bar with its three dots stayed (A, B); and there are four more, of that kind
-// (exampleRun's `pend`, drawn in thDraw):
-// C, the three dots alone, on the line, halfway to memory.
-// D, a ring that fills: the cache writes back when it is full, and pink reads long before that.
-// E, a spinner on the corner of the list in the cache, as on a file that is still being synced.
-// F, a dot on that corner, as on an editor's tab with unsaved changes.
-// Each tile is only that moment, at the video's own pace, the picture filling the tile: the mark comes on at once,
-// and pink's read from memory follows (press 51e4 and 51f). "Use this way in the video" puts the enlarged one into the video.
-const PD = { kinds: ['spin', 'gate', 'dots', 'ring', 'badge', 'dirty'], lead: 0.25, hold: 1.6, view: [276, 122, 1368] };   // view: what a tile shows (left, top, width): the caches picture and nothing round it
+// Round one, four ways: "I like the spinning and the dot thing, we're getting closer. let's do more visualizations and
+// remove the other 2, also I don't want to wait to see that, just do the part about the animation we're iterating on."
+// Round two, six ways: "I like the dot dot dot but closer to the cache maybe on the vertical line and more dots".
+// So now (exampleRun's `pend`, drawn in thDraw):
+// A, five dots down the upright line out of blue's cache, in place of that line, lighting one after the other
+//    towards memory. The video uses this one.
+// B, the same dots going on round the corner into the lane, smaller and fainter as they go.
+// The ways that went (a "not equal" between the two lists, a "stale" tag on memory's, a spinner, the write waiting
+// behind a bar, a ring that fills, a spinner or a dot on the list's corner) are in the repository's history.
+// Each tile is only that moment, at the video's own pace, the picture filling the tile: the dots come on at once, and
+// pink's read from memory follows (press 51e4 and 51f). "Use the enlarged way in the video" puts it into the video.
+const PD = { kinds: ['dots', 'trail'], lead: 0.25, hold: 1.6, view: [222, 106, 1476] };   // view: what a tile shows (left, top, width): the caches picture and nothing round it
 PD.T = PD.lead + 5 + PD.hold;   // 5: what presses 51e4 and 51f take in the video (EX.dur[4] + EX.dur[5]; EX itself comes later in the page)
 function drawPend(ctx, t, kind) {
   const e = Math.min(6, exAt(EX.at[4] + Math.max(0, t - PD.lead))), k = W / PD.view[2];
@@ -3559,8 +3559,7 @@ function drawPend(ctx, t, kind) {
   thDraw(ctx, { a: wFade(t, PD.T, 0.25, 0.4), in: 1, pool: 1, frag: [1, 1, 1], all: 1, focus: 1, cards: 1, run: { ...exampleRun(e, 1, kind), lock: 1, icons: 1, a: 1 }, low: 1, side: 1, time: t, rule: false, listA: 1, tier: 1, copies: 0, full: 0, copyA: 0 });
   ctx.restore();
 }
-[['spin', 'a spinner on the way out (in the video)'], ['gate', 'the write waits behind a bar'], ['dots', 'three dots on the line to memory'],
-  ['ring', 'a ring fills until it writes back'], ['badge', 'a sync spinner on the list\u2019s corner'], ['dirty', 'a dot on the list, as on an unsaved tab']]
+[['dots', 'five dots down the line out of the cache (in the video)'], ['trail', 'the dots go on round the corner, fading']]
   .forEach(([kind, name]) => defWay('w-pend', name, PD.T, (ctx, t) => drawPend(ctx, t, kind)));
 
 // ---------- the parts of the transparency section, in the order of the flow; and, last in each, what was built before ----------
@@ -3866,8 +3865,10 @@ const TH = {
   // box with its threads' cards (scale s) over its L1 cache, the boxes over memory; top: its top edge (room over it
   // for a line of words, beat 57b); over: how far memory reaches past the boxes. It stands where the three cards stood,
   // right of the camera view, which stays ("I still want the camera thing on the left just like 44"): hence a little
-  // smaller than the cards were, to fit between the line by the camera view and the stage's right edge
-  tier: { s: 0.95, top: 140, over: 16 },
+  // smaller than the cards were, to fit between the line by the camera view and the stage's right edge. lane: the gap
+  // between the boxes and memory, taller than it was (84) so that the upright line out of a cache has room for the
+  // dots of a write that is not in memory yet ("closer to the cache maybe on the vertical line and more dots")
+  tier: { s: 0.95, top: 140, over: 16, lane: 128 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -3979,7 +3980,7 @@ function thDraw(ctx, q) {
   // ("91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing"): over the first part of q.tier what is there moves (tier: the cards, and memory by thMemMorph), over
   // the last part what is new appears (planA: the SMs' boxes, the caches, the line to memory)
-  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.5), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s, TH.tier.over), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
+  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.5), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s, TH.tier.over, TH.tier.lane), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
   const planA = seg(tierRaw, 0.42, 0.72) * seg(cards, 0.78, 1), planGlow = bump(tierRaw, 0.6, 0.4);   // planGlow: "the caches are briefly highlighted glowing or something that shows they just came into the picture"
   clPlanFrames(ctx, G, planA);   // the SMs' boxes, behind the cards
@@ -4111,36 +4112,23 @@ function thDraw(ctx, q) {
           ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.fillStyle = hexA(bandCol(b), planA * seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1))); ctx.fill();
         });
         // a write on its way from a cache back to memory, along that line; and (X.up) the list on its way from memory into a cache
-        const c0 = clMid(at.l1[0]), m0 = clMid(at.mem), xPark = lerp(c0[0], m0[0], 0.5), listAt = (pt) => [pt[0] - at.mem[2] / 2, pt[1] - at.mem[3] / 2, at.mem[2], at.mem[3]];
-        X.wb.forEach(({ k, list, u, a, park }) => clList(ctx, park ? listAt(clAlong([[xPark, G.lane], [m0[0], G.lane], m0], u)) : clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
+        X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
         // "it shares the same cache as pink": the box of that SM lights up for a moment
         if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * g); ctx.shadowBlur = 30 * g; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
-        // the write that is not in memory yet (X.pend.kind: the video's way, or one of the bench's others; exampleRun says which there are)
+        // the write that is not in memory yet (X.pend): dots from blue's cache down to the lane, lighting one after
+        // the other towards memory, in place of that piece of the line. Erfan, of the bench's six ways: "I like the dot
+        // dot dot but closer to the cache maybe on the vertical line and more dots". 'dots' (the video's): five, the
+        // first right under the cache (inside its SM's box), the SM's edge between it and the next. 'trail' (the
+        // bench's other one): they go on round the corner into the lane, smaller and fainter as they go
         const pd = X.pend, pa = pd ? planA * pd.a : 0;
         if (pa > 0.003) {
-          const sy = G.lane, L0 = at.l1[0];   // sy: where the line out of blue's SM turns into the lane (the lane has room for a mark that can be seen); L0: the list in blue's cache
-          const disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); };
-          const spinner = (x, y, r, w) => { const ang = q.time * 5; ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = w; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(x, y, r, ang, ang + 4.4); ctx.stroke(); ctx.restore(); };
-          const dots = (x, y, gap, r, a) => { for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (i - 1) * gap, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, a * (0.25 + 0.75 * Math.max(0, Math.sin(q.time * 4 - i * 0.9)))); ctx.fill(); } };   // one after the other, towards memory
-          if (pd.kind === 'spin') { disc(c0[0], sy, 27); spinner(c0[0], sy, 18, 5.5); }   // a spinner on the way out of the cache: still being written back
-          else if (pd.kind === 'gate') {   // the write has set off, and waits in the lane behind a bar, three dots beyond it
-            clList(ctx, listAt(clAlong([c0, [c0[0], G.lane], [xPark, G.lane]], pd.park)), pa, [0]);
-            const bx = xPark + at.mem[2] / 2 + 26, ba = pa * seg(pd.park, 0.6, 1);
-            ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.red, ba); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(bx, G.lane - 27); ctx.lineTo(bx, G.lane + 27); ctx.stroke(); ctx.restore();
-            dots(bx + 46, G.lane, 19, 5.5, ba);
-          } else if (pd.kind === 'dots') {   // the three dots alone, on the line, halfway to memory
-            rr(ctx, xPark - 44, G.lane - 17, 88, 34, 17); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); dots(xPark, G.lane, 24, 7, pa);
-          } else if (pd.kind === 'ring') {   // a ring that fills: the cache writes back when it is full
-            const f = clamp(pd.fill, 0, 1), a0 = -Math.PI / 2, a1 = a0 + TAU * f, R0 = 18;
-            disc(c0[0], sy, 27); ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = hexA(C.fg2, 0.28 * pa); ctx.beginPath(); ctx.arc(c0[0], sy, R0, 0, TAU); ctx.stroke();
-            ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(c0[0], sy, R0, a0, Math.max(a1, a0 + 0.06)); ctx.stroke();
-            ctx.beginPath(); ctx.arc(c0[0] + R0 * Math.cos(a1), sy + R0 * Math.sin(a1), 4.2 + 1.8 * Math.sin(q.time * 5), 0, TAU); ctx.fillStyle = hexA(C.fg, pa); ctx.fill(); ctx.restore();   // its head, alive while nothing else moves
-          } else if (pd.kind === 'badge') post.push(() => {   // a spinner on the corner of the list in the cache: as on a file that is still being synced
-            const x = L0[0] + L0[2] + 6, y = L0[1] + L0[3] + 6; disc(x, y, 19); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.accent, 0.55 * pa); ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.stroke(); spinner(x, y, 10, 4);
-          });
-          else if (pd.kind === 'dirty') post.push(() => {   // a dot on the corner of the list in the cache: as on an editor's tab with unsaved changes
-            const x = L0[0] + L0[2] + 4, y = L0[1] - 4, k = 1 + 0.12 * Math.sin(q.time * 3.2); disc(x, y, 16); ctx.beginPath(); ctx.arc(x, y, 10.5 * k, 0, TAU); ctx.fillStyle = hexA(C.fg, pa); ctx.fill();
-          });
+          const x0 = clMid(at.l1[0])[0], yc = G.l1[0][1] + G.l1[0][3], y0 = G.sm[0][1] + G.sm[0][3], n = 5, step = (G.lane - yc) / n, trail = pd.kind === 'trail';   // yc: the cache's lower edge; y0: its SM's
+          const pts = Array.from({ length: n }, (_, i) => [x0, yc + (i + 0.5) * step, 5.2, 1]);
+          if (trail) for (let i = 0; i < 5; i++) pts.push([x0 + (i + 0.5) * step, G.lane, 5.2 - 0.55 * (i + 1), 1 - 0.14 * (i + 1)]);
+          ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.strokeStyle = hexA(C.bg, pa); ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x0, y0 + 2);   // that piece of the line goes: the dots stand for it
+          if (trail) { ctx.lineTo(x0, G.lane); ctx.lineTo(x0 + 5 * step + 4, G.lane); } else ctx.lineTo(x0, G.lane - 2);
+          ctx.stroke(); ctx.restore();
+          pts.forEach(([x, y, r, a], i) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, pa * a * (0.26 + 0.74 * Math.max(0, Math.sin(q.time * 4.6 - i * 0.75)) ** 0.8)); ctx.fill(); });
         }
         // the ripples from a list that is pointed at: its frame's shape going outward and fading (u: how far one is)
         const ripple = (r, u, a) => { if (a <= 0.003 || u <= 0 || u >= 1) return; const m = 4 + 44 * (1 - (1 - u) ** 2); ctx.lineWidth = 1.5 + 3 * (1 - u); ctx.strokeStyle = hexA(C.accent, 0.85 * a * seg(u, 0, 0.1) * (1 - u) ** 1.4); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 7 + m * 0.6); ctx.stroke(); };
@@ -5302,20 +5290,19 @@ function lockRun(steps, o = {}) {
 // end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
 // Blue's write stays in its cache until the last step: it was first drawn creeping towards memory from the moment
 // the next thread ran, and Erfan did not want that ("I don't like the slow movement to the gpu of the blue list").
-const EX = { pend: 'spin', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
+const EX = { pend: 'dots', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
 EX.own = EX.pend;   // the page's own way of marking the write that is not in memory yet (the bench can put another into the video: the HUD then names it)
 EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
 const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
 // pend: how the write that is not in memory yet is shown, from where the telling gets to it (51e4: "before the cache
-// gets around to writing its version down to memory") until that write sets off or lands. Erfan, 26 Dec: "I don't
-// know what's wrong but feels off and not that understandable. like when the write isn't making it all the way back
-// to gpu memory ... I may need to show something regarding this"; then, of the first four ways: "I like the spinning
-// and the dot thing, we're getting closer. let's do more visualizations and remove the other 2" (a "not equal"
-// between the two lists, and a "stale" tag on memory's, went). Six ways now, side by side on the bench (ways-pend.js):
-// 'spin' (a spinner on the way out of the cache; the video's, for now), 'gate' (the write sets off and waits in the
-// lane behind a bar, three dots beyond it), 'dots' (the three dots alone, on the line to memory), 'ring' (a ring that
-// fills: the cache writes back when it is full), 'badge' (a spinner on the corner of the list in the cache, as on a
-// file that is still being synced), 'dirty' (a dot on that corner, as on an editor's tab with unsaved changes).
+// gets around to writing its version down to memory") until that write sets off. Erfan, 26 Dec: "I don't know what's
+// wrong but feels off and not that understandable. like when the write isn't making it all the way back to gpu memory
+// ... I may need to show something regarding this". Of four ways on the bench he liked "the spinning and the dot
+// thing"; of six, then: "I like the dot dot dot but closer to the cache maybe on the vertical line and more dots".
+// So: 'dots' (five dots down the upright line out of blue's cache, lighting one after the other; the video's), and
+// 'trail' (they go on round the corner into the lane), side by side on the bench (ways-pend.js). The ways that went
+// (a "not equal", a "stale" tag, a spinner, the write waiting behind a bar, a ring, marks on the list's corner) are
+// in the repository's history.
 function exampleRun(e, fade = 1, pend = EX.pend) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.05, down = 0.45) => seg(e, at - up, at) * (1 - seg(e, at, at + down));
   // how far each is on its card (0 to 3: read, inserted, stored). Pink and yellow each insert and store in one press
@@ -5337,14 +5324,13 @@ function exampleRun(e, fade = 1, pend = EX.pend) {
   // when two l1 caches make [it] to memory, I want them to be navigatable individually"): blue's out of its cache,
   // then the other cache's, over it
   const wb = [];
-  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12), park: pend === 'gate' });   // park: it goes on from where it was waiting
+  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12) });
   if (e > 10.05 && e < 10.75) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 10.05, 10.75, linear)), a: seg(e, 10.05, 10.12) });
   const mem = e < 9.75 ? [] : e < 10.75 ? [0] : [1, 2];
   const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.75, 0.04, 0.9), fl(10.75, 0.04, 0.9));
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
-  // the write that is not in memory yet: its mark is there until that write sets off (or, for a mark on the list in the cache, until it lands)
-  const pEnd = { spin: 9.05, gate: 9.05, dots: 9.05, ring: 9.05, badge: 9.72, dirty: 9.72 }[pend] || 0;
-  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, pEnd - 0.05, pEnd)) * fade, park: smooth(seg(e, 4.05, 4.5, linear)), fill: seg(e, 4.05, 9, linear) } : null;   // fill: how full the ring is (full when the write sets off)
+  // the write that is not in memory yet: its dots are there until that write sets off
+  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, 9, 9.05)) * fade } : null;
   const sm = [0, bump(e, 7.0, 0.95) * fade];   // "Yellow sits in the same unit as pink, so they share a cache": the box the two are in lights up
   return { prog, snap, mem: [], dim: on.map((v) => 1 - 0.55 * (some - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, pend: pd, sm, a: fade } };

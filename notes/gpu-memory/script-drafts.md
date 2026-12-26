@@ -733,3 +733,7 @@ I like the A version A LOT, I still have improvements but it goes slower and ste
 
 [51] Blue goes first. It asks for the list, [51b] and the list comes up from memory into blue's cache. [51c] Blue adds itself, [51d] and writes the list back. But a write doesn't go straight to memory: it lands in the cache first. [51e] So right now there are two versions of our list. The one in blue's cache has blue in it. The one in memory is still empty (have animations for highlighting the two when I point to them). And before the cache gets around to writing its version down to memory, the next thread runs. [51f] Pink asks for the list. and memory hands over the empty one. [51g] Pink adds itself and finishes. [51h] Then yellow. Yellow sits in the same unit as pink, so they share a cache, and yellow finds pink's list right there. [51i] It adds itself. [51j] In the end the caches write back: blue's list reaches memory, [51k] and the other one lands on top of it. What's left is a list with only yellow and pink. Blue is gone.
 ```
+
+```text
+I like the dot dot dot but closer to the cache maybe on the vertical line and more dots
+```

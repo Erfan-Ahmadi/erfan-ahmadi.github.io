@@ -616,20 +616,19 @@ function lockRun(steps, o = {}) {
 // end state going before a fresh start. Bands: 0 blue, 1 yellow, 2 pink; caches: 0 blue's, 1 pink and yellow's.
 // Blue's write stays in its cache until the last step: it was first drawn creeping towards memory from the moment
 // the next thread ran, and Erfan did not want that ("I don't like the slow movement to the gpu of the blue list").
-const EX = { pend: 'spin', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
+const EX = { pend: 'dots', dur: [1.3, 2.3, 1.5, 1.7, 2.6, 2.4, 3.0, 1.6, 3.0, 1.7, 1.8], loop: { speed: 1.2, out: 0.7, hold: 2.6, lead: 1.7, each: 0.5 } };   // loop: again and again; lead: the numbers come on first, `each` seconds a thread
 EX.own = EX.pend;   // the page's own way of marking the write that is not in memory yet (the bench can put another into the video: the HUD then names it)
 EX.at = EX.dur.reduce((list, d) => [...list, list[list.length - 1] + d], [0]);   // when each step starts, in seconds, played straight through
 const exAt = (t) => { const k = EX.dur.findIndex((d, i) => t < EX.at[i + 1]); return k < 0 ? EX.dur.length : k + (t - EX.at[k]) / EX.dur[k]; };
 // pend: how the write that is not in memory yet is shown, from where the telling gets to it (51e4: "before the cache
-// gets around to writing its version down to memory") until that write sets off or lands. Erfan, 26 Dec: "I don't
-// know what's wrong but feels off and not that understandable. like when the write isn't making it all the way back
-// to gpu memory ... I may need to show something regarding this"; then, of the first four ways: "I like the spinning
-// and the dot thing, we're getting closer. let's do more visualizations and remove the other 2" (a "not equal"
-// between the two lists, and a "stale" tag on memory's, went). Six ways now, side by side on the bench (ways-pend.js):
-// 'spin' (a spinner on the way out of the cache; the video's, for now), 'gate' (the write sets off and waits in the
-// lane behind a bar, three dots beyond it), 'dots' (the three dots alone, on the line to memory), 'ring' (a ring that
-// fills: the cache writes back when it is full), 'badge' (a spinner on the corner of the list in the cache, as on a
-// file that is still being synced), 'dirty' (a dot on that corner, as on an editor's tab with unsaved changes).
+// gets around to writing its version down to memory") until that write sets off. Erfan, 26 Dec: "I don't know what's
+// wrong but feels off and not that understandable. like when the write isn't making it all the way back to gpu memory
+// ... I may need to show something regarding this". Of four ways on the bench he liked "the spinning and the dot
+// thing"; of six, then: "I like the dot dot dot but closer to the cache maybe on the vertical line and more dots".
+// So: 'dots' (five dots down the upright line out of blue's cache, lighting one after the other; the video's), and
+// 'trail' (they go on round the corner into the lane), side by side on the bench (ways-pend.js). The ways that went
+// (a "not equal", a "stale" tag, a spinner, the write waiting behind a bar, a ring, marks on the list's corner) are
+// in the repository's history.
 function exampleRun(e, fade = 1, pend = EX.pend) {
   const st = (k) => clamp(e - k, 0, 1), fl = (at, up = 0.05, down = 0.45) => seg(e, at - up, at) * (1 - seg(e, at, at + down));
   // how far each is on its card (0 to 3: read, inserted, stored). Pink and yellow each insert and store in one press
@@ -651,14 +650,13 @@ function exampleRun(e, fade = 1, pend = EX.pend) {
   // when two l1 caches make [it] to memory, I want them to be navigatable individually"): blue's out of its cache,
   // then the other cache's, over it
   const wb = [];
-  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12), park: pend === 'gate' });   // park: it goes on from where it was waiting
+  if (e > 9.05 && e < 9.75) wb.push({ k: 0, list: [0], u: smooth(seg(e, 9.05, 9.75, linear)), a: seg(e, 9.05, 9.12) });
   if (e > 10.05 && e < 10.75) wb.push({ k: 1, list: [1, 2], u: smooth(seg(e, 10.05, 10.75, linear)), a: seg(e, 10.05, 10.12) });
   const mem = e < 9.75 ? [] : e < 10.75 ? [0] : [1, 2];
   const memLit = Math.max(seg(e, 0.9, 0.97) * (1 - seg(e, 1.1, 1.5)), fl(5.21, 0.04, 0.5), fl(9.75, 0.04, 0.9), fl(10.75, 0.04, 0.9));
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.61), fl(6.95), seg(e, 7.25, 7.3) * (1 - seg(e, 7.4, 7.8)), fl(8.95))];
-  // the write that is not in memory yet: its mark is there until that write sets off (or, for a mark on the list in the cache, until it lands)
-  const pEnd = { spin: 9.05, gate: 9.05, dots: 9.05, ring: 9.05, badge: 9.72, dirty: 9.72 }[pend] || 0;
-  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, pEnd - 0.05, pEnd)) * fade, park: smooth(seg(e, 4.05, 4.5, linear)), fill: seg(e, 4.05, 9, linear) } : null;   // fill: how full the ring is (full when the write sets off)
+  // the write that is not in memory yet: its dots are there until that write sets off
+  const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, 9, 9.05)) * fade } : null;
   const sm = [0, bump(e, 7.0, 0.95) * fade];   // "Yellow sits in the same unit as pink, so they share a cache": the box the two are in lights up
   return { prog, snap, mem: [], dim: on.map((v) => 1 - 0.55 * (some - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req, wb, pend: pd, sm, a: fade } };

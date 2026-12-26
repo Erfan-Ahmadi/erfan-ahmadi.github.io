@@ -21,8 +21,10 @@ const TH = {
   // box with its threads' cards (scale s) over its L1 cache, the boxes over memory; top: its top edge (room over it
   // for a line of words, beat 57b); over: how far memory reaches past the boxes. It stands where the three cards stood,
   // right of the camera view, which stays ("I still want the camera thing on the left just like 44"): hence a little
-  // smaller than the cards were, to fit between the line by the camera view and the stage's right edge
-  tier: { s: 0.95, top: 140, over: 16 },
+  // smaller than the cards were, to fit between the line by the camera view and the stage's right edge. lane: the gap
+  // between the boxes and memory, taller than it was (84) so that the upright line out of a cache has room for the
+  // dots of a write that is not in memory yet ("closer to the cache maybe on the vertical line and more dots")
+  tier: { s: 0.95, top: 140, over: 16, lane: 128 },
   lines: ['list = load(x, y)', 'insert(list, me)', 'store(x, y, list)'],   // Erfan's choice, 24 Dec
 };
 // Every pixel every quad covers, in the order they get their threads: blue's row by row, then yellow's, then pink's.
@@ -134,7 +136,7 @@ function thDraw(ctx, q) {
   // ("91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing"): over the first part of q.tier what is there moves (tier: the cards, and memory by thMemMorph), over
   // the last part what is new appears (planA: the SMs' boxes, the caches, the line to memory)
-  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.5), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s, TH.tier.over), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
+  const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.5), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s, TH.tier.over, TH.tier.lane), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
   const planA = seg(tierRaw, 0.42, 0.72) * seg(cards, 0.78, 1), planGlow = bump(tierRaw, 0.6, 0.4);   // planGlow: "the caches are briefly highlighted glowing or something that shows they just came into the picture"
   clPlanFrames(ctx, G, planA);   // the SMs' boxes, behind the cards
@@ -266,36 +268,23 @@ function thDraw(ctx, q) {
           ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.fillStyle = hexA(bandCol(b), planA * seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1))); ctx.fill();
         });
         // a write on its way from a cache back to memory, along that line; and (X.up) the list on its way from memory into a cache
-        const c0 = clMid(at.l1[0]), m0 = clMid(at.mem), xPark = lerp(c0[0], m0[0], 0.5), listAt = (pt) => [pt[0] - at.mem[2] / 2, pt[1] - at.mem[3] / 2, at.mem[2], at.mem[3]];
-        X.wb.forEach(({ k, list, u, a, park }) => clList(ctx, park ? listAt(clAlong([[xPark, G.lane], [m0[0], G.lane], m0], u)) : clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
+        X.wb.forEach(({ k, list, u, a }) => clList(ctx, clOnBus(G, at, k, 1 - u), planA * a * X.a, list));
         // "it shares the same cache as pink": the box of that SM lights up for a moment
         if (X.sm) G.sm.forEach((r, k) => { const g = X.sm[k]; if (g > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * g); ctx.shadowBlur = 30 * g; ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, g * planA); rr(ctx, r[0], r[1], r[2], r[3], 22); ctx.stroke(); ctx.restore(); } });
-        // the write that is not in memory yet (X.pend.kind: the video's way, or one of the bench's others; exampleRun says which there are)
+        // the write that is not in memory yet (X.pend): dots from blue's cache down to the lane, lighting one after
+        // the other towards memory, in place of that piece of the line. Erfan, of the bench's six ways: "I like the dot
+        // dot dot but closer to the cache maybe on the vertical line and more dots". 'dots' (the video's): five, the
+        // first right under the cache (inside its SM's box), the SM's edge between it and the next. 'trail' (the
+        // bench's other one): they go on round the corner into the lane, smaller and fainter as they go
         const pd = X.pend, pa = pd ? planA * pd.a : 0;
         if (pa > 0.003) {
-          const sy = G.lane, L0 = at.l1[0];   // sy: where the line out of blue's SM turns into the lane (the lane has room for a mark that can be seen); L0: the list in blue's cache
-          const disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); };
-          const spinner = (x, y, r, w) => { const ang = q.time * 5; ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = w; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(x, y, r, ang, ang + 4.4); ctx.stroke(); ctx.restore(); };
-          const dots = (x, y, gap, r, a) => { for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (i - 1) * gap, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, a * (0.25 + 0.75 * Math.max(0, Math.sin(q.time * 4 - i * 0.9)))); ctx.fill(); } };   // one after the other, towards memory
-          if (pd.kind === 'spin') { disc(c0[0], sy, 27); spinner(c0[0], sy, 18, 5.5); }   // a spinner on the way out of the cache: still being written back
-          else if (pd.kind === 'gate') {   // the write has set off, and waits in the lane behind a bar, three dots beyond it
-            clList(ctx, listAt(clAlong([c0, [c0[0], G.lane], [xPark, G.lane]], pd.park)), pa, [0]);
-            const bx = xPark + at.mem[2] / 2 + 26, ba = pa * seg(pd.park, 0.6, 1);
-            ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.red, ba); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(bx, G.lane - 27); ctx.lineTo(bx, G.lane + 27); ctx.stroke(); ctx.restore();
-            dots(bx + 46, G.lane, 19, 5.5, ba);
-          } else if (pd.kind === 'dots') {   // the three dots alone, on the line, halfway to memory
-            rr(ctx, xPark - 44, G.lane - 17, 88, 34, 17); ctx.fillStyle = hexA(C.bg, pa); ctx.fill(); dots(xPark, G.lane, 24, 7, pa);
-          } else if (pd.kind === 'ring') {   // a ring that fills: the cache writes back when it is full
-            const f = clamp(pd.fill, 0, 1), a0 = -Math.PI / 2, a1 = a0 + TAU * f, R0 = 18;
-            disc(c0[0], sy, 27); ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = hexA(C.fg2, 0.28 * pa); ctx.beginPath(); ctx.arc(c0[0], sy, R0, 0, TAU); ctx.stroke();
-            ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.accent, pa); ctx.beginPath(); ctx.arc(c0[0], sy, R0, a0, Math.max(a1, a0 + 0.06)); ctx.stroke();
-            ctx.beginPath(); ctx.arc(c0[0] + R0 * Math.cos(a1), sy + R0 * Math.sin(a1), 4.2 + 1.8 * Math.sin(q.time * 5), 0, TAU); ctx.fillStyle = hexA(C.fg, pa); ctx.fill(); ctx.restore();   // its head, alive while nothing else moves
-          } else if (pd.kind === 'badge') post.push(() => {   // a spinner on the corner of the list in the cache: as on a file that is still being synced
-            const x = L0[0] + L0[2] + 6, y = L0[1] + L0[3] + 6; disc(x, y, 19); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.accent, 0.55 * pa); ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.stroke(); spinner(x, y, 10, 4);
-          });
-          else if (pd.kind === 'dirty') post.push(() => {   // a dot on the corner of the list in the cache: as on an editor's tab with unsaved changes
-            const x = L0[0] + L0[2] + 4, y = L0[1] - 4, k = 1 + 0.12 * Math.sin(q.time * 3.2); disc(x, y, 16); ctx.beginPath(); ctx.arc(x, y, 10.5 * k, 0, TAU); ctx.fillStyle = hexA(C.fg, pa); ctx.fill();
-          });
+          const x0 = clMid(at.l1[0])[0], yc = G.l1[0][1] + G.l1[0][3], y0 = G.sm[0][1] + G.sm[0][3], n = 5, step = (G.lane - yc) / n, trail = pd.kind === 'trail';   // yc: the cache's lower edge; y0: its SM's
+          const pts = Array.from({ length: n }, (_, i) => [x0, yc + (i + 0.5) * step, 5.2, 1]);
+          if (trail) for (let i = 0; i < 5; i++) pts.push([x0 + (i + 0.5) * step, G.lane, 5.2 - 0.55 * (i + 1), 1 - 0.14 * (i + 1)]);
+          ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.strokeStyle = hexA(C.bg, pa); ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x0, y0 + 2);   // that piece of the line goes: the dots stand for it
+          if (trail) { ctx.lineTo(x0, G.lane); ctx.lineTo(x0 + 5 * step + 4, G.lane); } else ctx.lineTo(x0, G.lane - 2);
+          ctx.stroke(); ctx.restore();
+          pts.forEach(([x, y, r, a], i) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, pa * a * (0.26 + 0.74 * Math.max(0, Math.sin(q.time * 4.6 - i * 0.75)) ** 0.8)); ctx.fill(); });
         }
         // the ripples from a list that is pointed at: its frame's shape going outward and fading (u: how far one is)
         const ripple = (r, u, a) => { if (a <= 0.003 || u <= 0 || u >= 1) return; const m = 4 + 44 * (1 - (1 - u) ** 2); ctx.lineWidth = 1.5 + 3 * (1 - u); ctx.strokeStyle = hexA(C.accent, 0.85 * a * seg(u, 0, 0.1) * (1 - u) ** 1.4); rr(ctx, r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m, 7 + m * 0.6); ctx.stroke(); };

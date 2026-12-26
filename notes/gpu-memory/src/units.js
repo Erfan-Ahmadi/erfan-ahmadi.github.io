@@ -3,7 +3,7 @@
 // pcie come from the left side". A unit is a box with its name and a row of cores in it; the GPU also has GPU
 // memory in it, a row of cells. Nothing here says RAM or VRAM: for what comes next it is
 // "simply address spaces and not where things are resident".
-const UN = { gpu: [1020, 330, 600, 390], cpu: [300, 385, 380, 280], y: 525, s: 0.4, mid: 512 };   // s: what the caches picture shrinks to, to sit in the GPU's box; mid: the height of that picture's middle
+const UN = { gpu: [1020, 330, 600, 390], cpu: [300, 385, 380, 280], y: 525, s: 0.4, mid: 534 };   // s: what the caches picture shrinks to, to sit in the GPU's box; mid: the height of that picture's middle
 function unBox(ctx, r, name, a, fill = C.paper) {
   if (a <= 0.003) return;
   rr(ctx, r[0], r[1], r[2], r[3], 26); ctx.fillStyle = hexA(fill, a); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * a); ctx.stroke();
