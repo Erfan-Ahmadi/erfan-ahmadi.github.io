@@ -11,8 +11,12 @@
 // a line of sight to that memory. The two words are written the way the SPIR-V card's MakePointerAvailable and
 // MakePointerVisible were (beat 68b): they are that card's two words.
 // The thumbnail is assets/prev-thumb.jpg (his last video's, from YouTube; the build puts it into the page; without
-// the file a frame stands for it). To fill in: the comments (OUT.comments: { who, text }, his to pick; until then the cards are blank, a
-// circle and three bars. No comment is made up here).
+// the file a frame stands for it).
+// The comments: screenshots of his own, put in assets/comments (any pictures; the build puts them into the page in
+// the order of their names, and they come in on the cards in that order, each as large as fits its place). YouTube
+// answers the machine this page is built on with its "confirm you're not a bot" check, so they cannot be fetched
+// from here. Without any, the cards are blank, a circle and three bars. No comment is made up here. (OUT.comments,
+// { who, text }, is the other way in: typed comments, set in the card's own type.)
 const OUT = {
   thumb: [600, 262, 720, 405], card: [400, 116], ground: '#1A1A1A',   // ground: the thumbnail's own dark, round it where it is a square
   // where the cards come in, in this order: left and right of the thumbnail in turn, then above and below (left, top, tilt in degrees)
@@ -22,6 +26,8 @@ const OUT = {
   crowd: { x0: 1230, x1: 1800, rows: [436, 614, 792], n: 6, s: 0.6 },       // the figures: from x0 to x1, their feet on these rows, n a row
 };
 let OUT_IMG = null;   // the thumbnail: an image once it has loaded, false if the page has none
+// the comments' screenshots, each an image once it has loaded
+const OUT_SHOTS = (() => { try { const el = document.getElementById('commentShots'), list = el ? JSON.parse(el.textContent || '[]') : []; return list.map((src) => { const s = { im: null }, im = new Image(); im.onload = () => { s.im = im; }; im.src = src; return s; }); } catch (err) { return []; } })();
 function outImage() {
   if (OUT_IMG === null) {
     OUT_IMG = false; const el = document.getElementById('prevThumb'), src = el ? el.textContent.trim() : '';
@@ -52,7 +58,16 @@ function outThumb(ctx, r, rad, a, whole = 0) {
 // One comment's card at its slot: who and what, or blank bars while there is no comment to show.
 function outComment(ctx, i, q, a) {
   if (q <= 0 || a <= 0.003) return;
-  const [x, y, deg] = OUT.slots[i], [w, h] = OUT.card, c = OUT.comments[i], e = backOut(q);
+  const [x, y, deg] = OUT.slots[i], [w, h] = OUT.card, c = OUT.comments[i], e = backOut(q), shot = OUT_SHOTS[i];
+  if (OUT_SHOTS.length) {   // his screenshots: the picture itself is the card, as large as fits the place (a little larger than a blank card), its corners rounded
+    if (!shot || !shot.im) return;
+    const im = shot.im, k = Math.min((w + 40) / im.naturalWidth, (h + 54) / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+    ctx.save(); ctx.globalAlpha *= a * Math.min(1, q * 2); ctx.translate(x + w / 2, y + h / 2); ctx.rotate((deg * Math.PI) / 180); ctx.scale(e, e);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; rr(ctx, -iw / 2, -ih / 2, iw, ih, 12); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, -iw / 2, -ih / 2, iw, ih, 12); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih); ctx.restore();
+    rr(ctx, -iw / 2, -ih / 2, iw, ih, 12); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();
+    ctx.restore(); return;
+  }
   ctx.save(); ctx.globalAlpha *= a * Math.min(1, q * 2); ctx.translate(x + w / 2, y + h / 2); ctx.rotate((deg * Math.PI) / 180); ctx.scale(e, e); ctx.translate(-w / 2, -h / 2);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; rr(ctx, 0, 0, w, h, 16); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore();
   rr(ctx, 0, 0, w, h, 16); ctx.lineWidth = 1.5; ctx.strokeStyle = C.line2; ctx.stroke();

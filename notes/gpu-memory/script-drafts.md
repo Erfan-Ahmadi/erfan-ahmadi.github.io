@@ -977,3 +977,7 @@ in 29->30  the camera setup becomes empty after the colors move to per pixel arr
 ```text
 also when  something is disabled/greyed out, I want it to have a lock picture on it
 ```
+
+```text
+can't you grab screenshots of the comments and put them here?
+```
