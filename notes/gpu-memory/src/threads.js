@@ -159,7 +159,7 @@ function thDraw(ctx, q) {
   // the last part what is new appears (planA: the SMs' boxes, the caches, the line to memory)
   const tierRaw = clamp(q.tier || 0, 0, 1), tier = seg(tierRaw, 0, 0.5), G = clPlanGeo(K.cx, TH.tier.top, TH.tier.s, TH.tier.over, TH.tier.lane), cs = lerp(1, G.s, tier), cTop = lerp(top, G.cardTop, tier), memDy = (G.mem[1] - TH.mem.y) * tier;
   const cxNow = (b) => lerp(cardX(b), G.cards[b], tier), cardPt = (b, px, py) => [cxNow(b) + (px - cardX(b)) * cs, cTop + (py - top) * cs];   // where a point of thread b's card is now
-  const planA = seg(tierRaw, 0.42, 0.72) * seg(cards, 0.78, 1), planGlow = bump(tierRaw, 0.6, 0.4);   // planGlow: "the caches are briefly highlighted glowing or something that shows they just came into the picture"
+  const planA = seg(tierRaw, 0.42, 0.72) * seg(cards, 0.78, 1), planGlow = Math.max(bump(tierRaw, 0.6, 0.4), seg(tierRaw, 0.6, 0.8) * clamp(q.glow || 0, 0, 1) * (0.8 + 0.2 * Math.sin((q.time || 0) * 2.6)));   // q.glow: they stay lit, breathing a little ("keep the l1 caches higlighted until end of 48")   // planGlow: "the caches are briefly highlighted glowing or something that shows they just came into the picture"
   clPlanFrames(ctx, G, planA);   // the SMs' boxes, behind the cards
   const inCard = (b, draw) => { const cx = cardX(b), pop = popOf(b); if (pop <= 0.01) return; ctx.save(); ctx.globalAlpha *= clamp(pop, 0, 1) * held(b); ctx.translate(cxNow(b), cTop); ctx.scale(cs, cs); ctx.translate(-cx, -top); ctx.translate(cx, top + K.h / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(top + K.h / 2)); draw(cx); ctx.restore(); };
   if (cards > 0.003) for (let b = 0; b < 3; b++) inCard(b, (cx) => drawCard(ctx, [cx - K.w / 2, top, K.w, cardH]));
@@ -317,14 +317,29 @@ function thDraw(ctx, q) {
           ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.strokeStyle = hexA(C.bg, pa); ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x0, y0 + 2);   // that piece of the line goes: the dots stand for it
           if (trail) { ctx.lineTo(x0, G.lane); ctx.lineTo(x0 + 5 * step + 4, G.lane); } else ctx.lineTo(x0, G.lane - 2);
           ctx.stroke(); ctx.restore();
-          pts.forEach(([x, y, r, a], i) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, pa * a * (0.26 + 0.74 * Math.max(0, Math.sin(q.time * 4.6 - i * 0.75)) ** 0.8)); ctx.fill(); });
+          // "before the dot dot dot add the loading circle thing as well, it's more visible": where the write waits, at
+          // the cache's end of the dots, a ring with a piece of it going round; the first dot makes room for it
+          const spin = !trail, sy = y0 + 3;
+          pts.forEach(([x, y, r, a], i) => { if (spin && i === 0) return; ctx.beginPath(); ctx.arc(x, spin ? lerp(sy + 26, G.lane - 6, (i - 1) / (n - 2)) : y, r, 0, TAU); ctx.fillStyle = hexA(C.fg, pa * a * (0.26 + 0.74 * Math.max(0, Math.sin(q.time * 4.6 - i * 0.75)) ** 0.8)); ctx.fill(); });
+          if (spin) {
+            const ang = q.time * 5.2;
+            ctx.save(); ctx.beginPath(); ctx.arc(x0, sy, 19, 0, TAU); ctx.fillStyle = hexA(C.bg, pa); ctx.fill();   // on a ground of its own: the box's edge passes behind it
+            ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.strokeStyle = hexA(C.fg, 0.24 * pa); ctx.beginPath(); ctx.arc(x0, sy, 13, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = hexA(C.fg, pa); ctx.beginPath(); ctx.arc(x0, sy, 13, ang, ang + 1.9); ctx.stroke(); ctx.restore();
+          }
         }
         // the red dashed circles: drawn round, then their dashes go round slowly. Round a cache it takes the whole
         // strip of cells with its name (a circle close round the list alone would run through that name); round the
         // list in memory, the same size
         const circle = (cx, cy, p, ry = 70) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
         const strip = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2 - 17];   // the middle of a cache's strip and name, from where its list is (a little higher: clear of the name on one side and of the SM's lower edge on the other)
-        circle(...strip(at.l1[0]), Math.max(both, hl[0])); circle(...clMid(at.mem), Math.max(both, hl[1]), 62); circle(...strip(at.l1[1]), hl[2]);   // memory's a little flatter: it must not reach down into the stage's bottom strip
+        // while something is in focus (q.veil), a circle round what is not steps back with the rest ("don't rehighlight
+        // but make the highlights focused (others greyed out) when I'm talking on them"); and the two lists of beat 63
+        // have their names written by their circles (q.names: the old empty one in pink's cache, the most recent in memory)
+        const vl = clamp(q.veil || 0, 0, 1), fo = q.foc || [0, 0, 0], inF = (k) => lerp(1, 0.28 + 0.72 * clamp(fo[k], 0, 1), vl), nm = q.names || [0, 0];
+        circle(...strip(at.l1[0]), Math.max(both, hl[0]) * inF(0)); circle(...clMid(at.mem), Math.max(both, hl[1]) * inF(2), 62); circle(...strip(at.l1[1]), hl[2] * inF(1));   // memory's a little flatter: it must not reach down into the stage's bottom strip
+        if (nm[0] > 0.003) post.push(() => { const [cx, cy] = strip(at.l1[1]); ctx.save(); ctx.globalAlpha *= planA * X.a * inF(1); writeText(ctx, 'Old Empty List', cx + 180, cy + 9, nm[0], { px: 26, weight: 600, family: SANS, color: TH.ring }); ctx.restore(); });
+        if (nm[1] > 0.003) post.push(() => { const [cx, cy] = clMid(at.mem); ctx.save(); ctx.globalAlpha *= planA * X.a * inF(2); writeText(ctx, 'Most Recent', cx + 24, cy - 82, nm[1], { px: 26, weight: 600, family: SANS, color: TH.ring }); ctx.restore(); });
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }

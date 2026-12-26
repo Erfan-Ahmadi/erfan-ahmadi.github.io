@@ -50,6 +50,9 @@ const PS_DEFAULTS = () => ({
   // the output image pointed at (26d, 27i); three pixels picked out with their rays (33f); "This is what we want!"
   // written (34b); the ray's own line, which at 37 is not there yet
   outHi: 0, pick: 0, want: 0, rayLine: 1,
+  // the L1 caches lit from the moment they come until the next press (48); at 63: the two lists' names written by
+  // their circles (the old empty one in pink's cache, the most recent one in memory)
+  glow: 0, lab2: 0, labM: 0,
   // the castle: MLAB or blending, a random order or sorted, how much of it has appeared, the sort frozen (and for
   // which view), the camera going round, gone to the other side, the pieces leaving, how far it is in
   zoom: 0, mlab: 1, random: 0, reveal: 1, frozen: 0, frozenYaw: 0, orbit: 1, swing: 0, lift: 0, castleA: 1,
@@ -153,9 +156,9 @@ const BEATS = [
   { n: '3c', name: 'how to think about GPU memory', run: () => tw('b2', 1, 1.4, { ease: linear }) },
   { n: '6', name: 'not only transparency', run: still },
   // "(zoom into aside and make the memory thing the threads are reading writing to a bit more generic)"
-  { n: '6b', name: 'any algorithm whose threads communicate through memory', run: async () => { tw('meA', 0, 0.4); tw('bulA', 0, 0.4); await tw('into', 1, 1.7, { ease: linear }); return tw('gen', 1, 1.3, { ease: linear }); } },
+  { n: '6b', name: 'any algorithm whose threads communicate through memory', run: () => { tw('meA', 0, 0.4); tw('bulA', 0, 0.4); tw('into', 1, 2.0, { ease: linear }); return tw('gen', 1, 2.1, { ease: linear, delay: 0.45 }); } },   // one motion: on the way in, the three threads become plain ones
   // "(back to aside)", then "(mental model of hardware --> better programs as I speak arrow appears in the same aside)"
-  { n: '8', name: 'back to the aside: excited about this one', run: async () => { tw('gen', 0, 0.7, { ease: linear }); await tw('into', 0, 1.6, { ease: linear }); return tw('meA', 1, 0.4); } },
+  { n: '8', name: 'back to the aside: excited about this one', run: async () => { tw('gen', 0, 1.0, { ease: linear }); await tw('into', 0, 1.7, { ease: linear }); return tw('meA', 1, 0.4); } },
   { n: '8b', name: 'mental model of hardware', run: () => tw('say1', 1, 0.9, { ease: linear }) },
   { n: '8c', name: 'better programs', run: async () => { await tw('sayArrow', 1, 0.55, { ease: linear }); return tw('say2', 1, 0.7, { ease: linear }); } },
   // "Before I show you the bug, let's see what the challenge and problem we're trying to solve is first": the aside
@@ -398,10 +401,10 @@ const BEATS = [
   // 26 Dec: "91->92 is like a fade-in fade-out effect, but I want the stuff to morph into their position and caches
   // appearing": the cards and memory move to their places (memory widening into its long row), then the boxes, the
   // caches and the line to memory appear
-  { n: '48', name: 'between the cores and memory sit caches', run: () => { tw('hi', 0, 0.4); return tw('tier', 1, 2.7, { ease: linear, delay: 0.2 }); } },   // the things move, the caches appear, and each cache glows once (26 Dec: "briefly highlighted glowing or something that shows they just came into the picture")
+  { n: '48', name: 'between the cores and memory sit caches', run: () => { PS.glow = 1; tw('hi', 0, 0.4); return tw('tier', 1, 2.7, { ease: linear, delay: 0.2 }); } },   // the things move, the caches appear, and each cache glows once (26 Dec: "briefly highlighted glowing or something that shows they just came into the picture")
   // "where our list (highlight in gpu memory) doesn't only exist in gpu memory, but copies of it sit in caches (copies
   // into cache levels)"; "when you're copying to different cache levels make sure it has the full colors"
-  { n: '49', name: 'our list, in GPU memory', run: () => tw('listA', 1, 0.7) },
+  { n: '49', name: 'our list, in GPU memory', run: () => { tw('glow', 0, 0.5); return tw('listA', 1, 0.7); } },   // "keep the l1 caches higlighted until end of 48": they stay lit until this press
   { n: '49b', name: 'copies of it sit in the caches', run: () => tw('copies', 1, 1.4, { ease: linear }) },
   // "let's see where things go wrong": the example starts from an empty list and caches with nothing in them, so the
   // colours and the copies go here
@@ -424,11 +427,13 @@ const BEATS = [
   // pink's and yellow's writes are presses of their own, as blue's is (51g2, 51i2)
   { n: '51g', name: 'pink adds itself', run: () => tw('ex', 7, EX.dur[6], { ease: linear }) },
   { n: '51g2', name: 'pink writes the list back, and finishes', run: () => tw('ex', 8, EX.dur[7], { ease: linear }) },
-  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: () => tw('ex', 9, EX.dur[8], { ease: linear }) },
+  // "so they share a cache: highlight the shared cache and make it focused briefly": the rest loses its colour for a
+  // moment and that cache stands out; then yellow's read
+  { n: '51h', name: 'yellow, in the same unit as pink: it finds pink\u2019s list in their cache', run: async () => { tw('veil', 1, 0.35); tw('focL1', 1, 0.35); await sleep(1.7); tw('veil', 0, 0.45); tw('focL1', 0, 0.45); return tw('ex', 9, EX.dur[8], { ease: linear }); } },
   { n: '51i', name: 'it adds itself', run: () => tw('ex', 10, EX.dur[9], { ease: linear }) },
   { n: '51i2', name: 'yellow writes the list back', run: () => tw('ex', 11, EX.dur[10], { ease: linear }) },
-  { n: '51j', name: 'the caches write back: blue\u2019s list reaches memory', run: () => tw('ex', 12, EX.dur[11], { ease: linear }) },
-  { n: '51k', name: 'the other one lands on top of it: only yellow and pink; blue is gone', run: () => tw('ex', 13, EX.dur[12], { ease: linear }) },
+  { n: '51j', name: 'eventually the caches write back', run: () => tw('ex', 12, EX.dur[11], { ease: linear }) },
+  { n: '51k', name: 'and the result, no matter what it is, is wrong', run: () => tw('ex', 13, EX.dur[12], { ease: linear }) },
   // (Beats 52 to 62 are gone: the replay in order, the first telling of the second scenario, "Incoherent reads and
   // writes", the fix, the CPU's and the GPU's views, the parked line about the CPU. Erfan, 26 Dec: "I writing new
   // directions after 51k. don't hold onto previous animations or even text". Their numbers are not used again.)
@@ -444,9 +449,14 @@ const BEATS = [
   // updated one in memory (highlight the one in memory)": the circle stays on that copy while pink reads it, and
   // then goes to the list in memory
   { n: '63b', name: 'blue\u2019s write makes it all the way: memory has the latest list', run: async () => { await tw('st', 2, ST.dur[0], { ease: linear }); return tw('both', 1, 0.7); } },
-  { n: '63c', name: 'pink\u2019s cache could still hold a copy from earlier, where the list is empty', run: () => { tw('both', 0, 0.4); return tw('hlC2', 1, 0.6); } },
-  { n: '63d', name: 'pink gets the old empty list', run: () => tw('st', 3, ST.dur[1], { ease: linear }) },
-  { n: '63e', name: 'instead of the more updated one in memory', run: () => { tw('hlC2', 0, 0.4); return tw('hlM', 1, 0.6); } },
+  // Then, 26 Dec: "here next to the highlights write 'Most Recent' and the other 'Old Empty List' and don't rehighlight
+  // but make the highlights focused (others greyed out) when I'm talking on them". So memory's circle stays from 63b
+  // on (only the one round blue's cache goes at 63c), and pink's comes at 63c. At 63d the rest loses its colour and
+  // pink's cache, with its circle and its name, is in focus while pink reads from it; at 63e the focus goes over to
+  // the list in memory, with its name
+  { n: '63c', name: 'pink\u2019s cache could still hold a copy from earlier, where the list is empty', run: () => { PS.hlM = 1; tw('both', 0, 0.4); return tw('hlC2', 1, 0.6); } },
+  { n: '63d', name: 'pink gets the old empty list', run: () => { tw('veil', 1, 0.45, { delay: 0.7 }); tw('focL1', 1, 0.45, { delay: 0.7 }); tw('lab2', 1, 0.7, { ease: linear, delay: 0.8 }); return tw('st', 3, ST.dur[1], { ease: linear }); } },
+  { n: '63e', name: 'instead of the more updated one in memory', run: () => { tw('focL1', 0, 0.45); tw('focM', 1, 0.45); return tw('labM', 1, 0.7, { ease: linear, delay: 0.15 }); } },
   // "What we want is the opposite of that, and it has a name: coherency. Coherency means every reader gets the latest
   // write. (here a static animation, with coherency written above, the threads inside working coherently and under
   // the title 'Every read gets the latest write')"; "in 64 as soon as coherency comes the camera setup should
@@ -455,7 +465,7 @@ const BEATS = [
   // goes, the picture comes to the middle of the stage, large, with the title written above it, and in it the
   // threads start over, working coherently, again and again (hub.js); then the line under the title
   { n: '64', name: 'what we want has a name: coherency', run: async () => {
-    tw('hlM', 0, 0.3); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); tw('cohT', 1, 0.9, { ease: linear, delay: 0.8 });
+    tw('hlM', 0, 0.3); tw('hlC2', 0, 0.3); tw('veil', 0, 0.4); tw('focM', 0, 0.4); tw('lab2', 0, 0.3); tw('labM', 0, 0.3); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); tw('cohT', 1, 0.9, { ease: linear, delay: 0.8 });
     await tw('exFade', 0, 0.45); loopStart('hub'); Object.assign(PS, { hubOn: 1, runA: 1 }); await tw('exFade', 1, 0.5); return there; } },
   // "64b highlight all three copies of the list when they are in sync": a red dashed circle round each of the three,
   // which answer, heavier for a moment, every time all three take a new value; they go when this becomes a card
@@ -619,12 +629,18 @@ function drawCaption(ctx) {
 const OPEN = {
   bullets: ['The ideas behind order-independent transparency', 'How to think about GPU memory, to write safe, correct GPU programs'],   // his two points, shortened to fit ("this is two bullet points in the aside")
   say: ['mental model of hardware', 'better programs'],   // "(mental model of hardware --> better programs as I speak arrow appears in the same aside)"
-  // gone into: how many threads, a thread's size, the height of the row's middle (in the threads picture's own
-  // coordinates); how often a thread fires, how long a piece is on its way, how long it rests in memory before it is loaded
-  n: 7, s: 88, y: 318, every: 0.55, fly: 0.5, wait: 0.5,
+  // gone into: how many threads, a thread's size and the gap between two ("pack them closer"), the height of the
+  // row's middle (in the threads picture's own coordinates), which of them the three cards' squares become; how
+  // often a thread fires, how long a piece is on its way, how long it rests in memory before it is loaded
+  n: 8, s: 76, gap: 18, y: 306, mine: [1, 4, 6], every: 0.55, fly: 0.5, wait: 0.5,
 };
-function openGeneric(ctx, t, a, memA) {
-  const M = TH.mem, B = HUB.ordBox, G = OPEN, X = (i) => B[0] + ((i + 0.5) * B[2]) / G.n, foot = G.y + G.s / 2 + 8;
+// g: how far it has come (PS.gen). "6->6b transition is weird": it is one motion now, together with the way in. The
+// three cards go, and their three squares go on: they come together into a row, lose their colours and become
+// plain threads; the other threads of the row come in round them, the word "Threads" is written beside the row
+// ("write next to the threads 'Threads'"), and the pieces start to go between the threads and memory.
+function openGeneric(ctx, t, g, a) {
+  const M = TH.mem, K = TH.card, G = OPEN, w = G.n * G.s + (G.n - 1) * G.gap, x0 = K.cx - w / 2, X = (i) => x0 + i * (G.s + G.gap) + G.s / 2, foot = G.y + G.s / 2 + 8;
+  const g0 = smooth(seg(g, 0, 0.3, linear)), mv = smooth(seg(g, 0.22, 0.72, linear)), come = seg(g, 0.55, 1, linear);   // g0: the cards gone (their squares stay where they are meanwhile, so nothing is seen twice); mv: those squares on their way into the row; come: the rest of the row, its name and the pieces
   const mx0 = M.x + (M.w - M.n * M.cw) / 2, my = M.y + M.h / 2 + 16, cell = (c) => [mx0 + (c + 0.5) * M.cw, my];
   const rnd = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
   // the messages that are on their way now: number k starts at k * every. Its thread fires and stores (until t1), the
@@ -638,9 +654,10 @@ function openGeneric(ctx, t, a, memA) {
     if (u > 0.12 && u < t1) dots.push({ from: [X(A), foot], to: cell(c), v: (u - 0.12) / G.fly });
     if (u > t2 && u < t3) dots.push({ from: cell(c), to: [X(Bn), foot], v: (u - t2) / G.fly });
   }
+  ctx.save(); ctx.globalAlpha *= a;
   // GPU memory, as the threads picture draws it (it stays where it was as that picture goes)
-  if (memA > 0.003) {
-    ctx.save(); ctx.globalAlpha *= memA;
+  if (g0 > 0.003) {
+    ctx.save(); ctx.globalAlpha *= g0;
     ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
     for (let i = 0; i < 34; i++) { const px = M.x + 30 + i * ((M.w - 60) / 33); ctx.moveTo(px, M.y + M.h); ctx.lineTo(px, M.y + M.h + 16); }
     ctx.stroke();
@@ -649,28 +666,39 @@ function openGeneric(ctx, t, a, memA) {
     for (let c = 0; c < M.n; c++) drawCell(ctx, cell(c)[0], my, M.cw, M.ch, { a: 0.55 });
     ctx.restore();
   }
-  if (a <= 0.003) return;
-  ctx.save(); ctx.globalAlpha *= a; ctx.lineCap = 'round';
-  for (let c = 0; c < M.n; c++) if (lit[c] > 0.003) { const [x, y] = cell(c); rr(ctx, x - M.cw / 2 + 9, y - M.ch / 2 + 11, M.cw - 18, M.ch - 22, 9); ctx.fillStyle = hexA(C.fg, 0.82 * lit[c]); ctx.fill(); }   // a cell that holds something: lit, without a colour
-  for (let i = 0; i < G.n; i++) {   // the threads: a square with its three lines; lit while it fires
-    const x = X(i), f = fire[i], s = G.s * (1 + 0.07 * f), on = Math.floor(t * (1.5 + rnd(i, 7)) + 3 * rnd(i, 8)) % 3;
-    rr(ctx, x - s / 2, G.y - s / 2, s, s, s * 0.19); ctx.fillStyle = mixHex(C.paper, C.fg, 0.08 + 0.74 * f); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = mixHex(C.muted, C.fg, f); ctx.stroke();
-    for (let n = 0; n < 3; n++) { rr(ctx, x - 23, G.y + (n - 1) * 19 - 4, 46, 8, 4); ctx.fillStyle = mixHex(C.fg2, C.bg, f, n === on ? 0.9 : 0.4); ctx.fill(); }
+  ctx.lineCap = 'round';
+  for (let c = 0; c < M.n; c++) if (lit[c] * come > 0.003) { const [x, y] = cell(c); rr(ctx, x - M.cw / 2 + 9, y - M.ch / 2 + 11, M.cw - 18, M.ch - 22, 9); ctx.fillStyle = hexA(C.fg, 0.82 * lit[c] * come); ctx.fill(); }   // a cell that holds something: lit, without a colour
+  // the threads: a square with its three lines, lit while it fires. Three of them are the cards' squares, come over
+  writeText(ctx, 'Threads', x0 - 26, G.y + 8, come, { px: 24, family: MONO, color: C.muted, align: 'right' });
+  for (let i = 0; i < G.n; i++) {
+    const m = G.mine.indexOf(i), f = fire[i] * come, plain = hexRgb(C.paper).map((v, n) => lerp(v, hexRgb(C.fg)[n], 0.08 + 0.74 * f)), on = Math.floor(t * (1.5 + rnd(i, 7)) + 3 * rnd(i, 8)) % 3;
+    let x = X(i), y = G.y, s = G.s * (1 + 0.07 * f), fill = rgba(plain), edge = mixHex(C.muted, C.fg, f), al = 1;
+    if (m >= 0) {   // from its card's square: its place, its size, its colour
+      const col = hexRgb(OIT.cols[TQ.cols[TH.band[TH_ORDER[m]]]]), tint = 1 - seg(g, 0.3, 0.7);
+      x = lerp(K.cx + (m - 1) * (K.w + K.gap), x, mv); y = lerp(K.top + 58, y, mv); s = lerp(64, s, mv); al = seg(g, 0, 0.1);
+      fill = rgba(mixRgb(plain, col, tint)); edge = rgba(mixRgb(hexRgb(C.muted).map((v, n) => lerp(v, hexRgb(C.fg)[n], f)), col, tint));
+    } else { const pop = backOut(seg(come, 0.04 * i, 0.04 * i + 0.55, linear)); s *= pop; al = clamp(pop, 0, 1); }
+    if (al <= 0.003 || s <= 0.5) continue;
+    ctx.save(); ctx.globalAlpha *= al;
+    rr(ctx, x - s / 2, y - s / 2, s, s, s * 0.19); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = edge; ctx.stroke();
+    const k = s / G.s, ba = m >= 0 ? come : 1;
+    for (let n = 0; n < 3 && ba > 0.003; n++) { rr(ctx, x - 20 * k, y + (n - 1) * 17 * k - 3.5 * k, 40 * k, 7 * k, 3.5 * k); ctx.fillStyle = mixHex(C.fg2, C.bg, f, (n === on ? 0.9 : 0.4) * ba); ctx.fill(); }
+    ctx.restore();
   }
   for (const d of dots) {   // a piece on its way, along a faint line of its own
-    const mid = Math.sin(Math.PI * clamp(d.v, 0, 1));
+    const mid = Math.sin(Math.PI * clamp(d.v, 0, 1)) * come;
     ctx.strokeStyle = hexA(C.fg, 0.2 * mid); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(d.from[0], d.from[1]); ctx.lineTo(d.to[0], d.to[1]); ctx.stroke();
-    for (let n = 0; n < 3; n++) { const w = smooth(clamp(d.v - n * 0.07, 0, 1)); ctx.beginPath(); ctx.arc(lerp(d.from[0], d.to[0], w), lerp(d.from[1], d.to[1], w), 11 - 3 * n, 0, TAU); ctx.fillStyle = hexA(C.fg, (1 - n * 0.3) * Math.min(1, 8 * d.v, 8 * (1 - d.v))); ctx.fill(); }
+    for (let n = 0; n < 3; n++) { const w2 = smooth(clamp(d.v - n * 0.07, 0, 1)); ctx.beginPath(); ctx.arc(lerp(d.from[0], d.to[0], w2), lerp(d.from[1], d.to[1], w2), 11 - 3 * n, 0, TAU); ctx.fillStyle = hexA(C.fg, (1 - n * 0.3) * Math.min(1, 8 * d.v, 8 * (1 - d.v)) * come); ctx.fill(); }
   }
   ctx.restore();
 }
 function drawOpenThreads(ctx, a) {
   if (a <= 0.003) return;
-  const O = LAY.ord, K = TH.card, t = TIME, g = clamp(PS.gen, 0, 1), g0 = smooth(seg(g, 0, 0.55, linear)), g1 = seg(g, 0.4, 1, linear);
+  const O = LAY.ord, K = TH.card, t = TIME, g = clamp(PS.gen, 0, 1), g0 = smooth(seg(g, 0, 0.3, linear));
   const tx = O.x - O.k * HUB.ordBox[0], ty = O.top - O.k * HUB.ordBox[1];
   ctx.save(); ctx.translate(tx, ty); ctx.scale(O.k, O.k);
   if (g0 < 0.997) thDraw(ctx, { a: a * (1 - g0), in: 1, pool: 1, frag: [1, 1, 1], all: 1, focus: 1, cards: 1, run: ordLoopRun(t), low: 1, side: 1, time: t, rule: false, listA: 1 });
-  if (g > 0.003) openGeneric(ctx, t, a * g1, a * g0);
+  if (g > 0.003) openGeneric(ctx, t, g, a);
   ctx.restore();
   // the numbers 1, 2, 3 over the threads and the arrows between them, as on the Ordering card
   if (g0 < 0.997) {
@@ -842,7 +870,7 @@ function exampleRun(e, fade = 1, pend = EX.pend) {
   const l1Lit = [Math.max(fl(1.5), fl(3.9)), Math.max(fl(5.53), fl(7.9), seg(e, 8.06, 8.1) * (1 - seg(e, 8.25, 8.6)), fl(10.9))];
   // the write that is not in memory yet: its dots are there until that write sets off
   const pd = pend ? { kind: pend, a: seg(e, 4.05, 4.3) * (1 - seg(e, 11, 11.05)) * fade } : null;
-  const sm = [0, bump(e, 8.0, 0.95) * fade];   // "Yellow sits in the same unit as pink, so they share a cache": the box the two are in lights up
+  const sm = [0, 0];   // (the box the two are in lit up here; now the shared cache itself is focused on, at the press: beat 51h)
   return { prog, snap, mem: [], dim: on.map((v) => 1 - 0.55 * (some - v)), inside, released, lockLine, trace, lock: PS.lock, icons: PS.lockIcons, a: PS.runA,
     ex: { mem, memLit: memLit * fade, l1, l1A, l1Lit: l1Lit.map((v) => v * fade), hit, req: [], wb, pend: pd, sm, a: fade } };
 }
@@ -956,7 +984,7 @@ function drawBase(ctx) {
   if (un > 0 && uo <= 0) { const k = lerp(1, UN.s * UN.k, us), [gx, gy] = unAt(ug[0] + ug[2] / 2, ug[1] + ug[3] / 2 + 22); ctx.translate(lerp(cx0, gx, us), lerp(UN.mid, gy, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
+  thDraw(ctx, { a: PS.thA * (uo > 0 ? seg(uo, 0.3, 0.8) : 1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], marks: threadMarks(), both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)], glow: PS.glow, names: [PS.lab2, PS.labM] });
   ctx.restore();
   ctx.save();
   if (uo > 0) { const A = hubPicture(null, 0), k = pp.k / A.k; ctx.translate(pp.tx - k * A.tx, pp.ty - k * A.ty); ctx.scale(k, k); ctx.globalAlpha *= 1 - seg(uo, 0.15, 0.6); }   // what stood where the large picture stood, taken along with it

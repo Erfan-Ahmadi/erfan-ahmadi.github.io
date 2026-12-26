@@ -1117,3 +1117,46 @@ Because this picture here isn't the whole truth. where ...
 make 6b even more generic, no colors, just threads firing up with gpu memory. mental model arrow to better programs should be left to right.
 change "sort from back to front every frame" to just "sort from back to front"
 ```
+
+```text
+6->6b transition is weird, also write next to the threads "Threads" and pack them closer
+keep the l1 caches higlighted until end of 48
+
+
+> And before the cache gets around to writing its version down to memory, the next thread runs
+here the text is fine but before the dot dot dot add the loading circle thing as well, it's more visible
+
+> so they share a cache
+highlight the shared cache and make it focused briefly
+
+> the end the caches write back: blue's list reaches memory, ▶ 51kand the other one lands on top of it. What's left is a list with only yellow and pink. Blue is gone.
+instead write: eventually the caches write back and the result, no matter what it is, is wrong... (I don't want to explicitly mention what happens first)
+```
+
+```text
+> Pink gets the old empty list ▶ 63einstead of the more updated one in memory
+here next to the highlights write "Most Recent" 
+and the other "Old Empty List" and don't rehighlight but make the highlights focused (others greyed out) when I'm talking on them
+```
+
+```text
+here I need a bit more work: 
+> The idea is the same though: somebody is reading a version of the list that wasn't the latest one.
+The idea is the same though, a thread reading an outdated version of the list. (write and the cross over with red cross and then  morph into "Coherency, the title" when I say coherency for the first time
+
+----
+
+> for example in a producer-consumer setup, when some threads produce work for others to consume in a ring buffer managed by atomics. 
+> you could see this pattern when traversing a bvh for example (I don't want to ring buffers, when the bvh thing appears I want it to be synced and use the same ring buffer on the left, not some 3d thing)
+
+--
+in 74 remove ahmad ahmadi's comment and add 3 more wholesome ones
+```
+
+```text
+actually replace it with another, I just realize you put more than 3 comments already
+```
+
+```text
+change "Thank you all" to "Thanks for watching"
+```
