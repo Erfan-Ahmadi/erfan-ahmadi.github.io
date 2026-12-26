@@ -2,11 +2,13 @@
 // Erfan, 26 Dec: "generate 3d animations for both, you can use the radiance cache thing from here [his artifact 'GPU
 // atomics as messengers', #radiance], but I don't like the ring buffer thing here".
 // The kit below (the simulated threads, the clay material, instanced boxes, screen-space lines, the scene with its
-// camera and lights) and the radiance scene are taken from that artifact, as they are there, with three changes: the
-// colours are this stage's (mint for the atomics, as the accent is everywhere in this video; a warm clay; the picture
-// has no ground of its own and is laid on the stage), the labels are drawn on the stage (atomics.js asks for them),
-// and the page's thread timelines and code heat are left out. The BVH scene is new: his page's one (sixteen pawns
-// round a ring of 64 slots round a terrain) is the one he does not like.
+// camera and lights) is taken from that artifact, as it is there, with three changes: the colours are this stage's
+// (mint for the atomics, as the accent is everywhere in this video; a warm clay; the picture has no ground of its own
+// and is laid on the stage), the labels are drawn on the stage, and the page's thread timelines and code heat are left
+// out. Both scenes are new. The BVH one is in place of his page's (sixteen pawns round a ring of 64 slots round a
+// terrain), which is the one he does not like. The other was first that page's hashed radiance cache; then, the same
+// day: "for the last examples about ordering. make it generic producer consumer ring buffer thing and on the right
+// show the bvh traversal".
 // G3.draw(ctx, key, rect, alpha) steps a scene by the video's clock, renders it, and puts the picture on the stage
 // in rect; false if there is no WebGL to do it with. G3.restart(key) starts a scene over.
 const G3 = (() => {
@@ -221,73 +223,65 @@ const G3 = (() => {
     start(); return sc;
   }
 
-  /* ================= spatial hash radiance cache (from his artifact) ================= */
-  function makeRadiance() {
-    const NT = 256, SHOWN = 96, CE = 0.5, FY = 2.35, HX = 4, HZ = 3, HT = 5.5, SLOTS = 2048, sc = new Scene({ w: 5.7, h: 5.95, az: 0.2, elv: 0.3, look: [0, 3.2, 2.2], reach: 10, lines: 1100 }), m = sc.m;
-    const WHITE = [0.78, 0.76, 0.72], RED = [0.74, 0.1, 0.06], GREEN = [0.13, 0.5, 0.13];
-    /* room and two boxes as axis-aligned rectangles: axis, position, u and v ranges, normal sign, albedo */
-    const F = []; const face = (ax, at, u0, u1, v0, v1, s, al) => F.push({ ax, at, u0, u1, v0, v1, s, al, nu: round((u1 - u0) / CE), nv: round((v1 - v0) / CE), first: 0 });
-    const Y1 = FY + HT; /* u,v axes: x-face (y,z), y-face (x,z), z-face (x,y) */
-    face(1, FY, -HX, HX, -HZ, HZ, 1, WHITE); face(1, Y1, -HX, HX, -HZ, HZ, -1, WHITE); face(2, -HZ, -HX, HX, FY, Y1, 1, WHITE); face(0, -HX, FY, Y1, -HZ, HZ, 1, RED); face(0, HX, FY, Y1, -HZ, HZ, -1, GREEN);
-    const block = (x0, x1, z0, z1, h) => { const y = FY + h; face(0, x0, FY, y, z0, z1, -1, WHITE); face(0, x1, FY, y, z0, z1, 1, WHITE); face(2, z0, x0, x1, FY, y, -1, WHITE); face(2, z1, x0, x1, FY, y, 1, WHITE); face(1, y, x0, x1, z0, z1, 1, WHITE); };
-    block(-2.5, -1, -2, -0.5, 3); block(1, 2.5, -0.5, 1, 1.5);
-    const UV = [[1, 2], [0, 2], [0, 1]], cells = [];
-    for (const f of F) { f.first = cells.length; for (let j = 0; j < f.nv; j++) for (let i = 0; i < f.nu; i++) { const c = [0, 0, 0], [a, b] = UV[f.ax]; c[f.ax] = f.at; c[a] = f.u0 + (i + 0.5) * CE; c[b] = f.v0 + (j + 0.5) * CE; cells.push({ c, f }); } }
-    const hit = (o, d) => { let t = 1e9, F0 = null; for (const f of F) { const k = d[f.ax]; if (k * f.s >= 0) continue; const s = (f.at - o[f.ax]) / k; if (s < 1e-4 || s >= t) continue; const [a, b] = UV[f.ax], u = o[a] + d[a] * s, v = o[b] + d[b] * s; if (u >= f.u0 && u <= f.u1 && v >= f.v0 && v <= f.v1) { t = s; F0 = f; } } if (!F0) return null; const p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], [a, b] = UV[F0.ax]; const i = min(F0.nu - 1, floor((p[a] - F0.u0) / CE)), j = min(F0.nv - 1, floor((p[b] - F0.v0) / CE)); p[F0.ax] += F0.s * 1e-3; return { p, f: F0, cell: F0.first + j * F0.nu + i, t }; };
-    const mixh = (k) => { k = Math.imul(k ^ (k >>> 9) ^ 0x5bd1e995, 0x9e3779b1); k = Math.imul(k ^ (k >>> 13), 0x85ebca6b); return (k ^ (k >>> 16)) >>> 0; };
-    const shell = new Inst(sc.scene, BOX, 8, { edge: 0.55, foot: 0.1 }), tile = new Inst(sc.scene, CUBE, cells.length, { edge: 0.1, recv: false, cast: false }), mem = new Inst(sc.scene, CUBE, SLOTS, { edge: 0.16, recv: false, cast: false }), spark = new Inst(sc.scene, BALL, SHOWN, { edge: 0, cast: false }), lamp = new Inst(sc.scene, CUBE, 1, { edge: 0.4, cast: false });
-    /* the table, drawn as a sloped board in front of the room */
-    const TW = 64, TS = 0.152, A = 0.5, B0 = [0, 0.3, 8.9], slotAt = (s) => { const x = ((s % TW) - TW / 2 + 0.5) * TS, v = (floor(s / TW) + 0.5) * TS; return [x, B0[1] + v * sin(A), B0[2] - v * cos(A)]; };
-    const slab = new T.Mesh(new T.BoxGeometry(TW * TS + 0.3, 0.16, 32 * TS + 0.3), clay({ edge: 0.6 })); slab.geometry.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(24), 1)); slab.rotation.x = A; { const c = slotAt(16 * TW - TW / 2); slab.position.set(0, c[1] - 0.13, c[2] - 0.06); } slab.castShadow = slab.receiveShadow = true; sc.scene.add(slab);
-    const board = new T.Group(); board.rotation.x = A; board.position.set(0, B0[1], B0[2]); sc.scene.add(board); board.add(mem.mesh);
-    const EYE = [-3.1, 6.9, 10.6]; let keys, sum, slot, shown, pop, light, claimed, turn = 0, links;
-    function start() { m.reset(); keys = new Int32Array(SLOTS).fill(-1); sum = new Float32Array(SLOTS * 4); slot = new Int32Array(cells.length).fill(-1); shown = new Float32Array(cells.length * 3); pop = new Float32Array(cells.length); links = []; claimed = 0; const k = turn++ % 3; light = { x: [0, -1.9, 1.9][k], z: [0, 0.4, -0.6][k], w: 1.15, d: 0.95, e: [[21, 19, 15.5], [23, 17, 11], [15, 18.5, 24]][k] }; for (let i = 0; i < NT; i++) m.spawn(path, i, EYE, R(0, 1.6)); }
-    const direct = (p, f) => { const out = [0, 0, 0]; for (let q = 0; q < 3; q++) { const l = [light.x + R(-1, 1) * light.w, Y1 - 0.02, light.z + R(-1, 1) * light.d], d = [l[0] - p[0], l[1] - p[1], l[2] - p[2]], D = hypot(...d); if (D < 0.05) continue; const w = d.map((v) => v / D), cs = w[f.ax] * f.s, cl = w[1]; if (cs <= 0 || cl <= 0) continue; const h = hit(p, w); if (h && h.t < D - 0.06) continue; const g = (cs * cl * 4 * light.w * light.d) / (D * D * PI) / 3; for (let c = 0; c < 3; c++) out[c] += f.al[c] * light.e[c] * g; } return out; };
-    function* path(h) {
+  /* ================= producers and consumers on a ring buffer (new) ================= */
+  // Erfan, 26 Dec: "make it generic producer consumer ring buffer thing": "a producer-consumer setup when some threads
+  // produce work for others to consume in a ring buffer managed by atomics". The ring of slots in the middle, with a
+  // write mark and a read mark. Two producers on the left (blue): each makes a piece of work at its bench, takes a
+  // ticket at the write mark (an atomic add), carries the piece to that slot and stores it there. Two consumers on the
+  // right (amber): each takes a ticket at the read mark (an atomic add), waits at that slot until a piece is stored in
+  // it, carries it to its bench and works it off. It never ends: both marks go round and round the ring.
+  function makeRing() {
+    const SLOTS = 16, RAD = 1.85, HOME = [[-3.65, -1.05], [-3.65, 1.2], [3.65, -1.05], [3.65, 1.2]], sc = new Scene({ w: 4.55, h: 3.0, az: 0.1, elv: 0.74, look: [0, 0.3, 0.2], reach: 9, lines: 300 }), m = sc.m;
+    const ang = (s) => PI / 2 + 0.6 - ((s + 0.5) / SLOTS) * TAU, ring = (s, r = RAD, y = 0) => [cos(ang(s)) * r, y, -sin(ang(s)) * r];
+    const tiles = new Inst(sc.scene, BOX, SLOTS, { edge: 0.45, foot: 0.2 }), pads = new Inst(sc.scene, BOX, 4, { edge: 0.45, foot: 0.2 }), token = new Inst(sc.scene, CUBE, SLOTS + 12, { edge: 0.5 }), crew = new Inst(sc.scene, CUBE, 4, { edge: 0.35 }), mark = new Inst(sc.scene, WEDGE, 2, { edge: 0 });
+    let q, rd, wr, taken, rdv = 0, wrv = 0;
+    const home = (i, y = 0.27) => [HOME[i][0], y, HOME[i][1]];
+    function start() {
+      m.reset(); sc.zaps = []; q = new Map(); rd = 0; wr = 0; taken = 0; rdv = 0; wrv = 0;
+      for (let i = 0; i < 2; i++) { const h = m.spawn(producer, i, home(i), 0.2 + 0.45 * i); h.col = Q.th[0]; h.make = 0; }
+      for (let i = 2; i < 4; i++) { const h = m.spawn(consumer, i, home(i), 0.9 + 0.5 * (i - 2)); h.col = Q.th[2]; h.work = null; }
+    }
+    function* producer(h) {
       while (true) {
-        let o = EYE, d, q;
-        do { const e = [R(-HX, HX), R(FY, Y1), R(-HZ, HZ)]; d = e.map((v, i) => v - EYE[i]); const l = hypot(...d); d = d.map((v) => v / l); q = hit(o, d); } while (!q);
-        h.path = [{ a: EYE, b: q.p, t0: m.t, t1: m.t + 0.36 }]; yield 0.36;
-        for (let b = 0; b < 3; b++) {
-          /* find or claim the slot */
-          const c = q.cell; let s = mixh(c) % SLOTS; m.op();
-          while (keys[s] !== -1 && keys[s] !== c) { s = (s + 1) % SLOTS; m.op(); }
-          if (slot[c] < 0) { keys[s] = c; claimed++; slot[c] = s; if (h.lane < SHOWN) links.push([q.p, s, m.t]); }
-          h.mark = [q.p, m.t];
-          /* bounce, and read what strangers left there */
-          const L = direct(q.p, q.f); let z; do { z = [R(-1, 1), R(-1, 1), R(-1, 1)]; } while (hypot(...z) > 1 || hypot(...z) < 0.1); const zl = hypot(...z); z = z.map((v) => v / zl); z[q.f.ax] += q.f.s; const n = hypot(...z); z = z.map((v) => v / n);
-          const r = hit(q.p, z), end = r ? r.p : q.p.map((v, i) => v + z[i] * 4), T1 = 0.26; h.path.push({ a: q.p, b: end, t0: m.t, t1: m.t + T1 }); yield T1;
-          if (r && slot[r.cell] >= 0) { const k = slot[r.cell] * 4, w = sum[k + 3]; if (w) for (let i = 0; i < 3; i++) L[i] += (q.f.al[i] * sum[k + i]) / w; }
-          const k = s * 4; m.op(); sum[k] += L[0]; sum[k + 1] += L[1]; sum[k + 2] += L[2]; sum[k + 3]++; yield 0.05;
-          if (!r) break; q = r;
-        }
-        yield R(0.02, 0.14);
+        while (wr - taken >= 9) yield 0.1;           // enough is waiting in the ring: let the consumers catch up
+        h.made = m.t; h.make = 1; yield 0.34;        // a piece of work, made at the bench
+        m.op(); const w = wr++; sc.zap(at(h).map((v, i) => v + (i === 1 ? 0.3 : 0)), ring(w + 0.5, RAD - 0.62, 0.2));   // an atomic add on the write count: which slot is its
+        h.carry = true; yield go(h, ring(w, RAD + 0.95, 0.27), 0.46, 0.55);
+        h.make = 0; h.carry = false; q.set(w, { land: m.t + 0.12, from: at(h), t0: m.t }); yield 0.16;   // the piece, stored in the slot
+        yield go(h, home(h.lane), 0.46, 0.5); yield R(0.02, 0.2);
       }
     }
-    const film = (v) => 1 - exp(-1.35 * v), dark = [0.012, 0.013, 0.02];
-    sc.reset = start; sc.step = (dt) => { m.run(dt); if (m.t > 34) start(); };
+    function* consumer(h) {
+      while (true) {
+        m.op(); const r = rd++; sc.zap(at(h).map((v, i) => v + (i === 1 ? 0.3 : 0)), ring(r + 0.5, RAD + 0.62, 0.2));   // an atomic add on the read count: its ticket
+        yield go(h, ring(r, RAD + 0.95, 0.27), 0.46, 0.55);
+        while (!(q.has(r) && m.t >= q.get(r).land)) yield 0.05;   // waits at that slot for a piece to be stored in it
+        q.delete(r); taken++; h.hold = true; yield go(h, home(h.lane), 0.46, 0.5);
+        h.hold = false; h.work = m.t; yield 0.95; h.work = null; yield R(0.05, 0.3);   // works it off at its bench, which takes a while: work waits in the ring
+      }
+    }
+    sc.reset = start; sc.step = (dt) => m.run(dt);
     sc.draw = (dt) => {
-      const L = sc.ln, t = m.t, k = 1 - exp(-dt * 6); L.begin(); [shell, tile, mem, spark, lamp].forEach((i) => i.begin()); slab.material.color.setRGB(...Q.clay, T.LinearSRGBColorSpace);
-      const w = 0.16, sh = mix(Q.clay, [0, 0, 0], 0.25); shell.add(0, FY - 0.2, 0, 2 * HX + 2 * w, 0.19, 2 * HZ + 0.1, sh); shell.add(0, Y1 + 0.01, 0, 2 * HX + 2 * w, w, 2 * HZ + 0.1, sh); shell.add(0, FY - 0.2, -HZ - w / 2 - 0.02, 2 * HX + 2 * w, HT + 0.2, w, sh); shell.add(-HX - w / 2 - 0.01, FY - 0.2, 0, w, HT + 0.2, 2 * HZ + 0.1, sh); shell.add(HX + w / 2 + 0.01, FY - 0.2, 0, w, HT + 0.2, 2 * HZ + 0.1, sh);
-      shell.add(-1.75, FY, -1.25, 1.46, 2.96, 1.46, sh); shell.add(1.75, FY, 0.25, 1.46, 1.46, 1.46, sh); shell.add(0, 0, -0.6, 6.4, FY - 0.2, 3.4, sh);
-      cells.forEach((c, i) => {
-        const s = slot[i]; if (s < 0) return; pop[i] += (1 - pop[i]) * k * 1.3; const o = s * 4, n = sum[o + 3], a = i * 3; for (let q = 0; q < 3; q++) shown[a + q] += ((n ? film(sum[o + q] / n) : dark[q]) - shown[a + q]) * k;
-        const z = CE * 0.96 * pop[i], e = 0.05, p = [...c.c]; p[c.f.ax] += c.f.s * 0.015; tile.add(p[0], p[1], p[2], c.f.ax === 0 ? e : z, c.f.ax === 1 ? e : z, c.f.ax === 2 ? e : z, [shown[a], shown[a + 1], shown[a + 2]], 1);
-      });
-      for (let s = 0; s < SLOTS; s++) { const c = keys[s], on = c >= 0, a = c * 3, x = ((s % TW) - TW / 2 + 0.5) * TS, v = (floor(s / TW) + 0.5) * TS; mem.add(x, on ? 0.03 : -0.01, -v, TS * 0.9, 0.06, TS * 0.9, on ? [shown[a], shown[a + 1], shown[a + 2]] : mix(Q.clay, Q.ink, 0.13), on ? 1 : 0.15); }
-      lamp.add(light.x, Y1 - 0.02, light.z, light.w * 2, 0.06, light.d * 2, light.e.map((v) => film(v / 9)), 1);
-      /* eye, rays, hits */
-      const ray = [0.85, 0.86, 1]; for (const s of [[-0.55, -0.36], [0.55, -0.36], [0.55, 0.36], [-0.55, 0.36]].map((q, i, r) => [q, r[(i + 1) % 4]])) { const f = (q) => [EYE[0] + q[0], EYE[1] + q[1] - 0.25, EYE[2] - 1]; L.seg(f(s[0]), f(s[1]), Q.ink, 0.9, 1.8); L.seg(EYE, f(s[0]), Q.ink, 0.9, 1.8); }
-      for (const h of m.th) { if (!h.path || h.lane >= SHOWN) continue; for (const g of h.path) { const u = (t - g.t0) / (g.t1 - g.t0); if (u < 0 || u > 2.1) continue; const f = u > 1 ? clamp(2.1 - u) / 1.1 : 1, e = clamp(u), tail = u > 1 ? clamp((u - 1) / 1.1) : 0, P0 = g.a.map((v, i) => lerp(v, g.b[i], max(tail, e - 0.75))), P1 = g.a.map((v, i) => lerp(v, g.b[i], e)); L.seg(P0, P1, ray, 0.03 * f, 1.3, 0.42 * f); } if (h.mark) { const f = 1 - (t - h.mark[1]) / 0.35; if (f > 0) { const r = 0.035 + 0.075 * f; spark.add(...h.mark[0], r, r, r, Q.atom, 0.7); } } }
-      links = links.filter((q) => t - q[2] < 0.75); for (const [p, s, a] of links) L.seg(p, slotAt(s), Q.atom, 0.5 * (1 - (t - a) / 0.75), 1.2);
-      L.end(); [shell, tile, mem, spark, lamp].forEach((i) => i.end());
-      sc.tags = []; const c = slotAt(5); sc.tag([0, -0.2, B0[2] + 0.75], `hash table: ${claimed} of ${SLOTS} slots`);
+      const L = sc.ln, t = m.t, k = 1 - exp(-dt * 9); L.begin(); [tiles, pads, token, crew, mark].forEach((i) => i.begin());
+      for (let s = 0; s < SLOTS; s++) { const p = ring(s); let full = false; q.forEach((it, i) => { if (i % SLOTS === s && t >= it.land) full = true; }); tiles.add(p[0], 0, p[2], 0.6, full ? 0.11 : 0.07, 0.48, mix(Q.clay, Q.atom, full ? 0.55 : 0.12), 0, ang(s)); }
+      HOME.forEach(([x, z], i) => pads.add(x, 0, z, 1.25, 0.06, 1.25, mix(Q.clay, i < 2 ? Q.th[0] : Q.th[2], 0.22)));
+      q.forEach((it, i) => { const u = ease((t - it.t0) / (it.land - it.t0)), e = ring(i, RAD, 0.27); token.add(lerp(it.from[0], e[0], u), lerp(it.from[1] + 0.4, e[1], u), lerp(it.from[2], e[2], u), 0.3, 0.3, 0.3, Q.ink, 0.3, ang(i)); });
+      for (const h of m.th) {
+        const p = at(h); crew.add(p[0], p[1], p[2], 0.5, 0.5, 0.5, h.col, 0.25);
+        if (h.lane < 2 && h.make) { const g = h.carry ? 1 : ease((t - h.made) / 0.4); token.add(p[0], p[1] + 0.25 + 0.17 * g, p[2], 0.3 * g, 0.3 * g, 0.3 * g, Q.ink, 0.3); }   // the piece it is making, then carrying
+        if (h.hold) token.add(p[0], p[1] + 0.42, p[2], 0.3, 0.3, 0.3, Q.ink, 0.3);
+        if (h.work !== null && h.work !== undefined) { const g = 1 - ease((t - h.work) / 0.95); token.add(p[0], p[1] + 0.25 + 0.17 * g, p[2], 0.3 * g, 0.3 * g, 0.3 * g, mix(Q.ink, h.col, 1 - g), 0.3); }   // worked off: it takes the consumer's colour and goes
+      }
+      rdv += (rd - rdv) * k; wrv += (wr - wrv) * k;
+      [[rdv - 0.5, RAD + 0.64, -1], [wrv - 0.5, RAD - 0.62, 1]].forEach(([v, r, s]) => { const p = ring(v, r, 0.02), a = ang(v); mark.add(p[0], p[1], p[2], 0.3, 0.12, 0.36, Q.atom, 0.45, Math.atan2(cos(a) * s, -sin(a) * s)); });
+      sc.drawZaps(); L.end(); [tiles, pads, token, crew, mark].forEach((i) => i.end());
+      sc.tags = []; sc.tag(ring(rdv - 0.5, RAD + 1.3, 0.1), 'read'); sc.tag(ring(wrv - 0.5, RAD - 1.2, 0.1), 'write'); sc.tag([-3.65, 0.2, -2.15], 'producers'); sc.tag([3.65, 0.2, -2.15], 'consumers');
     };
     start(); return sc;
   }
 
   /* ================= the renderer, and the picture on the stage ================= */
-  const make = { bvh: makeBvh, radiance: makeRadiance }, scenes = {}, v3 = new T.Vector3();
+  const make = { ring: makeRing, bvh: makeBvh }, scenes = {}, v3 = new T.Vector3();
   let gl = null, dead = false, sized = '';
   function ensure() {
     if (gl || dead) return gl;
@@ -304,7 +298,7 @@ const G3 = (() => {
     try {
       theme(); const sc = scene(key), now = TIME, dt = sc.last === null ? 0 : clamp(now - sc.last, 0, 0.05); sc.last = now;
       if (dt > 0) sc.step(dt);
-      sc.sway = reduced ? 0 : 0.16 * sin(now * 0.22 + (key === 'bvh' ? 0 : 2)); sc.draw(dt || 0.016);
+      sc.sway = reduced ? 0 : (key === 'bvh' ? 0.16 : 0.1) * sin(now * 0.22 + (key === 'bvh' ? 0 : 2)); sc.draw(dt || 0.016);
       const k = clamp(K, 0.5, 2), w = round(r[2]), h = round(r[3]);
       if (sized !== `${w}x${h}@${k}`) { sized = `${w}x${h}@${k}`; gl.setPixelRatio(k); gl.setSize(w, h, false); }
       U.res.value.set(w * k, h * k); U.dpr.value = k * clamp(w / 520, 0.5, 1);

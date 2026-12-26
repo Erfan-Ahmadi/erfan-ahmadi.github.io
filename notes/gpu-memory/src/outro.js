@@ -6,10 +6,18 @@
 // sticky figures next to it while I say available and visible) also I need my prev video thumbnail and snippets of
 // comments appearing while I'm speaking at the start".
 // 74, 74b: the last video's thumbnail in the middle, and comment cards coming in round it, six at each press.
-// 75: the cards go, and the thumbnail gets small and becomes a thread: the rounded square the video's threads are.
-// 75b, "available": a copy of it goes out into memory beside it. 75c, "visible": a crowd of stick figures, each with
-// a line of sight to that memory. The two words are written the way the SPIR-V card's MakePointerAvailable and
-// MakePointerVisible were (beat 68b): they are that card's two words.
+// 75 on, as he then asked (26 Dec): "the setup here should have my youtube icon not video thumbnail. and it should be
+// similar to the threads setup in the video". So the last picture is laid out like the video's threads: his thread's
+// card on the left, with his YouTube icon where a thread has its square and three lines of code under it; where the
+// other threads' cards would stand, the crowd of stick figures; under them a block of memory, and a line from each of
+// them down to it.
+// 75: the comments go, that setup comes in, and the thumbnail gets small and goes to his card: it is the thing his
+// thread is working on (his first two lines light in turn: "unpacking something complex while sharing my story").
+// 75b, "making it available": his last line, store(video), lights, and the video goes down his line into memory.
+// 75c, "visible to you all": the crowd comes, and their lines to memory run. The two words are written the way the
+// SPIR-V card's MakePointerAvailable and MakePointerVisible were (beat 68b): they are that card's two words.
+// Claude's own in this picture, to check: the three lines of code (his sentence, in the shape of the threads' load,
+// insert, store) and the name on the block of memory.
 // The thumbnail is assets/prev-thumb.jpg (his last video's, from YouTube; the build puts it into the page; without
 // the file a frame stands for it).
 // The comments: screenshots of his own, put in assets/comments (any pictures; the build puts them into the page in
@@ -22,16 +30,21 @@ const OUT = {
   // where the cards come in, in this order: left and right of the thumbnail in turn, then above and below (left, top, tilt in degrees)
   slots: [[130, 252, -1.2], [1390, 246, 1.0], [96, 408, 0.8], [1424, 404, -0.9], [140, 564, -0.6], [1380, 562, 1.3], [330, 100, 0.9], [1190, 96, -1.1], [760, 86, 0.4], [330, 726, -0.8], [1190, 722, 0.7], [760, 742, -0.5]],
   comments: [],
-  thread: [390, 530, 220], mem: [880, 530, 220], words: 352,                 // the thread and the memory cell (middle x, middle y, size); the two words' height
-  crowd: { x0: 1230, x1: 1800, rows: [436, 614, 792], n: 6, s: 0.6 },       // the figures: from x0 to x1, their feet on these rows, n a row
+  me: { card: [150, 176, 410, 318], icon: 84, lines: ['video = unpack(complex)', 'insert(video, myStory)', 'store(video)'] },   // his thread: its card (as wide as a thread's in the video), the icon's size, its code
+  mem: { x: 580, y: 664, w: 760, h: 180, n: 9, cw: 76, ch: 84, name: 'YouTube' },   // the block of memory under them, as the video's GPU memory is drawn
+  crowd: { x0: 660, x1: 1790, rows: [330, 508], n: 9, s: 0.6 },             // the figures: from x0 to x1, their feet on these rows, n a row
+  words: [[355, 600], [1585, 648]],                                         // where "available" and "visible" are written
 };
 let OUT_IMG = null;   // the thumbnail: an image once it has loaded, false if the page has none
+let OUT_ICON = null;  // his YouTube icon, the same way
 // the comments' screenshots, each an image once it has loaded
 const OUT_SHOTS = (() => { try { const el = document.getElementById('commentShots'), list = el ? JSON.parse(el.textContent || '[]') : []; return list.map((src) => { const s = { im: null }, im = new Image(); im.onload = () => { s.im = im; }; im.src = src; return s; }); } catch (err) { return []; } })();
 function outImage() {
   if (OUT_IMG === null) {
     OUT_IMG = false; const el = document.getElementById('prevThumb'), src = el ? el.textContent.trim() : '';
     if (src.startsWith('data:image')) { const im = new Image(); im.onload = () => { OUT_IMG = im; }; im.src = src; }
+    OUT_ICON = false; const el2 = document.getElementById('ytIcon'), src2 = el2 ? el2.textContent.trim() : '';
+    if (src2.startsWith('data:image')) { const im = new Image(); im.onload = () => { OUT_ICON = im; }; im.src = src2; }
   }
   return OUT_IMG;
 }
@@ -89,38 +102,66 @@ function outWord(ctx, text, cx, y, p) {
   writeText(ctx, text, cx, y + 14, p, { px: 40, weight: 700, family: MONO, color: C.accent, align: 'center' });
 }
 outImage();   // loaded as the page starts, so that it is there long before the end
-const OUT_CROWD = (() => { const rnd = mulberry(11), { x0, x1, rows, n, s } = OUT.crowd, out = []; rows.forEach((y, r) => { for (let i = 0; i < n; i++) out.push({ x: x0 + ((i + (r % 2 ? 0.5 : 0.1)) * (x1 - x0)) / n + (rnd() - 0.5) * 26, y: y + (rnd() - 0.5) * 14, s: s * (0.92 + 0.16 * rnd()), flip: rnd() < 0.5, at: rnd() }); }); return out; })();
+const OUT_CROWD = (() => { const rnd = mulberry(11), { x0, x1, rows, n, s } = OUT.crowd, out = []; rows.forEach((y, r) => { for (let i = 0; i < n; i++) out.push({ x: x0 + ((i + (r % 2 ? 0.6 : 0.2)) * (x1 - x0)) / n + (rnd() - 0.5) * 30, y: y + (rnd() - 0.5) * 12, s: s * (0.92 + 0.16 * rnd()), flip: rnd() < 0.5, at: rnd() }); }); return out; })();
 function drawOutro(ctx) {
   const o = clamp(PS.outro, 0, 1); if (o <= 0.003) return;
   ctx.fillStyle = hexA(C.bg, o); ctx.fillRect(0, 0, W, H);
-  const th = smooth(clamp(PS.thr, 0, 1)), av = clamp(PS.avail, 0, 1), vi = clamp(PS.vis, 0, 1), [tx, ty, ts] = OUT.thread, [mx, my, ms] = OUT.mem;
-  ctx.save(); ctx.globalAlpha *= o;
+  const th = clamp(PS.thr, 0, 1), av = clamp(PS.avail, 0, 1), vi = clamp(PS.vis, 0, 1), M = OUT.mem, ME = OUT.me, [kx, ky, kw, kh] = ME.card;
+  const cy = M.y + 108, mx0 = M.x + (M.w - M.n * M.cw) / 2, spot = [mx0 + 3 * M.cw, cy - M.ch / 2, 3 * M.cw, M.ch], into = [W / 2 - 60, cy - M.ch / 2 - 14], seen = [W / 2 + 60, cy - M.ch / 2 - 14];   // spot: the video's place in memory; into, seen: where his line and the crowd's lines end, over it
+  ctx.save(); ctx.globalAlpha *= o; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // the comments, round the thumbnail
   const ca = clamp(PS.cmA, 0, 1); if (ca > 0.003) for (let i = 0; i < OUT.slots.length; i++) outComment(ctx, i, clamp((PS.cm * 6 - i) / 0.5, 0, 1), ca);
-  // "available": out of the thread, into memory
-  if (av > 0.003) {
-    const x0 = tx + ts / 2 + 22, x1 = mx - ms / 2 - 26, grow = seg(av, 0, 0.35), xe = lerp(x0, x1, grow);
-    ctx.strokeStyle = hexA(C.fg2, 0.8); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, ty); ctx.lineTo(xe, ty); ctx.stroke();
-    if (grow > 0.5) { ctx.fillStyle = hexA(C.fg2, 0.8 * seg(grow, 0.5, 1)); ctx.beginPath(); ctx.moveTo(xe + 12, ty); ctx.lineTo(xe - 8, ty - 11); ctx.lineTo(xe - 8, ty + 11); ctx.closePath(); ctx.fill(); }
-    const cell = [mx - ms / 2, my - ms / 2, ms, ms], ma = seg(av, 0.15, 0.45);
-    rr(ctx, cell[0], cell[1], ms, ms, 14); ctx.fillStyle = hexA(C.panel, ma); ctx.fill(); drawMemOutline(ctx, cell, ma, TIME);
-    const u = seg(av, 0.35, 0.8), s = lerp(ts, ms - 44, u);   // the copy, on its way over and then in the cell
-    if (u > 0.003) outThumb(ctx, [lerp(tx, mx, u) - s / 2, ty - s / 2 - 70 * Math.sin(Math.PI * u), s, s], s * 0.2, seg(u, 0, 0.15), 1);
-    outWord(ctx, 'available', (tx + mx) / 2, OUT.words, seg(av, 0.3, 1, linear));
+  // the setup, like the threads': memory under, his card over it on the left, a line between them
+  const setA = seg(th, 0.08, 0.5), lineY = (i) => ky + 150 + i * 70, chipX = kx + kw - 48;
+  const lineOn = [seg(th, 0.5, 0.6) * (1 - seg(th, 0.8, 0.88)), seg(th, 0.82, 0.9) * (1 - seg(av, 0.02, 0.12)), seg(av, 0.06, 0.16) * (1 - seg(av, 0.72, 0.88))];
+  const stored = seg(av, 0.66, 0.74);
+  if (setA > 0.003) {
+    ctx.save(); ctx.globalAlpha *= setA; ctx.translate(0, 24 * (1 - smooth(setA)));
+    ctx.strokeStyle = C.line2; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath();
+    for (let i = 0; i < 34; i++) { const px = M.x + 30 + i * ((M.w - 60) / 33); ctx.moveTo(px, M.y + M.h); ctx.lineTo(px, M.y + M.h + 16); }
+    ctx.stroke(); ctx.lineCap = 'round';
+    rr(ctx, M.x, M.y, M.w, M.h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.stroke();
+    wText(ctx, M.name, mx0, M.y + 34, { px: 22, family: MONO, color: C.muted });
+    for (let i = 0; i < M.n; i++) drawCell(ctx, mx0 + (i + 0.5) * M.cw, cy, M.cw, M.ch, { a: 0.55 });
+    drawMemOutline(ctx, spot, 1, TIME);
+    ctx.restore();
+    // the lines down to memory: his, lit while his store is on its way; the crowd's, running while they read
+    const going = seg(av, 0.16, 0.24) * (1 - seg(av, 0.7, 0.8));
+    ctx.save(); ctx.strokeStyle = hexA(C.fg2, lerp(0.4, 1, going) * setA); ctx.lineWidth = 2.5 + 4 * going; if (going > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * going); ctx.shadowBlur = 20 * going; }
+    ctx.beginPath(); ctx.moveTo(kx + kw / 2, ky + kh); ctx.lineTo(into[0], into[1]); ctx.stroke(); ctx.restore();
+    // his thread's card: the icon where a thread has its square, the three lines
+    ctx.save(); ctx.globalAlpha *= setA;
+    drawCard(ctx, [kx, ky, kw, kh]);
+    const s = ME.icon, ix = kx + kw / 2 - s / 2, iy = ky + 62 - s / 2, im = OUT_ICON;
+    ctx.save(); rr(ctx, ix, iy, s, s, s * 0.22); ctx.clip();
+    if (im) { const k = Math.max(s / im.naturalWidth, s / im.naturalHeight); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, ix + (s - im.naturalWidth * k) / 2, iy + (s - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); } else { ctx.fillStyle = C.accent; ctx.fillRect(ix, iy, s, s); }
+    ctx.restore(); rr(ctx, ix, iy, s, s, s * 0.22); ctx.lineWidth = 2; ctx.strokeStyle = C.line2; ctx.stroke();
+    ME.lines.forEach((line, i) => {
+      const y = lineY(i), on = lineOn[i];
+      if (on > 0.003) { rr(ctx, kx + 12, y - 27, kw - 24, 54, 8); ctx.fillStyle = hexA(C.accent, 0.3 * on); ctx.fill(); }
+      wText(ctx, line, kx + 26, y, { px: 22, family: MONO, color: on > 0.5 ? C.fg : C.muted });
+    });
+    ctx.restore();
   }
-  // "visible": the crowd, each with a line of sight to it
+  // "visible": the crowd beside his card, each with its line down to memory, which runs as they read
   if (vi > 0.003) {
-    const eye = [mx + ms / 2 + 18, my];
-    OUT_CROWD.forEach((f, i) => {
-      const q = clamp(vi * 2.6 - f.at * 1.5, 0, 1); if (q <= 0) return;
-      const head = figHead(f.x, f.y, f.s, f.flip), la = seg(q, 0.6, 1) * 0.3;
-      if (la > 0.003) { ctx.save(); ctx.strokeStyle = hexA(C.accent, la); ctx.lineWidth = 1.6; ctx.setLineDash([7, 9]); ctx.lineDashOffset = TIME * 18; ctx.beginPath(); ctx.moveTo(head[0], head[1] + 14 * f.s); ctx.lineTo(eye[0], eye[1]); ctx.stroke(); ctx.restore(); }
+    OUT_CROWD.forEach((f) => {
+      const q = clamp(vi * 2.4 - f.at * 1.3, 0, 1); if (q <= 0) return;
+      const la = seg(q, 0.55, 1);
+      if (la > 0.003) { ctx.save(); ctx.strokeStyle = hexA(C.fg2, 0.16 * la); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.x, f.y + 8); ctx.lineTo(seen[0], seen[1]); ctx.stroke();
+        ctx.strokeStyle = hexA(C.accent, 0.55 * la); ctx.lineWidth = 2; ctx.setLineDash([8, 22]); ctx.lineDashOffset = TIME * 46 + f.at * 60; ctx.beginPath(); ctx.moveTo(f.x, f.y + 8); ctx.lineTo(seen[0], seen[1]); ctx.stroke(); ctx.restore(); }
       drawFigure(ctx, f.x, f.y, f.s, { p: seg(q, 0, 0.7, linear), flip: f.flip });
     });
-    outWord(ctx, 'visible', (mx + OUT.crowd.x0) / 2 + 6, OUT.words, seg(vi, 0.45, 1, linear));
+    outWord(ctx, 'visible', OUT.words[1][0], OUT.words[1][1], seg(vi, 0.45, 1, linear));
   }
-  // the thumbnail: large in the middle, then small, a thread
-  const r = lerpRect(OUT.thumb, [tx - ts / 2, ty - ts / 2, ts, ts], th), ta = clamp(PS.thumb, 0, 1);
-  ctx.save(); ctx.translate(0, 26 * (1 - smooth(ta))); outThumb(ctx, r, lerp(16, ts * 0.2, th), ta, th); ctx.restore();
+  if (av > 0.003) outWord(ctx, 'available', OUT.words[0][0], OUT.words[0][1], seg(av, 0.35, 1, linear));
+  // the video: the thumbnail, large in the middle; then small, on his card by the line he is at; then down his line
+  // into memory
+  const ta = clamp(PS.thumb, 0, 1), g = smooth(seg(th, 0.22, 0.78, linear)), cw0 = 64, ch0 = 36, atLine = lerp(lerp(lineY(0), lineY(1), seg(th, 0.82, 0.9)), lineY(2), seg(av, 0.06, 0.16));
+  const chip = [chipX - cw0 / 2, atLine - ch0 / 2, cw0, ch0], fly = seg(av, 0.22, 0.7), home = [spot[0] + (spot[2] - 149) / 2, spot[1], 149, spot[3]];
+  let r = lerpRect(OUT.thumb, chip, g), rad = lerp(16, 6, g);
+  if (fly > 0) { const e = smooth(fly), mid = quad([chip[0] + cw0 / 2, chip[1] + ch0 / 2], [kx + kw / 2 + 60, ky + kh + 90], [home[0] + home[2] / 2, home[1] + home[3] / 2], e), w2 = lerp(cw0, home[2], e), h2 = lerp(ch0, home[3], e); r = [mid[0] - w2 / 2, mid[1] - h2 / 2, w2, h2]; }
+  ctx.save(); ctx.translate(0, 26 * (1 - smooth(ta))); outThumb(ctx, r, rad, ta); ctx.restore();
+  if (stored > 0.003) { const fl = seg(av, 0.66, 0.7) * (1 - seg(av, 0.74, 1)); if (fl > 0.003) { ctx.save(); ctx.shadowColor = hexA(C.accent, 0.9 * fl); ctx.shadowBlur = 30 * fl; ctx.lineWidth = 4; ctx.strokeStyle = hexA(C.accent, fl); rr(ctx, spot[0] - 6, spot[1] - 6, spot[2] + 12, spot[3] + 12, 10); ctx.stroke(); ctx.restore(); } }
   ctx.restore();
 }

@@ -5,11 +5,13 @@
 // and atomics to communicate data is written above them) ... (generate 3d animations for both, you can use the
 // radiance cache thing from [his artifact 'GPU atomics as messengers', #radiance], but I don't like the ring buffer
 // thing here)".
-// The two stand side by side under the header, each with its name under it, in his words. The 3D itself is g3.js
-// (three.js, drawn off the stage and put on it here as a picture); where there is no WebGL a frame says so.
+// Then: "for the last examples about ordering. make it generic producer consumer ring buffer thing and on the right
+// show the bvh traversal".
+// The two stand side by side under the header, each with its name under it. The 3D itself is g3.js (three.js, drawn
+// off the stage and put on it here as a picture); where there is no WebGL a frame says so.
 const A3 = {
-  at: [[70, 236, 860, 610], [990, 236, 860, 610]], capY: 892, keys: ['bvh', 'radiance'],
-  names: ['Traversing a BVH via a ring buffer', 'Spatially hashing and caching radiance for path tracing'],
+  at: [[70, 236, 860, 610], [990, 236, 860, 610]], capY: 892, keys: ['ring', 'bvh'],
+  names: ['Producers and consumers on a ring buffer', 'Traversing a BVH via a ring buffer'],
 };
 function g3Restart(key) { if (typeof G3 !== 'undefined' && G3.restart) G3.restart(key); }
 function drawAtomics(ctx) {

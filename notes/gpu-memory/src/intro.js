@@ -493,8 +493,11 @@ const BEATS = [
   // to communicate data is written above them)": the words take the place of the line under "Ordering"; then the code
   // goes and the two animations come in side by side, a press each (atomics.js, g3.js)
   { n: '72', name: 'of particular interest when we use atomics to communicate data', run: () => tw('lineB', 1, 1.3, { ease: linear }) },
-  { n: '72b', name: 'like when traversing a BVH via a ring buffer', run: () => { tw('opsA', 0, 0.45); g3Restart('bvh'); return tw('g3a', 1, 0.9, { delay: 0.35 }); } },
-  { n: '72c', name: 'or spatially hashing and caching the radiance for path tracing', run: () => { g3Restart('radiance'); return tw('g3b', 1, 0.9); } },
+  // 26 Dec, later: "make it generic producer consumer ring buffer thing and on the right show the bvh traversal", with
+  // the words "for example in a producer-consumer setup when some threads produce work for others to consume in a ring
+  // buffer managed by atomics". His text has no words for the BVH: 72c is where it comes in
+  { n: '72b', name: 'a producer-consumer setup: work for others to consume, in a ring buffer managed by atomics', run: () => { tw('opsA', 0, 0.45); g3Restart('ring'); return tw('g3a', 1, 0.9, { delay: 0.35 }); } },
+  { n: '72c', name: 'the BVH traversal, on the right', run: () => { g3Restart('bvh'); return tw('g3b', 1, 0.9); } },
   // "(now aside) I feel like it deserves it's own video so I'll go into it in a later video": the stage goes into a
   // card, where both animations keep running, and the sticky thinks so
   { n: '73', name: 'aside: it deserves its own video', run: () => {
@@ -510,9 +513,9 @@ const BEATS = [
   // "visible" (75c)
   { n: '74', name: 'before I end: the lovely comments on my last video', run: async () => {
     tw('think', 0, 0.3); tw('meA', 0, 0.4); tw('aside', 0, 0.8); await tw('outro', 1, 0.8, { delay: 0.2 }); tw('thumb', 1, 0.8); return tw('cm', 1, 4.2, { ease: linear, delay: 0.5 }); } },
-  { n: '74b', name: 'it truly meant a lot: every morning I would check my comments', run: () => tw('cm', 2, 4.2, { ease: linear }) },
-  { n: '75', name: 'the main satisfaction: unpacking something complex while sharing my story', run: () => { tw('cmA', 0, 0.5); return tw('thr', 1, 1.3, { delay: 0.2 }); } },
-  { n: '75b', name: 'making it available', run: () => tw('avail', 1, 1.4, { ease: linear }) },
+  { n: '74b', name: 'it truly meant a lot: it felt really good', run: () => tw('cm', 2, 4.2, { ease: linear }) },
+  { n: '75', name: 'the main satisfaction: unpacking something complex while sharing my story', run: () => { tw('cmA', 0, 0.5); return tw('thr', 1, 2.6, { ease: linear, delay: 0.2 }); } },
+  { n: '75b', name: 'making it available for everyone to see', run: () => tw('avail', 1, 2.0, { ease: linear }) },
   { n: '75c', name: 'so it is out there and visible to you all', run: () => tw('vis', 1, 2.2, { ease: linear }) },
 ];
 

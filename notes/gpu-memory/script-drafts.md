@@ -981,3 +981,20 @@ also when  something is disabled/greyed out, I want it to have a lock picture on
 ```text
 can't you grab screenshots of the comments and put them here?
 ```
+
+```text
+for the last examples about ordering. make it generic producer consumer ring buffer thing and on the right show the bvh traversal.
+ and changes to text:
+This behaviour is of particular interest in scenarios when we use atomics to communicate data, for example in a producer-consumer setup when some threads produce work for others to consume in a ring buffer managed by atomics
+
+> Before I end this video, I want to say I was surprised by all the lovely comments made on my last video. [74b] It truly meant a lot, and I have to admit It felt really good.
+
+
+> But the main satisfaction came from unpacking something complex while sharing my story, [75b] and making it available for everyone to see, [75c] so it's out there and visible to you all. Thank you all, and see you in the next video.
+the setup here should have my youtube icon not video thumnail. and it should be similar to the threads setup in the video
+```
+
+```text
+> The page is now ready to take real comment screenshots (tried with throwaway test pictures, since removed). Finishing the checks and committing.
+ok let's try again, ask before trying
+```

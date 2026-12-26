@@ -40,7 +40,7 @@ if (missing.length) console.warn('beats with no press in script.md: ' + missing.
 if (extra.length) console.warn('presses in script.md with no beat on the page: ' + extra.join(', '));
 
 const shell = fs.readFileSync(path.join(here, 'src/shell.html'), 'utf8');
-for (const t of ['/*FONTS*/', '/*APP_JS*/', '/*LEGO_DATA*/', '/*THREE_JS*/', '/*PREV_THUMB*/', '/*COMMENT_SHOTS*/']) if (!shell.includes(t)) throw new Error(`shell.html is missing ${t}`);
+for (const t of ['/*FONTS*/', '/*APP_JS*/', '/*LEGO_DATA*/', '/*THREE_JS*/', '/*PREV_THUMB*/', '/*YT_ICON*/', '/*COMMENT_SHOTS*/']) if (!shell.includes(t)) throw new Error(`shell.html is missing ${t}`);
 // The castle: Erfan's model and the LDraw parts it is built from, as they are in his artifact. Parsed when the page starts.
 const lego = `{"castle":${fs.readFileSync(path.join(here, 'lego/castle.json'), 'utf8').trim()},"parts":${fs.readFileSync(path.join(here, 'lego/parts.json'), 'utf8').trim()}}`;
 if (lego.includes('</')) throw new Error('lego data would end its script element');
@@ -52,11 +52,14 @@ if (three.includes('</script')) throw new Error('three.min.js would end its scri
 // The previous video's thumbnail, for the end (src/outro.js): assets/prev-thumb.jpg or .png, if there is one.
 const thumbFile = ['prev-thumb.jpg', 'prev-thumb.png'].map((f) => path.join(here, 'assets', f)).find((f) => fs.existsSync(f));
 const thumb = thumbFile ? `data:image/${thumbFile.endsWith('.png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(thumbFile).toString('base64')}` : '';
+// His YouTube icon, which is his thread there: assets/yt-icon.jpg or .png, if there is one.
+const iconFile = ['yt-icon.jpg', 'yt-icon.png'].map((f) => path.join(here, 'assets', f)).find((f) => fs.existsSync(f));
+const icon = iconFile ? `data:image/${iconFile.endsWith('.png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(iconFile).toString('base64')}` : '';
 // Screenshots of comments for the end: every picture in assets/comments, in the order of their names (Erfan's own
 // screenshots; YouTube does not let this page's builder read them). They come in on the cards in that order.
 const shotDir = path.join(here, 'assets/comments'), mime = { '.png': 'png', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp' };
 const shots = fs.existsSync(shotDir) ? fs.readdirSync(shotDir).filter((f) => mime[path.extname(f).toLowerCase()]).sort().map((f) => `data:image/${mime[path.extname(f).toLowerCase()]};base64,${fs.readFileSync(path.join(shotDir, f)).toString('base64')}`) : [];
 // Function replacements, so a `$&` inside the inlined code is never read as a replacement pattern.
-const out = shell.replace('/*FONTS*/', () => fonts).replace('/*LEGO_DATA*/', () => lego).replace('/*PREV_THUMB*/', () => thumb).replace('/*COMMENT_SHOTS*/', () => JSON.stringify(shots)).replace('/*THREE_JS*/', () => three).replace('/*APP_JS*/', () => app);
+const out = shell.replace('/*FONTS*/', () => fonts).replace('/*LEGO_DATA*/', () => lego).replace('/*PREV_THUMB*/', () => thumb).replace('/*YT_ICON*/', () => icon).replace('/*COMMENT_SHOTS*/', () => JSON.stringify(shots)).replace('/*THREE_JS*/', () => three).replace('/*APP_JS*/', () => app);
 fs.writeFileSync(path.join(here, 'gpu-memory-video.html'), out);
 console.log(`gpu-memory-video.html: ${Math.round(out.length / 1024)} KB, ${beats.length} beats${shots.length ? `, ${shots.length} comment screenshots` : ''}`);
