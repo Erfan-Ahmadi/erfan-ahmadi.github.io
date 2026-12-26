@@ -1,14 +1,16 @@
-// ---------- the two 3D animations of beats 72b and 72c (three.js, drawn off the stage) ----------
+// ---------- the 3D animation of beat 72c: a BVH walked through a ring buffer (three.js, drawn off the stage) ----------
 // Erfan, 26 Dec: "generate 3d animations for both, you can use the radiance cache thing from here [his artifact 'GPU
 // atomics as messengers', #radiance], but I don't like the ring buffer thing here".
 // The kit below (the simulated threads, the clay material, instanced boxes, screen-space lines, the scene with its
 // camera and lights) is taken from that artifact, as it is there, with three changes: the colours are this stage's
 // (mint for the atomics, as the accent is everywhere in this video; a warm clay; the picture has no ground of its own
 // and is laid on the stage), the labels are drawn on the stage, and the page's thread timelines and code heat are left
-// out. Both scenes are new. The BVH one is in place of his page's (sixteen pawns round a ring of 64 slots round a
-// terrain), which is the one he does not like. The other was first that page's hashed radiance cache; then, the same
-// day: "for the last examples about ordering. make it generic producer consumer ring buffer thing and on the right
-// show the bvh traversal".
+// out. The scene is new: it is in place of his page's (sixteen pawns round a ring of 64 slots round a terrain), which
+// is the one he does not like.
+// What stood beside it, in turn: that page's hashed radiance cache; then a producer-consumer ring buffer in 3D ("for
+// the last examples about ordering. make it generic producer consumer ring buffer thing and on the right show the
+// bvh traversal"); and now that ring buffer flat, on the stage itself (atomics.js): "IDK why the ringbuffer is in 3d,
+// it's confusing make it in 2d".
 // G3.draw(ctx, key, rect, alpha) steps a scene by the video's clock, renders it, and puts the picture on the stage
 // in rect; false if there is no WebGL to do it with. G3.restart(key) starts a scene over.
 const G3 = (() => {
@@ -223,65 +225,8 @@ const G3 = (() => {
     start(); return sc;
   }
 
-  /* ================= producers and consumers on a ring buffer (new) ================= */
-  // Erfan, 26 Dec: "make it generic producer consumer ring buffer thing": "a producer-consumer setup when some threads
-  // produce work for others to consume in a ring buffer managed by atomics". The ring of slots in the middle, with a
-  // write mark and a read mark. Two producers on the left (blue): each makes a piece of work at its bench, takes a
-  // ticket at the write mark (an atomic add), carries the piece to that slot and stores it there. Two consumers on the
-  // right (amber): each takes a ticket at the read mark (an atomic add), waits at that slot until a piece is stored in
-  // it, carries it to its bench and works it off. It never ends: both marks go round and round the ring.
-  function makeRing() {
-    const SLOTS = 16, RAD = 1.85, HOME = [[-3.65, -1.05], [-3.65, 1.2], [3.65, -1.05], [3.65, 1.2]], sc = new Scene({ w: 4.55, h: 3.0, az: 0.1, elv: 0.74, look: [0, 0.3, 0.2], reach: 9, lines: 300 }), m = sc.m;
-    const ang = (s) => PI / 2 + 0.6 - ((s + 0.5) / SLOTS) * TAU, ring = (s, r = RAD, y = 0) => [cos(ang(s)) * r, y, -sin(ang(s)) * r];
-    const tiles = new Inst(sc.scene, BOX, SLOTS, { edge: 0.45, foot: 0.2 }), pads = new Inst(sc.scene, BOX, 4, { edge: 0.45, foot: 0.2 }), token = new Inst(sc.scene, CUBE, SLOTS + 12, { edge: 0.5 }), crew = new Inst(sc.scene, CUBE, 4, { edge: 0.35 }), mark = new Inst(sc.scene, WEDGE, 2, { edge: 0 });
-    let q, rd, wr, taken, rdv = 0, wrv = 0;
-    const home = (i, y = 0.27) => [HOME[i][0], y, HOME[i][1]];
-    function start() {
-      m.reset(); sc.zaps = []; q = new Map(); rd = 0; wr = 0; taken = 0; rdv = 0; wrv = 0;
-      for (let i = 0; i < 2; i++) { const h = m.spawn(producer, i, home(i), 0.2 + 0.45 * i); h.col = Q.th[0]; h.make = 0; }
-      for (let i = 2; i < 4; i++) { const h = m.spawn(consumer, i, home(i), 0.9 + 0.5 * (i - 2)); h.col = Q.th[2]; h.work = null; }
-    }
-    function* producer(h) {
-      while (true) {
-        while (wr - taken >= 9) yield 0.1;           // enough is waiting in the ring: let the consumers catch up
-        h.made = m.t; h.make = 1; yield 0.34;        // a piece of work, made at the bench
-        m.op(); const w = wr++; sc.zap(at(h).map((v, i) => v + (i === 1 ? 0.3 : 0)), ring(w + 0.5, RAD - 0.62, 0.2));   // an atomic add on the write count: which slot is its
-        h.carry = true; yield go(h, ring(w, RAD + 0.95, 0.27), 0.46, 0.55);
-        h.make = 0; h.carry = false; q.set(w, { land: m.t + 0.12, from: at(h), t0: m.t }); yield 0.16;   // the piece, stored in the slot
-        yield go(h, home(h.lane), 0.46, 0.5); yield R(0.02, 0.2);
-      }
-    }
-    function* consumer(h) {
-      while (true) {
-        m.op(); const r = rd++; sc.zap(at(h).map((v, i) => v + (i === 1 ? 0.3 : 0)), ring(r + 0.5, RAD + 0.62, 0.2));   // an atomic add on the read count: its ticket
-        yield go(h, ring(r, RAD + 0.95, 0.27), 0.46, 0.55);
-        while (!(q.has(r) && m.t >= q.get(r).land)) yield 0.05;   // waits at that slot for a piece to be stored in it
-        q.delete(r); taken++; h.hold = true; yield go(h, home(h.lane), 0.46, 0.5);
-        h.hold = false; h.work = m.t; yield 0.95; h.work = null; yield R(0.05, 0.3);   // works it off at its bench, which takes a while: work waits in the ring
-      }
-    }
-    sc.reset = start; sc.step = (dt) => m.run(dt);
-    sc.draw = (dt) => {
-      const L = sc.ln, t = m.t, k = 1 - exp(-dt * 9); L.begin(); [tiles, pads, token, crew, mark].forEach((i) => i.begin());
-      for (let s = 0; s < SLOTS; s++) { const p = ring(s); let full = false; q.forEach((it, i) => { if (i % SLOTS === s && t >= it.land) full = true; }); tiles.add(p[0], 0, p[2], 0.6, full ? 0.11 : 0.07, 0.48, mix(Q.clay, Q.atom, full ? 0.55 : 0.12), 0, ang(s)); }
-      HOME.forEach(([x, z], i) => pads.add(x, 0, z, 1.25, 0.06, 1.25, mix(Q.clay, i < 2 ? Q.th[0] : Q.th[2], 0.22)));
-      q.forEach((it, i) => { const u = ease((t - it.t0) / (it.land - it.t0)), e = ring(i, RAD, 0.27); token.add(lerp(it.from[0], e[0], u), lerp(it.from[1] + 0.4, e[1], u), lerp(it.from[2], e[2], u), 0.3, 0.3, 0.3, Q.ink, 0.3, ang(i)); });
-      for (const h of m.th) {
-        const p = at(h); crew.add(p[0], p[1], p[2], 0.5, 0.5, 0.5, h.col, 0.25);
-        if (h.lane < 2 && h.make) { const g = h.carry ? 1 : ease((t - h.made) / 0.4); token.add(p[0], p[1] + 0.25 + 0.17 * g, p[2], 0.3 * g, 0.3 * g, 0.3 * g, Q.ink, 0.3); }   // the piece it is making, then carrying
-        if (h.hold) token.add(p[0], p[1] + 0.42, p[2], 0.3, 0.3, 0.3, Q.ink, 0.3);
-        if (h.work !== null && h.work !== undefined) { const g = 1 - ease((t - h.work) / 0.95); token.add(p[0], p[1] + 0.25 + 0.17 * g, p[2], 0.3 * g, 0.3 * g, 0.3 * g, mix(Q.ink, h.col, 1 - g), 0.3); }   // worked off: it takes the consumer's colour and goes
-      }
-      rdv += (rd - rdv) * k; wrv += (wr - wrv) * k;
-      [[rdv - 0.5, RAD + 0.64, -1], [wrv - 0.5, RAD - 0.62, 1]].forEach(([v, r, s]) => { const p = ring(v, r, 0.02), a = ang(v); mark.add(p[0], p[1], p[2], 0.3, 0.12, 0.36, Q.atom, 0.45, Math.atan2(cos(a) * s, -sin(a) * s)); });
-      sc.drawZaps(); L.end(); [tiles, pads, token, crew, mark].forEach((i) => i.end());
-      sc.tags = []; sc.tag(ring(rdv - 0.5, RAD + 1.3, 0.1), 'read'); sc.tag(ring(wrv - 0.5, RAD - 1.2, 0.1), 'write'); sc.tag([-3.65, 0.2, -2.15], 'producers'); sc.tag([3.65, 0.2, -2.15], 'consumers');
-    };
-    start(); return sc;
-  }
-
   /* ================= the renderer, and the picture on the stage ================= */
-  const make = { ring: makeRing, bvh: makeBvh }, scenes = {}, v3 = new T.Vector3();
+  const make = { bvh: makeBvh }, scenes = {}, v3 = new T.Vector3();
   let gl = null, dead = false, sized = '';
   function ensure() {
     if (gl || dead) return gl;
@@ -298,7 +243,7 @@ const G3 = (() => {
     try {
       theme(); const sc = scene(key), now = TIME, dt = sc.last === null ? 0 : clamp(now - sc.last, 0, 0.05); sc.last = now;
       if (dt > 0) sc.step(dt);
-      sc.sway = reduced ? 0 : (key === 'bvh' ? 0.16 : 0.1) * sin(now * 0.22 + (key === 'bvh' ? 0 : 2)); sc.draw(dt || 0.016);
+      sc.sway = reduced ? 0 : 0.16 * sin(now * 0.22); sc.draw(dt || 0.016);
       const k = clamp(K, 0.5, 2), w = round(r[2]), h = round(r[3]);
       if (sized !== `${w}x${h}@${k}`) { sized = `${w}x${h}@${k}`; gl.setPixelRatio(k); gl.setSize(w, h, false); }
       U.res.value.set(w * k, h * k); U.dpr.value = k * clamp(w / 520, 0.5, 1);

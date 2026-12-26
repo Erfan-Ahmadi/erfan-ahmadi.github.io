@@ -998,3 +998,35 @@ the setup here should have my youtube icon not video thumnail. and it should be 
 > The page is now ready to take real comment screenshots (tried with throwaway test pictures, since removed). Finishing the checks and committing.
 ok let's try again, ask before trying
 ```
+
+```text
+yes let's do the comments thing
+```
+
+```text
+use my claude web?
+```
+
+```text
+Ok I've got my claude web handling that. I'll hand it to you once ready. choose 4-5 wholesome ones, the rest is ok to be .... like they are now.
+
+another edit: IDK why the ringbuffer is in 3d, it's confusing make it in 2d
+```
+
+```text
+here are the comment screenshots https://claude.ai/artifact/KPgRMpUGVRUXqfkeGLnv6h
+```
+
+```text
+I'm going from the start and changing things up ( I decided the chained scan is redundant here, never comes back):
+
+remove chained scan from cold open, instead do the ordering thing on the right and don't make it two cards. remove the people or the conversations  I had and things like that.
+
+Recently at work, we ran into an issue where our translucent object were constantly flickering.
+And the reason was surprising, it had to with how the algorithm interacts with GPU memory, so I thought this is great excuse to make a video. not only about the ideas behind order independant transparency. but also how as a programmer you should think about the GPU memory to write safe, correct GPU programs (this is two bullet points in the aside)
+What you'll learn here doesn't only apply to order independant transparency though. It applies to any algorithm on the GPU in which (zoom into aside and make the memory thing the threads are reading writing to a bit more generic) multiple threads are communicating through memory.
+
+then (back to aside) :
+I'm particularly excited about this one, because it's one of those cases where knowing more about the hardware pays off directly in the programs you write
+(mental model of hardware --> better programs as I speak arrow appears in the same aside)
+```
