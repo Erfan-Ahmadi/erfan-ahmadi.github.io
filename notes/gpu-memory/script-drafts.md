@@ -690,3 +690,11 @@ you're using a lot of claude orange colors, use other colors for that,highlights
 ```text
 or maybe also add a color theme picker or something to choose from
 ```
+
+```text
+let's go with mint
+```
+
+```text
+let's make sure even there is subtle color difference between empty list background and memory and cache background
+```

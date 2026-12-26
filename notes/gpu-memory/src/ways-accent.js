@@ -5,14 +5,16 @@
 // icons, the word that comes into the code card. Each tile draws the same stretch of the caches example (blue stores,
 // pink takes the lock, reads, inserts, stores) with another colour in its place. The six keep clear of the three
 // threads' colours (blue, yellow, pink). On this tab, "Use this colour on the whole page" puts the enlarged tile's
-// colour everywhere until the page is loaded again, so the video can be watched in it; nothing is changed for good
-// until Erfan picks.
+// colour everywhere, so the video can be watched in it.
+// Erfan picked mint ("let's go with mint", 26 Dec): it is the page's accent now (C.accent in engine.js, --accent in
+// shell.html). The tab stays as the record of the choice, and the picker as a way to look at another colour.
 const ACCENTS = [['mint', '#6FD3A3'], ['teal', '#45C4C0'], ['lime', '#C5E063'], ['violet', '#A78BFA'], ['red', '#F2646A'], ['ivory', '#F3EFE6']];
-const ACCENT0 = C.accent, AC = { T: 11, from: 3.0, to: 7.0, key: 'gpu-memory-accent' };
-// "or maybe also add a color theme picker or something to choose from": the picker in the controls row (the orange,
-// the six, and any colour at all), and in the video the C key, which goes through them. The colour takes the
-// orange's place on the stage and in the page round it, and is kept for the next visit where the browser allows.
-const accentAll = () => [['orange', ACCENT0], ...ACCENTS];
+const ACCENT0 = C.accent, ACCENT_WAS = '#F0784F', AC = { T: 11, from: 3.0, to: 7.0, key: 'gpu-memory-accent' };   // ACCENT0: the page's accent (mint); ACCENT_WAS: the orange it had
+// "or maybe also add a color theme picker or something to choose from": the picker in the controls row (the page's
+// own accent first, the other five, the orange it had, and any colour at all), and in the video the C key, which
+// goes through them. The colour takes the accent's place on the stage and in the page round it, and is kept for the
+// next visit where the browser allows; choosing the page's own again forgets it.
+const accentAll = () => [ACCENTS.find(([, col]) => col.toLowerCase() === ACCENT0.toLowerCase()) || ['default', ACCENT0], ...ACCENTS.filter(([, col]) => col.toLowerCase() !== ACCENT0.toLowerCase()), ['orange', ACCENT_WAS]];
 const accentName = () => (accentAll().find(([, col]) => col.toLowerCase() === C.accent.toLowerCase()) || ['custom'])[0];
 function setAccent(col) {
   C.accent = col;
@@ -42,4 +44,4 @@ function drawAccent(ctx, t, i) {
     ctx.restore();
   } finally { C.accent = was; }
 }
-ACCENTS.forEach(([name, col], i) => defWay('w-accent', `${name}  ${col}`, AC.T, (ctx, t) => drawAccent(ctx, t, i)));
+ACCENTS.forEach(([name, col], i) => defWay('w-accent', `${name}  ${col}${col.toLowerCase() === ACCENT0.toLowerCase() ? '  (in the video)' : ''}`, AC.T, (ctx, t) => drawAccent(ctx, t, i)));

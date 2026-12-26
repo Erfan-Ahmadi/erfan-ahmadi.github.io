@@ -29,15 +29,15 @@ const NOTES_BODY = `<header><div class="n-beat"></div><div class="n-count"></div
 <div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; M close</div>`;
 const NOTES_CSS = `html,body{margin:0;background:#1C1B18;color:#EEEAE2;font:400 26px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 32px;background:#1C1B18;border-bottom:1px solid #2E2C27}
-.n-beat b{font-size:42px;color:#F0784F;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
+.n-beat b{font-size:42px;color:#6FD3A3;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
 .n-beat i{display:block;font-style:normal;color:#6F6A60;font-size:15px}
-.n-count{color:#948E82;font-size:20px;font-variant-numeric:tabular-nums}.n-count i{margin-left:12px;font-style:normal;color:#F0784F}.n-count b{margin-left:12px;padding:4px 12px;border-radius:999px;background:#F0784F;color:#1C1B18;font-size:17px;font-weight:600}
+.n-count{color:#948E82;font-size:20px;font-variant-numeric:tabular-nums}.n-count i{margin-left:12px;font-style:normal;color:#6FD3A3}.n-count b{margin-left:12px;padding:4px 12px;border-radius:999px;background:#6FD3A3;color:#1C1B18;font-size:17px;font-weight:600}
 .n-clock{text-align:right;font-variant-numeric:tabular-nums}.n-clock b{font-size:30px;font-weight:500}.n-clock span{display:block;color:#948E82;font-size:15px}
 main{padding:30px 40px 36px;max-width:1150px}
 .past{color:#A59F94}.later{color:#CFC9BD}
-.now{color:#FFFDF9;font-size:34px;background:rgba(240,120,79,.11);border-radius:6px;padding:2px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.now{color:#FFFDF9;font-size:34px;background:rgba(111,211,163,.13);border-radius:6px;padding:2px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .mark{display:inline-block;font-size:15px;line-height:1;padding:5px 9px;margin:0 6px;border-radius:999px;border:1px solid #47443D;color:#948E82;vertical-align:middle;font-variant-numeric:tabular-nums}
-.mark.next{background:#F0784F;border-color:#F0784F;color:#1C1B18;font-weight:600}
+.mark.next{background:#6FD3A3;border-color:#6FD3A3;color:#1C1B18;font-weight:600}
 .note{color:#A59F94;font-style:italic;font-size:21px;margin:0 0 18px}
 footer{margin:0 40px;padding:16px 0 10px;border-top:1px solid #2E2C27;color:#A59F94;font-size:22px;max-width:1150px}footer b{color:#CFC9BD;font-weight:500}
 .n-keys{color:#47443D;font-size:14px;padding:6px 40px 18px}`;

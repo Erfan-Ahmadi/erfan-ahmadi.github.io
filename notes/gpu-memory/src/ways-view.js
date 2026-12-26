@@ -24,7 +24,7 @@ function vwBytes(ctx, r, bytes, a, lit = 0, ea = 1) {
   if (a <= 0.003) return;
   const n = bytes.length, c = r[2] / n, px = Math.min(c * 0.46, r[3] * 0.44), fresh = bytes === VW.now ? VW.fresh : [];
   for (let i = 0; i < n; i++) {
-    ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
+    ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
     wText(ctx, bytes[i], r[0] + (i + 0.5) * c, r[1] + r[3] / 2 + 1, { px, family: MONO, weight: fresh.includes(i) ? 700 : 500, color: fresh.includes(i) ? C.accent : C.fg2, a: a * ea, align: 'center' });
   }
   ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }

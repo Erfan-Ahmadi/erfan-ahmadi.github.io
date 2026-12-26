@@ -41,11 +41,15 @@ function clCard(ctx, cx, top, s, b, a) {
 // and dark on an entry (as the lists in the image's pixels do), so a list with nothing in it still reads as a list:
 // three numbered slots in its frame. Where there is no list at all there are only the cache's or memory's own cells,
 // fainter and with nothing in them (clGrid).
+// A slot of a list has a ground of its own, a little of the accent in it, so that even an empty list does not have the
+// ground of the cache's or memory's cells round it ("let's make sure even there is subtle color difference between
+// empty list background and memory and cache background", Erfan, 26 Dec). lit: more of the accent.
+const clSlotFill = (lit, a) => mixHex(C.bg, C.accent, 0.1 + 0.2 * lit, a);
 function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
   const c = r[2] / 3, px = c * 0.5, cy = r[1] + r[3] / 2;
   for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
+    ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
     wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' });
   }
   entries.forEach((e, i) => {

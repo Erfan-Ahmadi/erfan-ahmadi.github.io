@@ -13,7 +13,7 @@
    animation's buttons and settings; the notes panel (when a second window can't open) under it all. */
 :root {
   color-scheme: dark;
-  --bg: #141311; --raise: #1C1B18; --line: #2E2C27; --line2: #47443D; --fg: #EEEAE2; --fg2: #C8C2B6; --muted: #948E82; --accent: #F0784F;
+  --bg: #141311; --raise: #1C1B18; --line: #2E2C27; --line2: #47443D; --fg: #EEEAE2; --fg2: #C8C2B6; --muted: #948E82; --accent: #6FD3A3;
   --sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
@@ -127,7 +127,7 @@ body.clean #stage, body.presenting #stage { border: 0; border-radius: 0; }
 #notesPanel main p { margin: 0; }
 #notesPanel .past { color: #A59F94; }
 #notesPanel .later { color: #CFC9BD; }
-#notesPanel .now { color: #FFFDF9; font-size: 21px; background: rgba(240, 120, 79, .11); border-radius: 5px; padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#notesPanel .now { color: #FFFDF9; font-size: 21px; background: rgba(111, 211, 163, .13); border-radius: 5px; padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 #notesPanel .mark { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 7px; margin: 0 5px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); vertical-align: middle; }
 #notesPanel .mark.next { background: var(--accent); border-color: var(--accent); color: var(--raise); font-weight: 600; }
 #notesPanel .note { color: #A59F94; font-style: italic; font-size: 14px; margin: 0 0 8px; }
@@ -1096,7 +1096,7 @@ const W = 1920, H = 1080;
 
 const C = {
   bg: '#141311', paper: '#1C1B18', panel: '#191815', fg: '#EEEAE2', fg2: '#C8C2B6', muted: '#948E82', dim: '#6E675F',
-  line: '#2E2C27', line2: '#47443D', accent: '#F0784F',
+  line: '#2E2C27', line2: '#47443D', accent: '#6FD3A3',   // mint: Erfan's pick (26 Dec) of the six on bench tab 20, in place of the orange (#F0784F) the page had
   blue: '#74A6EA', amber: '#EDB24E', green: '#6FC08E', pink: '#D67FCC', teal: '#52C3C1', red: '#EE7F94', lav: '#A396EA',
 };
 function hexRgb(h) { h = String(h).replace('#', ''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -3108,11 +3108,15 @@ function clCard(ctx, cx, top, s, b, a) {
 // and dark on an entry (as the lists in the image's pixels do), so a list with nothing in it still reads as a list:
 // three numbered slots in its frame. Where there is no list at all there are only the cache's or memory's own cells,
 // fainter and with nothing in them (clGrid).
+// A slot of a list has a ground of its own, a little of the accent in it, so that even an empty list does not have the
+// ground of the cache's or memory's cells round it ("let's make sure even there is subtle color difference between
+// empty list background and memory and cache background", Erfan, 26 Dec). lit: more of the accent.
+const clSlotFill = (lit, a) => mixHex(C.bg, C.accent, 0.1 + 0.2 * lit, a);
 function clList(ctx, r, a, entries = [], { lit = 0, ea = 1 } = {}) {
   if (a <= 0.003) return;
   const c = r[2] / 3, px = c * 0.5, cy = r[1] + r[3] / 2;
   for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
+    ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
     wText(ctx, String(i), r[0] + (i + 0.5) * c, cy + 1, { px, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' });
   }
   entries.forEach((e, i) => {
@@ -3380,7 +3384,7 @@ function vwBytes(ctx, r, bytes, a, lit = 0, ea = 1) {
   if (a <= 0.003) return;
   const n = bytes.length, c = r[2] / n, px = Math.min(c * 0.46, r[3] * 0.44), fresh = bytes === VW.now ? VW.fresh : [];
   for (let i = 0; i < n; i++) {
-    ctx.fillStyle = mixHex(C.bg, C.accent, 0.2 * lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
+    ctx.fillStyle = clSlotFill(lit, a); ctx.fillRect(r[0] + i * c, r[1], c, r[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(r[0] + i * c, r[1], c, r[3]);
     wText(ctx, bytes[i], r[0] + (i + 0.5) * c, r[1] + r[3] / 2 + 1, { px, family: MONO, weight: fresh.includes(i) ? 700 : 500, color: fresh.includes(i) ? C.accent : C.fg2, a: a * ea, align: 'center' });
   }
   ctx.save(); if (lit > 0.01) { ctx.shadowColor = hexA(C.accent, 0.9 * lit * a); ctx.shadowBlur = 22 * lit; }
@@ -3479,14 +3483,16 @@ defWay('w-view', 'only the two views, and whether they agree (in the video)', VW
 // icons, the word that comes into the code card. Each tile draws the same stretch of the caches example (blue stores,
 // pink takes the lock, reads, inserts, stores) with another colour in its place. The six keep clear of the three
 // threads' colours (blue, yellow, pink). On this tab, "Use this colour on the whole page" puts the enlarged tile's
-// colour everywhere until the page is loaded again, so the video can be watched in it; nothing is changed for good
-// until Erfan picks.
+// colour everywhere, so the video can be watched in it.
+// Erfan picked mint ("let's go with mint", 26 Dec): it is the page's accent now (C.accent in engine.js, --accent in
+// shell.html). The tab stays as the record of the choice, and the picker as a way to look at another colour.
 const ACCENTS = [['mint', '#6FD3A3'], ['teal', '#45C4C0'], ['lime', '#C5E063'], ['violet', '#A78BFA'], ['red', '#F2646A'], ['ivory', '#F3EFE6']];
-const ACCENT0 = C.accent, AC = { T: 11, from: 3.0, to: 7.0, key: 'gpu-memory-accent' };
-// "or maybe also add a color theme picker or something to choose from": the picker in the controls row (the orange,
-// the six, and any colour at all), and in the video the C key, which goes through them. The colour takes the
-// orange's place on the stage and in the page round it, and is kept for the next visit where the browser allows.
-const accentAll = () => [['orange', ACCENT0], ...ACCENTS];
+const ACCENT0 = C.accent, ACCENT_WAS = '#F0784F', AC = { T: 11, from: 3.0, to: 7.0, key: 'gpu-memory-accent' };   // ACCENT0: the page's accent (mint); ACCENT_WAS: the orange it had
+// "or maybe also add a color theme picker or something to choose from": the picker in the controls row (the page's
+// own accent first, the other five, the orange it had, and any colour at all), and in the video the C key, which
+// goes through them. The colour takes the accent's place on the stage and in the page round it, and is kept for the
+// next visit where the browser allows; choosing the page's own again forgets it.
+const accentAll = () => [ACCENTS.find(([, col]) => col.toLowerCase() === ACCENT0.toLowerCase()) || ['default', ACCENT0], ...ACCENTS.filter(([, col]) => col.toLowerCase() !== ACCENT0.toLowerCase()), ['orange', ACCENT_WAS]];
 const accentName = () => (accentAll().find(([, col]) => col.toLowerCase() === C.accent.toLowerCase()) || ['custom'])[0];
 function setAccent(col) {
   C.accent = col;
@@ -3516,7 +3522,7 @@ function drawAccent(ctx, t, i) {
     ctx.restore();
   } finally { C.accent = was; }
 }
-ACCENTS.forEach(([name, col], i) => defWay('w-accent', `${name}  ${col}`, AC.T, (ctx, t) => drawAccent(ctx, t, i)));
+ACCENTS.forEach(([name, col], i) => defWay('w-accent', `${name}  ${col}${col.toLowerCase() === ACCENT0.toLowerCase() ? '  (in the video)' : ''}`, AC.T, (ctx, t) => drawAccent(ctx, t, i)));
 
 // ---------- the parts of the transparency section, in the order of the flow; and, last in each, what was built before ----------
 const WAY_PARTS = [['w-order', 'Why order matters'], ['w-pixel', 'Order per pixel'], ['w-buffer', 'An array per pixel'], ['w-threads', 'Fragments are threads'], ['w-race', 'Race and lock']];
@@ -4087,7 +4093,7 @@ function thDraw(ctx, q) {
       // it goes down into the row, and as it gets there it pushes whatever stands in its place one slot along
       const fly = smooth(seg(p, 1.46, 1.68, linear)), drop = seg(p, 1.68, 1.96, linear), push = backOut(clamp((drop - 0.42) / 0.58, 0, 1));   // the push starts when the two touch
       const entry = (e, cxy, w2, h2, n = null) => { rr(ctx, cxy[0] - w2 / 2, cxy[1] - h2 / 2, w2, h2, Math.min(12, h2 * 0.24)); ctx.fillStyle = hexA(bandCol(e), a); ctx.fill(); if (X && n != null) wText(ctx, String(n), cxy[0], cxy[1] + 1, { px: cell * 0.5, family: MONO, weight: 600, color: C.bg, a: 0.5 * a, align: 'center' }); };   // n: the slot it is at rest in (the lists of the caches picture carry their slots' numbers)
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); if (X) wText(ctx, String(i), rect[0] + (i + 0.5) * cell, mid + 1, { px: cell * 0.5, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' }); }
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = X ? clSlotFill(0, a) : hexA(C.panel, a); ctx.fillRect(rect[0] + i * cell, rect[1], cell, rect[3]); ctx.lineWidth = 2; ctx.strokeStyle = hexA(C.fg2, 0.9 * a); ctx.strokeRect(rect[0] + i * cell, rect[1], cell, rect[3]); if (X) wText(ctx, String(i), rect[0] + (i + 0.5) * cell, mid + 1, { px: cell * 0.5, family: MONO, color: C.muted, a: 0.6 * a, align: 'center' }); }
       if (X && away > 0.003) { ctx.lineWidth = 3; ctx.strokeStyle = hexA(C.accent, a * away); rr(ctx, rect[0] - 4, rect[1] - 4, rect[2] + 8, rect[3] + 8, 7); ctx.stroke(); }   // in the example it is the list, frame and all, until it is small by the thread's line
       snap.forEach((e, n) => entry(e, [rect[0] + (lerp(n, after.indexOf(e), push) + 0.5) * cell, mid], cell * 0.72, rect[3] * 0.66, push <= 0.001 ? n : push >= 0.999 ? after.indexOf(e) : null));   // what it read: pushed along where the new one comes in before it
       if (fly > 0.003) {
@@ -4125,7 +4131,7 @@ function thDraw(ctx, q) {
 // accent, and what stands after it on its line is pushed along to make room for it.
 const CODE = {
   px: 30, pitch: 58, pad: [46, 38], tag: 44, w: 1336,
-  col: () => ({ attr: C.dim, type: C.teal, id: C.fg, num: C.lav, punct: C.muted, op: C.teal }),
+  col: () => ({ attr: C.dim, type: C.blue, id: C.fg, num: C.lav, punct: C.muted, op: C.blue }),   // types and opcodes in blue: what comes in is in the accent (mint), and has to stand apart from them
   hlsl: [
     [['[[vk::binding(', 'attr'], ['0', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWTexture2D', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' tex', 'id'], [';', 'punct']],
     [['[[vk::binding(', 'attr'], ['1', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWStructuredBuffer', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' buf', 'id'], [';', 'punct']],
@@ -5614,7 +5620,7 @@ defWaysScene('w-accent', 'Accent colour');
 // on that tab: put the enlarged tile's colour in place of the orange everywhere, to watch the video in it; and back
 scenes['w-accent'].actions.push(
   { id: 'use', label: 'Use this colour on the whole page', run: (st) => { if (st.way !== 'all') setAccent(ACCENTS[+st.way][1]); } },
-  { id: 'orange', label: 'Back to the orange', run: () => setAccent(ACCENT0) });
+  { id: 'own', label: 'Back to the page\u2019s own (mint)', run: () => setAccent(ACCENT0) });
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame
@@ -5801,15 +5807,15 @@ const NOTES_BODY = `<header><div class="n-beat"></div><div class="n-count"></div
 <div class="n-keys">→ ← step &nbsp;·&nbsp; Space pause &nbsp;·&nbsp; T reset the time &nbsp;·&nbsp; Q fast drawing &nbsp;·&nbsp; Esc leave the video &nbsp;·&nbsp; M close</div>`;
 const NOTES_CSS = `html,body{margin:0;background:#1C1B18;color:#EEEAE2;font:400 26px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 32px;background:#1C1B18;border-bottom:1px solid #2E2C27}
-.n-beat b{font-size:42px;color:#F0784F;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
+.n-beat b{font-size:42px;color:#6FD3A3;margin-right:14px;font-variant-numeric:tabular-nums}.n-beat span{color:#DCD7CC;font-size:22px}
 .n-beat i{display:block;font-style:normal;color:#6F6A60;font-size:15px}
-.n-count{color:#948E82;font-size:20px;font-variant-numeric:tabular-nums}.n-count i{margin-left:12px;font-style:normal;color:#F0784F}.n-count b{margin-left:12px;padding:4px 12px;border-radius:999px;background:#F0784F;color:#1C1B18;font-size:17px;font-weight:600}
+.n-count{color:#948E82;font-size:20px;font-variant-numeric:tabular-nums}.n-count i{margin-left:12px;font-style:normal;color:#6FD3A3}.n-count b{margin-left:12px;padding:4px 12px;border-radius:999px;background:#6FD3A3;color:#1C1B18;font-size:17px;font-weight:600}
 .n-clock{text-align:right;font-variant-numeric:tabular-nums}.n-clock b{font-size:30px;font-weight:500}.n-clock span{display:block;color:#948E82;font-size:15px}
 main{padding:30px 40px 36px;max-width:1150px}
 .past{color:#A59F94}.later{color:#CFC9BD}
-.now{color:#FFFDF9;font-size:34px;background:rgba(240,120,79,.11);border-radius:6px;padding:2px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.now{color:#FFFDF9;font-size:34px;background:rgba(111,211,163,.13);border-radius:6px;padding:2px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .mark{display:inline-block;font-size:15px;line-height:1;padding:5px 9px;margin:0 6px;border-radius:999px;border:1px solid #47443D;color:#948E82;vertical-align:middle;font-variant-numeric:tabular-nums}
-.mark.next{background:#F0784F;border-color:#F0784F;color:#1C1B18;font-weight:600}
+.mark.next{background:#6FD3A3;border-color:#6FD3A3;color:#1C1B18;font-weight:600}
 .note{color:#A59F94;font-style:italic;font-size:21px;margin:0 0 18px}
 footer{margin:0 40px;padding:16px 0 10px;border-top:1px solid #2E2C27;color:#A59F94;font-size:22px;max-width:1150px}footer b{color:#CFC9BD;font-weight:500}
 .n-keys{color:#47443D;font-size:14px;padding:6px 40px 18px}`;

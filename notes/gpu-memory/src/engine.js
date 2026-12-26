@@ -13,7 +13,7 @@ const W = 1920, H = 1080;
 
 const C = {
   bg: '#141311', paper: '#1C1B18', panel: '#191815', fg: '#EEEAE2', fg2: '#C8C2B6', muted: '#948E82', dim: '#6E675F',
-  line: '#2E2C27', line2: '#47443D', accent: '#F0784F',
+  line: '#2E2C27', line2: '#47443D', accent: '#6FD3A3',   // mint: Erfan's pick (26 Dec) of the six on bench tab 20, in place of the orange (#F0784F) the page had
   blue: '#74A6EA', amber: '#EDB24E', green: '#6FC08E', pink: '#D67FCC', teal: '#52C3C1', red: '#EE7F94', lav: '#A396EA',
 };
 function hexRgb(h) { h = String(h).replace('#', ''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }

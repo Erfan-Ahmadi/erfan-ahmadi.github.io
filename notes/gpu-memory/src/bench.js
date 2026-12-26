@@ -242,7 +242,7 @@ defWaysScene('w-accent', 'Accent colour');
 // on that tab: put the enlarged tile's colour in place of the orange everywhere, to watch the video in it; and back
 scenes['w-accent'].actions.push(
   { id: 'use', label: 'Use this colour on the whole page', run: (st) => { if (st.way !== 'all') setAccent(ACCENTS[+st.way][1]); } },
-  { id: 'orange', label: 'Back to the orange', run: () => setAccent(ACCENT0) });
+  { id: 'own', label: 'Back to the page\u2019s own (mint)', run: () => setAccent(ACCENT0) });
 
 // ---- the controls under the stage ----
 const live = [];   // small callbacks that keep the controls in step with the scene, run every frame

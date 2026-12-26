@@ -11,7 +11,7 @@
 // accent, and what stands after it on its line is pushed along to make room for it.
 const CODE = {
   px: 30, pitch: 58, pad: [46, 38], tag: 44, w: 1336,
-  col: () => ({ attr: C.dim, type: C.teal, id: C.fg, num: C.lav, punct: C.muted, op: C.teal }),
+  col: () => ({ attr: C.dim, type: C.blue, id: C.fg, num: C.lav, punct: C.muted, op: C.blue }),   // types and opcodes in blue: what comes in is in the accent (mint), and has to stand apart from them
   hlsl: [
     [['[[vk::binding(', 'attr'], ['0', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWTexture2D', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' tex', 'id'], [';', 'punct']],
     [['[[vk::binding(', 'attr'], ['1', 'num'], [', ', 'attr'], ['0', 'num'], [')]] ', 'attr'], ['globallycoherent ', 'add'], ['RWStructuredBuffer', 'type'], ['<', 'punct'], ['uint', 'type'], ['>', 'punct'], [' buf', 'id'], [';', 'punct']],
