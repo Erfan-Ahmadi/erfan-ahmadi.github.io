@@ -74,6 +74,7 @@ function presKey(e) {
   else if (k === 'q' || k === 'Q') { FAST = !FAST; fitCanvas(); }
   else if (k === 'm' || k === 'M' || k === 'n' || k === 'N') notesToggle();   // the presenter view with the transcript (notes.js); M as Erfan knows it, N as the volumetrics page has it
   else if (k === 'i' || k === 'I') PRES.hud = !PRES.hud;
+  else if (k === 'c' || k === 'C') accentNext(e.shiftKey ? -1 : 1);   // the accent colour: the next of the ones to choose from (Shift: the one before)
   else if ((k === 't' || k === 'T') && notesOpen()) notesResetTimer();
   else return;
   e.preventDefault();
@@ -108,9 +109,9 @@ function hudTick() {
   const el = $('hud'), on = PRES.on && PRES.hud && !RENDER.on && PRES.beat >= 0;
   if (el.hidden === on) el.hidden = !on;
   if (!on) return;
-  const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}`;
+  const b = BEATS[PRES.beat], g = notesGroupOf(PRES.beat), acc = C.accent === ACCENT0 ? '' : ` · accent: ${accentName()} ${C.accent}`, sig = `${PRES.beat}|${Math.floor((TIME - PRES.at) * 10)}|${PRES.paused}|${acc}`;
   if (sig === hudSig) return; hudSig = sig;
-  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}</span>`;
+  el.innerHTML = `<b>${b.n}</b><span>${PRES.beat + 1} / ${BEATS.length}</span><span>${notesText(b.name)}</span><span>${notesText(g ? g.part : '')}</span><span>+${(TIME - PRES.at).toFixed(1)} s${PRES.paused ? ' · paused' : ''}${acc}</span>`;
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
@@ -162,6 +163,7 @@ async function boot() {
   // the castle: its device and model are made ready while the page goes on; until then, and where there is no WebGPU, what would show it says so
   try { LEGO.init(JSON.parse($('legoData').textContent)); } catch (err) { console.error(err); }
   benchInit();
+  accentInit();
   const h0 = location.hash.slice(1);
   setScene(h0, /^present(-|$)/i.test(h0));   // an address that asks for the video keeps its hash until fromHash has read it
   addEventListener('keydown', onKey);

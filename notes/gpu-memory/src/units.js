@@ -1,7 +1,7 @@
 // ---------- the GPU as one unit, the CPU, and what is between them (script beat 61; bench tab 19) ----------
 // Erfan, 26 Dec: "the whole gpu setup shrinks and becomes a single unit of GPU with the gpu memory in it, the cpu and
 // pcie come from the left side". A unit is a box with its name and a row of cores in it; the GPU also has GPU
-// memory in it, a row of cells with the list among them. Nothing here says RAM or VRAM: for what comes next it is
+// memory in it, a row of cells. Nothing here says RAM or VRAM: for what comes next it is
 // "simply address spaces and not where things are resident".
 const UN = { gpu: [1020, 330, 600, 390], cpu: [300, 385, 380, 280], y: 525, s: 0.38 };
 function unBox(ctx, r, name, a, fill = C.paper) {
@@ -60,7 +60,7 @@ function unLink(ctx, x0, x1, y, a, time, grow = 1) {
 function drawUnits(ctx, u, time, v = 0, vt = 0) {
   if (u <= 0.003) return;
   const g = UN.gpu, c0 = UN.cpu, sv = smooth(clamp(v, 0, 1)), c = lerpRect(c0, [c0[0], g[1], c0[2], g[3]], sv), inA = seg(u, 0.58, 0.92), py = g[1] + 292;
-  unGPU(ctx, g, inA, { a: 1, list: CL.all }, 1 - seg(v, 0, 0.5));
+  unGPU(ctx, g, inA, 0, 1 - seg(v, 0, 0.5));   // its memory is plain cells here: at this size it is no longer about the one list
   rr(ctx, g[0], g[1], g[2], g[3], 26); ctx.lineWidth = 2.5; ctx.strokeStyle = hexA(C.fg2, 0.7 * seg(u, 0.22, 0.5) * (1 - inA)); ctx.stroke();   // first only its outline, round the picture as that gets small; the box itself takes over from it
   const slide = 1 - smooth(seg(u, 0.5, 0.9, linear));
   ctx.save(); ctx.translate(-(c[0] + c[2] + 40) * slide, 0); unCPU(ctx, c, seg(u, 0.5, 0.62), 1 - seg(v, 0, 0.5)); ctx.restore();   // its second row of cores makes room for its view
@@ -68,6 +68,6 @@ function drawUnits(ctx, u, time, v = 0, vt = 0) {
   if (v <= 0.003) return;
   const t = vt % VW.T, S = vwNow(t), a = seg(v, 0.45, 1), ea = wFade(t, VW.T, 0.5, 0.6), stale = S.wrote * (1 - S.got) * ea, xc = c[0] + c[2] / 2, xg = g[0] + g[2] / 2;   // ea: the lists empty for a moment where the story starts over
   vwPanel(ctx, xc, py, 'CPU\u2019s view', S.cpu, a, S.cpuLit, 0, ea); vwPanel(ctx, xg, py, 'GPU\u2019s view', S.gpu, a, S.gpuLit, stale, ea);
-  if (S.carry > 0 && S.carry < 1) { const k = smooth(S.carry); vwList(ctx, lerp(xc, xg, k), py + 21 - 170 * Math.sin(Math.PI * k), VW.now, a * Math.sin(Math.PI * S.carry) ** 0.5, 0, 0.84); }
+  if (S.carry > 0 && S.carry < 1) { const k = smooth(S.carry); vwData(ctx, lerp(xc, xg, k), py + 21 - 170 * Math.sin(Math.PI * k), VW.now, a * Math.sin(Math.PI * S.carry) ** 0.5, 0, 0.84); }
   else vwSign(ctx, (c[0] + c[2] + g[0]) / 2, UN.y - 96, S.agree, a * ea, 64);
 }

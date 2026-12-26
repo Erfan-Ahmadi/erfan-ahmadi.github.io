@@ -69,7 +69,8 @@ The scenes follow `outline.md`, whose sections are the letters in the last colum
 | 16 | Numbers in the lists | A compare tab like the first five, at the end so the others keep their numbers: four designs for writing 0, 1, 2 in the lists' slots, on the color arrays as the video has them while blue, yellow and pink go in. **A** faint in the slots, an entry covers its number. **B** in the slots, and on the entries too. **C** small, under the slots. **D** only in the lists that hold something. Click a tile or press its letter to see one at full size. Erfan picked **B**, and the video uses it (`idx` in `tqDraw`). | the design | flow 4 |
 | 17 | The lock | A compare tab: four ways to show the lock, on the three threads' cards over GPU memory as the video has them, while blue, pink and yellow go through one at a time (`src/ways-lock.js`, drawn by `thDraw` with `run.style`). **A** a padlock on every thread, which opens for the one whose turn it is (Erfan's idea). **B** a padlock on every way into memory. **C** one padlock on the list, shut in the colour of the thread that holds it. **D** one key, handed from card to card. Erfan's verdict: C reads well but looks as if memory were locked, A is not how locks work, and the lock should sit in the threads, not in memory (so not B, and not the key). He kept the video's own: the two icons after the lock's two lines. |
 | 18 | Cache layout | A compare tab: four layouts for the threads, the L1 caches, the L2 cache and GPU memory (`src/ways-cache.js`), after a look at how NVIDIA draws an SM (its cores over its L1 cache in one box, the SMs over one shared L2 cache). In all four the caches are strips of cells wider than the list, and what is on one SM has a frame round it (blue and pink on one, yellow on another; the SM is not named). **A** NVIDIA's floor plan: each SM a box with its threads on top and its L1 cache a bar along its bottom, over the L2 cache, over memory. **B** the tree the video has, with a frame round each SM. **C** boxes in boxes: what is inside a box shares its cache. **D** the cores in their SM, the code above them. Erfan picked **A**, and the video uses it. He asked for the grids inside the caches to be the same size and in the same place in every one, not representative of a GPU: every cache has the same strip of five cells under its name, in the middle of its bar. On 25 Dec he changed A: no L2 cache, pink and yellow on one L1 cache and blue on its own, many more cells in memory, the list and its copies in their colours. A on the bench is that picture; B, C and D are as they were shown (with the L2 cache, blue and pink together), now with the colours and a longer strip in memory. |
-| 19 | CPU and GPU views | A compare tab: four setups for "the CPU's view of something and the GPU's view of something" without saying RAM or VRAM, since it is "simply address spaces and not where things are resident" (`src/ways-view.js`). The same small story in each: the views agree, the CPU writes, the GPU's view is the old one (they do not agree), the write is carried over, they agree again. **A** two windows onto one thing that is in neither. **B** two address spaces, each a long row of addresses; the same thing is in both, at an address of its own in each. **C** each looks at the thing (an eye, a cone); what it sees shows in its own box. **D** only the two views, one in each box, and whether they agree. Erfan picked **D**, "where the view is inside them": the video uses it at beat 61b (`drawUnits` in `units.js`, with this tab's `vwNow`, `vwPanel` and `vwSign`). |
+| 19 | CPU and GPU views | A compare tab: four setups for "the CPU's view of something and the GPU's view of something" without saying RAM or VRAM, since it is "simply address spaces and not where things are resident" (`src/ways-view.js`). The same small story in each: the views agree, the CPU writes, the GPU's view is the old one (they do not agree), the write is carried over, they agree again. **A** two windows onto one thing that is in neither. **B** two address spaces, each a long row of addresses; the same thing is in both, at an address of its own in each. **C** each looks at the thing (an eye, a cone); what it sees shows in its own box. **D** only the two views, one in each box, and whether they agree. Erfan picked **D**, "where the view is inside them": the video uses it at beat 61b (`drawUnits` in `units.js`, with this tab's `vwNow`, `vwPanel` and `vwSign`). The data in all four is generic, a run of four bytes in hex of which the write changes two ("in the cpu gpu data don't do the color array thing it doesn't make sense"). |
+| 20 | Accent colour | A compare tab: six colours to take the place of the orange (`C.accent`: the frame round a list, what lights up, the lock's two lines and icons, the word that comes into the code card), each on the same stretch of the caches example (`src/ways-accent.js`): mint, teal, lime, violet, red, ivory. With a tile enlarged, "Use this colour on the whole page" puts it everywhere, so the video can be watched in it; "Back to the orange" undoes that. The same choice is in the controls row on every tab (see "The accent colour" below). The page's own default stays the orange until Erfan picks. |
 
 The scenes with caches are a model, not a diagram of any one GPU.
 
@@ -77,7 +78,7 @@ Every scene loops. Its clock and length are under the stage.
 
 | Key | On the bench |
 |---|---|
-| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 19. |
+| <kbd>1</kbd>–<kbd>9</kbd>, <kbd>[</kbd> <kbd>]</kbd> | Pick a tab. Two digits typed quickly pick tabs 10 to 20. |
 | <kbd>A</kbd>–<kbd>E</kbd> | In a tab of ways: that way alone; the same letter again, all of them. |
 | <kbd>Space</kbd> | Pause; again to go on. |
 | <kbd>R</kbd> | Start the scene's loop again. |
@@ -87,7 +88,7 @@ Every scene loops. Its clock and length are under the stage.
 | <kbd>H</kbd> | Nothing but the stage, to record a scene; <kbd>H</kbd>, <kbd>Esc</kbd> or the corner button brings the rest back. |
 | <kbd>F</kbd> | Full screen. |
 
-`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle`, `#lego`, `#w-index`, `#w-lock`, `#w-cache` and `#w-view` at the end of the address open that tab.
+`#w-order`, `#w-pixel`, `#w-buffer`, `#w-threads`, `#w-race`, `#blend`, `#oit`, `#flicker`, `#half`, `#memory`, `#coherency`, `#scan`, `#quads`, `#castle`, `#lego`, `#w-index`, `#w-lock`, `#w-cache`, `#w-view` and `#w-accent` at the end of the address open that tab.
 
 ## The castle
 
@@ -135,6 +136,10 @@ node render.mjs --html ../../gpu-memory/gpu-memory-video.html --timeline out/tim
 ```
 
 The page has been stepped frame by frame through these hooks, at 1920 × 1080. Each frame waits for the castle's picture to come back from the GPU before it is taken. Neither tool has been run on it yet: there is no recording to align, and the machine that renders needs WebGPU.
+
+## The accent colour
+
+The orange (`C.accent` on the stage, `--accent` in the page round it) can be swapped while looking: the controls row has an "Accent" picker with the orange, the six colours of bench tab 20 and a field for any other colour, and in the video <kbd>C</kbd> goes to the next of them (<kbd>Shift</kbd>+<kbd>C</kbd> to the one before; the heads-up line names it). The choice is kept for the next visit where the browser allows it (`localStorage`), and choosing the orange forgets it. It is a tool for choosing: once Erfan has picked, the colour goes into `engine.js` and `shell.html` as the default. The presenter view's window keeps its own orange.
 
 ## Not built yet
 

@@ -678,3 +678,15 @@ in 49b make sure the copies are both done at the same time and doesn't have to f
 the color arrays in the caches everywhere should have the, 0, 1, 2 on them and something that communicates it's an empty list vs the memory or cache is empty
 in 61b use the D version where the view is inside them
 ```
+
+```text
+in the cpu gpu data don't do the color array thing it doesn't make sense. instead make a generic data
+```
+
+```text
+you're using a lot of claude orange colors, use other colors for that,highlights and the pixel interlock stuff and anything else. give me 6 different colors to choose from
+```
+
+```text
+or maybe also add a color theme picker or something to choose from
+```
