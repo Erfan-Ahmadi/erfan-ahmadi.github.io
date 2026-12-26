@@ -189,7 +189,7 @@ Where this part is going (Erfan, 26 Dec): a view with two vertical cards, on the
 > In our case we were working with raw GPU pointers, so there was no declaration to put that keyword on. [68b] We had to do a little SPIR-V black magic instead, and mark every load and every store ourselves.
 
 **69.** [Green checkmark animation, being checked next to the titles. Make the castle not flicker as soon as the second checkmark hits, and then start the camera to orbit it; also use less opacity value so transparency is more visible. Built: the code goes, the cards step apart, and the castle stands between them as the page's MLAB without an interlock draws it (it flickers on a GPU that runs its fragments together), its pieces more see-through than before. A green check is drawn by "Ordering", then by "Coherency"; as the second is done the flickering stops, both checks answer with a small pop, and a moment later the camera starts to go round the castle. The page has no interlock to draw the real fix with, so the steady castle is ordinary blending, sorted for the view it is seen from.]
-> Now we have both ordering, and coherency. The flickering is gone, and the castle finally holds still.
+> Now we have both ordering, and coherency. The flickering is gone, and the castle finally holds still. No more disco castle.
 Note: beats 63 to 69 are Claude's suggested version of 26 Dec as Erfan edited it ("Edited your suggestion a bit"); his own first text for this part is in the drafts. His edit has no marker at "Pink gets the old list" or at "The other half is coherency". The presses 63d and 65b are kept there, since each is where something changes (pink reads; coherency comes back into focus). To check.
 
 ## Not in the script: the flow
@@ -222,7 +222,7 @@ The video's outline, from Erfan's outlines. Reorder, cut or add lines here; noth
    - What we want is the opposite, and it has a name: coherency: every reader gets the latest write. (the title above, the threads working coherently, the line under the title; beats 64, 64b)
    - The lock was only half of the story: it gave us ordering, it decides whose turn it is (focus on the ordering card: arrows from thread to thread, no caches). The other half is coherency. Aside: so how do we get coherency? (beats 65 to 66)
    - You just have to ask for it: the GPU won't keep every copy in step unless you tell it. In HLSL, one keyword in front of your texture or buffer: globallycoherent. With raw GPU pointers there was no declaration to put it on: a little SPIR-V black magic, marking every load and store. (beats 67 to 68b)
-   - Now we have both ordering and coherency (green checks by the titles): the flickering is gone, and the castle finally holds still, the camera going round it. (beat 69; what comes after is to write: he will go back and forth between the two cards and other things)
+   - Now we have both ordering and coherency (green checks by the titles): the flickering is gone, and the castle finally holds still, the camera going round it. No more disco castle. (beat 69; what comes after is to write: he will go back and forth between the two cards and other things)
    - No merging, no blending. The array is assumed to hold any number of elements, even though that isn't true; the visualization won't go past 5.
    - The Lego flicker is made already. It really happens on Erfan's hardware: WebGPU and WebGL have no fragment shader interlock.
    - The Lego demo is Erfan's artifact "MLAB without an interlock" (live WebGPU; slug bb735cd4-a6a8-44ca-8b2e-d8dd53abccb8).

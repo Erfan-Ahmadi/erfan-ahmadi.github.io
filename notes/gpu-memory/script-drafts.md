@@ -813,3 +813,11 @@ when spirv comes in make it more focused than hlsl
 ```text
 before 65, the coherency thing should play and have similar structure, then when 65 ordering comes it's just pushed to the right. so in 64 as soon as coherency comes the camera setup should probably go away
 ```
+
+```text
+"and the castle finally holds still." / "No more disco castle.
+both   :D
+
+> Do you keep "memory operations in correct order", or take one of the three alternatives I gave above?
+write again I lost it
+```

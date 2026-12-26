@@ -123,7 +123,7 @@ Things the video has already promised or shown. Each needs a place after L, or a
 - **Pay off "Blue is gone".** After the fix, play the first example once more with coherency on: blue's write is there for pink at once, yellow sees both, and the list ends with all three. Then the castle holds still. (The Coherency card's small picture already plays this, over and over.)
 - **The castle between the two cards from the start.** It could stand there, flickering, from the moment the cards appear, and stop when the second check lands; now it comes in at 69.
 - **The Ordering card's line.** His is "memory operations in correct order" (on the card). Asked for a better idea, offered: "Every memory operation in the right order" (the shape of "Every read gets the latest write"), "Memory operations happen in the order you meant", "Memory operations in a defined order".
-- **The last line.** "and the castle finally holds still." / "No more disco castle." / "A lock and a few keywords: that's all it took, once we knew what to ask for." / "The fix fits on a line. Finding it took a lot longer."
+- **The last line.** Taken, 26 Dec: "and the castle finally holds still." and "No more disco castle.", both ("both :D"). Not taken: "A lock and a few keywords: that's all it took, once we knew what to ask for." / "The fix fits on a line. Finding it took a lot longer."
 
 ### The coherency part as one chain (offered 26 Dec, when Erfan asked for a flow; none of it is in the script)
 
