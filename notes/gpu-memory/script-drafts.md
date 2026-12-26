@@ -1334,3 +1334,8 @@ now about the chapters:
 12:00 More about ordering 
 13:00 Final words
 ```
+
+```text
+this  is the link. post it and open pr to my blog https://youtu.be/bl_o9icG4Kg
+also I don't have X word limit
+```

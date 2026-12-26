@@ -2,11 +2,10 @@
 title: "How to Think About GPU Memory: Ordering and Coherency"
 description: "When a flickering bug leads us to learn more about GPU memory."
 date: 2026-12-26
-# youtube: VIDEO_ID         # The part of the YouTube link after "v=". Uncomment once the video is up: it then shows at the top of the post.
+youtube: bl_o9icG4Kg
 thumbnail: ./thumbnail.webp # the card, 16:10
 socialImage: ./social.webp  # link previews and the player, as on YouTube (16:9)
 tags: ["Synchronization", "Rendering", "Shaders"]
-draft: true                 # Live at its link for proofreading, but not listed anywhere. Delete this line to publish.
 ---
 
 This video follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
@@ -15,22 +14,18 @@ What you'll learn here doesn't only apply to transparency. It applies to any alg
 
 For a more formal definition of these concepts, see the [Vulkan Memory Model](https://docs.vulkan.org/spec/latest/appendices/memorymodel.html).
 
-{/* Once the video is up: put its id in place of VIDEO_ID here and in the front matter, and take these comment marks off.
+The castle in the video is built from parts of the [LDraw Parts Library](https://www.ldraw.org), licensed under CC BY 2.0.
 
 ## Chapters
 
-- [0:00](https://www.youtube.com/watch?v=VIDEO_ID&t=0s) Intro
-- [1:08](https://www.youtube.com/watch?v=VIDEO_ID&t=68s) The Challenge
-- [3:18](https://www.youtube.com/watch?v=VIDEO_ID&t=198s) Order-Independent Transparency
-- [4:55](https://www.youtube.com/watch?v=VIDEO_ID&t=295s) GPU Threads in Parallel
-- [5:45](https://www.youtube.com/watch?v=VIDEO_ID&t=345s) Race Condition and Locks
-- [7:30](https://www.youtube.com/watch?v=VIDEO_ID&t=450s) Coherency
-- [10:25](https://www.youtube.com/watch?v=VIDEO_ID&t=625s) Ordering and Coherency
-- [10:40](https://www.youtube.com/watch?v=VIDEO_ID&t=640s) How Do We Get Coherency?
-- [11:30](https://www.youtube.com/watch?v=VIDEO_ID&t=690s) CPU ⇄ GPU Transfers
-- [12:00](https://www.youtube.com/watch?v=VIDEO_ID&t=720s) More About Ordering
-- [13:00](https://www.youtube.com/watch?v=VIDEO_ID&t=780s) Final Words
-
-*/}
-
-The castle in the video is built from parts of the [LDraw Parts Library](https://www.ldraw.org), licensed under CC BY 2.0.
+- [0:00](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=0s) Intro
+- [1:08](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=68s) The Challenge
+- [3:18](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=198s) Order-Independent Transparency
+- [4:55](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=295s) GPU Threads in Parallel
+- [5:45](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=345s) Race Condition and Locks
+- [7:30](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=450s) Coherency
+- [10:25](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=625s) Ordering and Coherency
+- [10:40](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=640s) How Do We Get Coherency?
+- [11:30](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=690s) CPU ⇄ GPU Transfers
+- [12:00](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=720s) More About Ordering
+- [13:00](https://www.youtube.com/watch?v=bl_o9icG4Kg&t=780s) Final Words

@@ -1,18 +1,18 @@
 # Publishing the GPU memory video
 
-Texts to paste, and what is settled. Erfan, 26 Dec, with the recording done: "let's tackle things one by one": the title and the thumbnail's text first, then the description, then the socials. The link to the video: TODO (after the upload).
+Texts to paste, and what is settled. Erfan, 26 Dec, with the recording done: "let's tackle things one by one": the title and the thumbnail's text first, then the description, then the socials. The video: https://youtu.be/bl_o9icG4Kg
 
 ## What is left
 
-As of 26 Dec, after the final thumbnails.
+As of 26 Dec, with the video up.
 
 - [x] Titles for the A/B test (below).
 - [x] Thumbnails for the A/B test: Erfan's own two (below).
 - [ ] Description (below): Erfan's text and chapters are in. Still open: the music credit.
 - [ ] LinkedIn and X: the texts are drafted (below), with the description's first line; Erfan picks the clip. The link goes in the first comment or reply.
-- [ ] After the upload: the video's link into this file, the socials' first comment and the blog post.
-- [ ] Blog post: the draft is made (below); the chapters wait in it for the video's id; that and the date go in after the upload, then `draft: true` comes out.
-- [ ] Housekeeping: push the local commits (Erfan's word), and a pull request when Erfan asks, so the post reaches the site; the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
+- [x] The video is up: https://youtu.be/bl_o9icG4Kg. Its link is in this file, in the socials' first comment and reply, and in the blog post.
+- [ ] Blog post: finished (below), in a pull request for Erfan to merge ("post it and open pr to my blog"). It is on the site once that is merged.
+- [ ] Housekeeping: the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
 
 ## Titles: settled. Thumbnail text: settled
 
@@ -127,17 +127,21 @@ What you'll learn there doesn't only apply to transparency. It applies to any al
 Full video in the first comment.
 ```
 
-First comment: `VIDEO LINK`
+First comment: `https://youtu.be/bl_o9icG4Kg`
 
-X, with the same clip:
+X, with the same clip (the whole text: Erfan has no length limit there):
 
 ```text
 When a flickering bug leads us to learn more about GPU memory
 
-I made a video that follows that bug, from order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
+I made a video that follows that bug, from the idea behind order-independent transparency to the two things a correct GPU program needs from memory: ordering and coherency.
+
+What you'll learn there doesn't only apply to transparency. It applies to any algorithm on the GPU in which multiple threads communicate through memory.
+
+Full video in the reply.
 ```
 
-Reply to it with: `Full video: VIDEO LINK`
+Reply to it with: `Full video: https://youtu.be/bl_o9icG4Kg`
 
 An idea for a second line in both, since the clip shows exactly that: "We added a lock. It still flickered."
 
@@ -145,8 +149,6 @@ The clip, a suggestion: from "You might say here: 'This is nothing new...'" (bea
 
 ## The blog post
 
-`src/content/posts/2026-12-26-how-to-think-about-gpu-memory/index.mdx`, a draft, as the last video's began: the description's text (its first line is the post's own description), the Vulkan Memory Model link, the chapters (commented out until there is an id) and the LDraw credit, with thumbnail B on the card, the player and link previews. Choices of Claude's, to overrule: the title is the first of the two (the more descriptive one), and the address `/blog/how-to-think-about-gpu-memory/`, which cannot change once the post is out.
-
-After the upload: put the id into `youtube:` and into the chapters' links in place of `VIDEO_ID`, take the comment marks off the chapters, put the day's date into `date:` and the folder's name, and take `draft: true` out.
+`src/content/posts/2026-12-26-how-to-think-about-gpu-memory/index.mdx`: the video at the top, the description's text (its first line is the post's own description), the Vulkan Memory Model link, the chapters with their times linked, and the LDraw credit; thumbnail B on the card, the player and link previews. The title is the video's own, and the address is `/blog/how-to-think-about-gpu-memory/`, which cannot change once the post is out.
 
 The site's players show the post's own picture since this post (`src/components/YouTube.astro`): YouTube's would switch between A and B while the test runs.
