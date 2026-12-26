@@ -119,7 +119,7 @@ function ordLoopRun(t, style = HUB.fast) {
 function cohLoopRun(t, fade = 1, style = HUB.fast) {
   const L = hubLoop(t, style);
   return { prog: L.prog, snap: L.snap, mem: [], dim: L.dim, inside: L.inside, released: L.released, lockLine: L.lockLine, trace: L.trace, allOn: L.allOn, dart: L.dart, pulse: L.pulse, lock: 1, icons: 1, a: L.a,
-    ex: { mem: L.list, memLit: L.flash * fade, l1: [L.list, L.list], l1A: [1, 1], l1Lit: [L.flash * fade, L.flash * fade], hit: [true, true, true], req: [], wb: [], a: L.a * fade } };
+    ex: { mem: L.list, memLit: L.flash * fade, l1: [L.list, L.list], l1A: [1, 1], l1Lit: [L.flash * fade, L.flash * fade], hit: [true, true, true], req: [], wb: [], sync: L.flash * fade, a: L.a * fade } };
 }
 // A green check in a ring, drawn: the ring first, then the tick (p: 0 to 1).
 function hubCheck(ctx, cx, cy, r, p, a = 1) {

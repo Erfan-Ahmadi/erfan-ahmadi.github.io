@@ -289,9 +289,9 @@ function thDraw(ctx, q) {
         // the red dashed circles: drawn round, then their dashes go round slowly. Round a cache it takes the whole
         // strip of cells with its name (a circle close round the list alone would run through that name); round the
         // list in memory, the same size
-        const circle = (cx, cy, p) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, 70, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };
+        const circle = (cx, cy, p, ry = 70) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
         const strip = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2 - 17];   // the middle of a cache's strip and name, from where its list is (a little higher: clear of the name on one side and of the SM's lower edge on the other)
-        circle(...strip(at.l1[0]), Math.max(both, hl[0])); circle(...clMid(at.mem), Math.max(both, hl[1])); circle(...strip(at.l1[1]), hl[2]);
+        circle(...strip(at.l1[0]), Math.max(both, hl[0])); circle(...clMid(at.mem), Math.max(both, hl[1]), 62); circle(...strip(at.l1[1]), hl[2]);   // memory's a little flatter: it must not reach down into the stage's bottom strip
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }

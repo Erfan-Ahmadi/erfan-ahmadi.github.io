@@ -872,3 +872,7 @@ Pink gets the old empty list (highlight the empty in cache) instead of the more 
 should read larger here in 64 and more space from title
 ```
 (with a screenshot of beat 64: the title "Coherency" and, close under it, the line "Every read gets the latest write")
+
+```text
+64b highlight all three copies of the list when they are in sync
+```

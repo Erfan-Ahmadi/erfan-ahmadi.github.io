@@ -4125,9 +4125,9 @@ function thDraw(ctx, q) {
         // the red dashed circles: drawn round, then their dashes go round slowly. Round a cache it takes the whole
         // strip of cells with its name (a circle close round the list alone would run through that name); round the
         // list in memory, the same size
-        const circle = (cx, cy, p) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, 70, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };
+        const circle = (cx, cy, p, ry = 70) => { if (p > 0.003) post.push(() => { ctx.save(); ctx.translate(cx, cy); ctx.setLineDash([16, 11]); ctx.lineDashOffset = -q.time * 20; ctx.lineCap = 'round'; ctx.lineWidth = 4 + 3 * (X.sync || 0); ctx.strokeStyle = hexA(TH.ring, p * planA * X.a); ctx.beginPath(); ctx.ellipse(0, 0, 160, ry, 0, -2, -2 + TAU * p); ctx.stroke(); ctx.restore(); }); };   // X.sync: the moment all the copies take a new value: the circles answer, heavier for that moment
         const strip = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2 - 17];   // the middle of a cache's strip and name, from where its list is (a little higher: clear of the name on one side and of the SM's lower edge on the other)
-        circle(...strip(at.l1[0]), Math.max(both, hl[0])); circle(...clMid(at.mem), Math.max(both, hl[1])); circle(...strip(at.l1[1]), hl[2]);
+        circle(...strip(at.l1[0]), Math.max(both, hl[0])); circle(...clMid(at.mem), Math.max(both, hl[1]), 62); circle(...strip(at.l1[1]), hl[2]);   // memory's a little flatter: it must not reach down into the stage's bottom strip
         (X.up || []).forEach(({ k, list, u, a, straight }) => clList(ctx, straight ? lerpRect(at.mem, at.l1[k], u) : clOnBus(G, at, k, u), planA * a * X.a, list));
       }
     }
@@ -4372,7 +4372,7 @@ function ordLoopRun(t, style = HUB.fast) {
 function cohLoopRun(t, fade = 1, style = HUB.fast) {
   const L = hubLoop(t, style);
   return { prog: L.prog, snap: L.snap, mem: [], dim: L.dim, inside: L.inside, released: L.released, lockLine: L.lockLine, trace: L.trace, allOn: L.allOn, dart: L.dart, pulse: L.pulse, lock: 1, icons: 1, a: L.a,
-    ex: { mem: L.list, memLit: L.flash * fade, l1: [L.list, L.list], l1A: [1, 1], l1Lit: [L.flash * fade, L.flash * fade], hit: [true, true, true], req: [], wb: [], a: L.a * fade } };
+    ex: { mem: L.list, memLit: L.flash * fade, l1: [L.list, L.list], l1A: [1, 1], l1Lit: [L.flash * fade, L.flash * fade], hit: [true, true, true], req: [], wb: [], sync: L.flash * fade, a: L.a * fade } };
 }
 // A green check in a ring, drawn: the ring first, then the tick (p: 0 to 1).
 function hubCheck(ctx, cx, cy, r, p, a = 1) {
@@ -5005,6 +5005,7 @@ const PS_DEFAULTS = () => ({
   // picked out); part (the cards apart) and hubCastle (the castle between them); chk0 and chk1 (the green checks by
   // the two titles); fixed (the castle's flickering has stopped)
   hlC2: 0, big: 0, cohT: 0, cohD: 0, hubOn: 0, hub: 0, dimC: 0, hubLit: 0, part: 0, hubCastle: 0, chk0: 0, chk1: 0, fixed: 0,
+  sync: 0,   // at 64b: the three copies of the list, which are in sync, are circled ("64b highlight all three copies of the list when they are in sync")
   // the fix: back (the picture stepped back behind the cards), code1 and coh (the HLSL card, and globallycoherent
   // come into it), code2 and vmm (the SPIR-V card, and the Vulkan memory model's operands come into it); unit (the
   // whole picture shrunk into one GPU, the CPU and PCIe come from the left: 0 to 1)
@@ -5304,13 +5305,15 @@ const BEATS = [
   { n: '64', name: 'what we want has a name: coherency', run: async () => {
     tw('hlM', 0, 0.3); tw('camA', 0, 0.5); tw('ruleA', 0, 0.5); tw('runA', 0, 0.4); const there = tw('big', 1, 1.2); tw('cohT', 1, 0.9, { ease: linear, delay: 0.8 });
     await tw('exFade', 0, 0.45); loopStart('hub'); Object.assign(PS, { hubOn: 1, runA: 1 }); await tw('exFade', 1, 0.5); return there; } },
-  { n: '64b', name: 'every reader gets the latest write', run: () => tw('cohD', 1, 1.3, { ease: linear }) },
+  // "64b highlight all three copies of the list when they are in sync": a red dashed circle round each of the three,
+  // which answer, heavier for a moment, every time all three take a new value; they go when this becomes a card
+  { n: '64b', name: 'every reader gets the latest write', run: () => { tw('sync', 1, 0.8, { delay: 0.5 }); return tw('cohD', 1, 1.3, { ease: linear }); } },
   // "So the lock was only half of the story. It gave us ordering: it decides whose turn it is (maybe some animation
   // here, focus on ordering coherency is out of focus temporarily and arrow from thread to thread, caches are not
   // shown). The other half is coherency.": now the picture, with its title and line, becomes a card, on the right,
   // and loses its colour for the moment; the Ordering card comes in from the left, with its numbers and arrows.
   // Then the Coherency card gets its colour back and is picked out
-  { n: '65', name: 'the lock was only half of the story: ordering', run: () => { tw('dimC', 1, 0.6, { delay: 1.0 }); return tw('hub', 1, 1.7); } },
+  { n: '65', name: 'the lock was only half of the story: ordering', run: () => { tw('sync', 0, 0.4); tw('dimC', 1, 0.6, { delay: 1.0 }); return tw('hub', 1, 1.7); } },
   { n: '65b', name: 'the other half is coherency', run: () => { tw('dimC', 0, 0.5); return tw('hubLit', 1, 0.6); } },
   // "So how do we get coherency?" (the aside, with the sticky)
   { n: '66', name: 'aside: so how do we get coherency?', run: () => {
@@ -5719,7 +5722,7 @@ function drawBase(ctx) {
   if (un > 0) { const k = lerp(1, UN.s, us); ctx.translate(lerp(cx0, ug[0] + ug[2] / 2, us), lerp(UN.mid, ug[1] + ug[3] / 2 + 22, us)); ctx.scale(k, k); ctx.translate(-cx0, -UN.mid); }
   if (PS.thMid > 0) ctx.translate(-(TH.card.cx - W / 2) * smooth(PS.thMid), 0);   // alone on the stage, the threads and memory stand in its middle
   if (cas > 0) { ctx.translate(tx, ty); ctx.scale(ts, ts); ctx.translate(-tx, -ty); }
-  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [PS.hlC, PS.hlM, PS.hlC2] });
+  thDraw(ctx, { a: PS.thA * (1 - seg(un, 0.5, 0.82)), in: PS.thIn, pool: PS.thPool, frag: [PS.thB, PS.thY, PS.thP], all: PS.thAll, focus: PS.thF, cards: PS.thC, run: threadsRun(), low: PS.low, side: PS.side, time: loopT('threads'), rule: PS.ruleA, listA: PS.listA, hi: PS.hi, hiAt: PS.hiAt, tier: PS.tier, copies: PS.copies, full: PS.full, copyA: PS.copyA, veil: PS.veil, foc: [PS.focL0, PS.focL1, PS.focM], both: PS.both, hl: [Math.max(PS.hlC, PS.sync), Math.max(PS.hlM, PS.sync), Math.max(PS.hlC2, PS.sync)] });
   ctx.restore();
   drawUnits(ctx, un, loopT('threads'), PS.views, loopT('views'));
   hubFront(ctx, hb);   // the cards' titles, lines and checks; the castle between them
