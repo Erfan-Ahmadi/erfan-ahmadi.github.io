@@ -664,3 +664,7 @@ btw I decided to keep atomics and acqurie release out of this video. and only sh
 your suggestions so far was mainly rephrasing but I need more, I need you to help me 3b1b style this shit, use better words and order in which I say things and suggest better ways to connect ideas together.
 I can't find the right flow that keeps things interesting between these. I don't want to present, this and that and this and that. I want to present. this so then that so then this....
 ```
+
+```text
+don't check the intro and treat as ground truth. I'm going back there and might change things.
+```
