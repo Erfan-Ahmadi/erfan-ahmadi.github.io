@@ -821,3 +821,16 @@ both   :D
 > Do you keep "memory operations in correct order", or take one of the three alternatives I gave above?
 write again I lost it
 ```
+
+```text
+I like memory operations in a defined order.
+```
+
+```text
+in 45 there is a slight bug when all of the threads are enabled for a split second when looping back to enabling first thread
+in 64 I liked the version where all of them at the same time take on the new value
+```
+
+```text
+also in 64 coherency is in a card, it becomes a card only when ordering comes, so the animation playing with coherent accesses should be larger on screen so the viewer can see what coherency means
+```
