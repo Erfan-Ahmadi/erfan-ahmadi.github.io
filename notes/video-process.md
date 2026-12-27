@@ -140,7 +140,8 @@ Erfan writes the transcript, what is in Erfan's head, and the animation guides i
 
 Judge each of these as someone who has never heard of the video: would they click, and would they keep watching?
 
-- YouTube title (and an A/B title), and a description that opens with the story or the question, not a summary. Then the chapters, with Erfan's names and times from the final cut, the blog link and the credits.
+- YouTube title (and an A/B title), and a description that opens with the story or the question, not a summary. Then the chapters, with Erfan's names and times from the final cut, and the credits.
+- Chapters on YouTube: the first at 0:00, at least three, going up, none shorter than ten seconds (the last one too, against the video's end). **Plain words in their names, no symbols.** In the GPU memory video one name had an arrow, "CPU ⇄ GPU Transfers", and YouTube showed the chapters for a moment and then dropped all of them; without the arrow they came back. `<` and `>` are not allowed in a description at all.
 - LinkedIn and X posts with a short clip. The link goes in the first comment or reply, not in the post.
 - A suggestion for the clip: a stretch that ends on a question or a surprise.
 - Thumbnail ideas as a Design artifact, several to choose from.
