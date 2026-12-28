@@ -33,9 +33,10 @@ Before his idea, six pairings of a title with its own thumbnail text were on the
 Erfan's own, made in another chat (26 Dec: "these are my thumbnails for A/B testing use the second one with disco in the name for my website/blog"). In `thumbnails/final/`, as he sent them (2000 x 1125, WebP):
 
 - **A, `a-split.webp`:** GPU MEMORY CASTLE, the last word yellow; the castle breaks into pixels on red at the left and is whole on green at the right.
-- **B, `b-disco.webp`:** GPU MEMORY CASTLE with DISCO written in by hand between the last two words, in pink; the castle in full flicker on purple. **This one is the website's**, everywhere: the card, the player and link previews.
+- **B, `b-disco.webp`:** GPU MEMORY CASTLE with DISCO written in by hand between the last two words, in pink; the castle in full flicker on purple. It was the website's picture until 28 Dec.
+- **C, `c-question.webp`** (28 Dec: "can you replace my thumbnail in blog with the new thumbnail I put?"): WHAT DOES THIS HAVE TO DO WITH GPU MEMORY?, the last two words in light green, a row of memory cells under them, the castle on dark blue with slices of it shifted. **This one is the website's now**, everywhere: the card, the player and link previews.
 
-The site's card is 16:10, so B has a version for it with more of its ground above the words and a little less at the bottom (`thumbnails/card.py`): cut to 16:10 as it is, it would lose the first and the last letter.
+The site's card is 16:10, and a 16:9 picture cut to that loses its sides, and with them the ends of its words. So the website's picture has a version for the card with its ground carried on above and below (`thumbnails/card.py`).
 
 ## The six designs made here before that
 
