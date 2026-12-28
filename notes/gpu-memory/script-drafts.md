@@ -1339,3 +1339,22 @@ now about the chapters:
 this  is the link. post it and open pr to my blog https://youtu.be/bl_o9icG4Kg
 also I don't have X word limit
 ```
+
+```text
+ok it was the cpu gpu thing, thanks
+```
+
+```text
+is this a good title ? What Order-Independant Transparency Teaches Us About GPU Memory
+```
+
+```text
+ok give me 3-4 ideas
+```
+
+(With a picture, a new thumbnail: WHAT DOES THIS HAVE TO DO WITH GPU MEMORY?, the castle on dark blue with slices of it shifted, a row of memory cells under the words. It is `thumbnails/final/c-question.webp`.)
+
+```text
+can you replace my thumbnail in blog with the new thumbnail I put?
+push, open pr and give me link to merge
+```

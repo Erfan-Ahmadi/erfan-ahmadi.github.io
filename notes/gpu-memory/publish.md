@@ -8,10 +8,10 @@ As of 26 Dec, with the video up.
 
 - [x] Titles for the A/B test (below).
 - [x] Thumbnails for the A/B test: Erfan's own two (below).
-- [ ] Description (below): Erfan's text and chapters are in. Still open: the music credit.
+- [x] Description: posted by Erfan, without a music line.
 - [ ] LinkedIn and X: the texts are drafted (below), with the description's first line; Erfan picks the clip. The link goes in the first comment or reply.
 - [x] The video is up: https://youtu.be/bl_o9icG4Kg. Its link is in this file, in the socials' first comment and reply, and in the blog post.
-- [ ] Blog post: finished (below), in a pull request for Erfan to merge ("post it and open pr to my blog"). It is on the site once that is merged.
+- [x] Blog post: on the site since 26 Dec (pull request 15).
 - [ ] Housekeeping: the video page's artifact is set to public (is that meant?); `www.youtube.com` and `yt3.ggpht.com` are still on the environment's allowed hosts from the comments attempt (keep or remove?).
 
 ## Titles: settled. Thumbnail text: settled
@@ -33,9 +33,10 @@ Before his idea, six pairings of a title with its own thumbnail text were on the
 Erfan's own, made in another chat (26 Dec: "these are my thumbnails for A/B testing use the second one with disco in the name for my website/blog"). In `thumbnails/final/`, as he sent them (2000 x 1125, WebP):
 
 - **A, `a-split.webp`:** GPU MEMORY CASTLE, the last word yellow; the castle breaks into pixels on red at the left and is whole on green at the right.
-- **B, `b-disco.webp`:** GPU MEMORY CASTLE with DISCO written in by hand between the last two words, in pink; the castle in full flicker on purple. **This one is the website's**, everywhere: the card, the player and link previews.
+- **B, `b-disco.webp`:** GPU MEMORY CASTLE with DISCO written in by hand between the last two words, in pink; the castle in full flicker on purple. It was the website's picture until 28 Dec.
+- **C, `c-question.webp`** (28 Dec: "can you replace my thumbnail in blog with the new thumbnail I put?"): WHAT DOES THIS HAVE TO DO WITH GPU MEMORY?, the last two words in light green, a row of memory cells under them, the castle on dark blue with slices of it shifted. **This one is the website's now**, everywhere: the card, the player and link previews.
 
-The site's card is 16:10, so B has a version for it with more of its ground above the words and a little less at the bottom (`thumbnails/card.py`): cut to 16:10 as it is, it would lose the first and the last letter.
+The site's card is 16:10, and a 16:9 picture cut to that loses its sides, and with them the ends of its words. So the website's picture has a version for the card with its ground carried on above and below (`thumbnails/card.py`).
 
 ## The six designs made here before that
 
@@ -79,7 +80,7 @@ Sources: https://sources.debian.org/src/ldraw-parts/2502%2Bds-2/CAreadme.txt (a 
 
 ## YouTube description
 
-Erfan's text and chapters (26 Dec, in the drafts). Changed in them: capital letters, "Independant", "the GPU memory" to "GPU memory", a question mark, and `CPU<->GPU`, since YouTube takes no `<` or `>` in a description. The chapters keep YouTube's rules: the first at 0:00, in order, none shorter than ten seconds. The credit is the one the parts' license asks for.
+Erfan's text and chapters (26 Dec, in the drafts). Changed in them: capital letters, "Independant", "the GPU memory" to "GPU memory", a question mark, and `CPU<->GPU`, since YouTube takes no `<` or `>` in a description. That one first became "CPU ⇄ GPU Transfers", and the arrow made YouTube drop all the chapters (Erfan, 27 Dec: "ok it was the cpu gpu thing"): plain words in chapter names. The chapters keep YouTube's rules: the first at 0:00, in order, none shorter than ten seconds. The credit is the one the parts' license asks for.
 
 ```text
 When a flickering bug leads us to learn more about GPU memory
@@ -100,14 +101,15 @@ Chapters
 7:30 Coherency
 10:25 Ordering and Coherency
 10:40 How Do We Get Coherency?
-11:30 CPU ⇄ GPU Transfers
+11:30 CPU and GPU Transfers
 12:00 More About Ordering
 13:00 Final Words
 
 Credits
-The castle is an original model made for this video, built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
-Music: TODO
+The castle is a model built from parts of the LDraw Parts Library (https://www.ldraw.org), licensed under CC BY 2.0.
 ```
+
+As posted, the chapters stand above the Vulkan link, and Erfan's own footer follows the credits (Writing, LinkedIn, Graphics consulting & training at DevSH).
 
 Links that could go under the Vulkan one, if wanted (checked 26 Dec): the SPIR-V extension the model comes with, https://github.khronos.org/SPIRV-Registry/extensions/KHR/SPV_KHR_vulkan_memory_model.html; Microsoft's page that documents `globallycoherent`, https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sm5-object-rwtexture2d; the Vulkan tutorial's chapter on memory models, https://docs.vulkan.org/tutorial/latest/Advanced_Vulkan_Compute/03_Memory_Models/01_introduction.html
 
