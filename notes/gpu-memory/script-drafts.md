@@ -1339,3 +1339,11 @@ now about the chapters:
 this  is the link. post it and open pr to my blog https://youtu.be/bl_o9icG4Kg
 also I don't have X word limit
 ```
+
+```text
+ok it was the cpu gpu thing, thanks
+```
+
+```text
+is this a good title ? What Order-Independant Transparency Teaches Us About GPU Memory
+```
