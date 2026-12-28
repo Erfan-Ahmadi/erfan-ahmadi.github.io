@@ -1347,3 +1347,7 @@ ok it was the cpu gpu thing, thanks
 ```text
 is this a good title ? What Order-Independant Transparency Teaches Us About GPU Memory
 ```
+
+```text
+ok give me 3-4 ideas
+```
